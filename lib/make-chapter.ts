@@ -52,6 +52,12 @@ const isMade = (section: Sentence[], cards: Card[]) => {
 export const isComplete = (chapter: Chapter, { cards }: ChapterResult) =>
   sectionsOf(chapter).every((section) => isMade(section, cards));
 
+/** How much of a chapter can be read already. "partly" once there is a card to open. */
+export type Progress = "none" | "partly" | "ready";
+
+export const progressOf = (chapter: Chapter, result?: ChapterResult): Progress =>
+  !result?.cards.length ? "none" : isComplete(chapter, result) ? "ready" : "partly";
+
 const nothing: ChapterResult = { translations: [], cards: [] };
 const running = new Map<string, Promise<ChapterResult>>();
 

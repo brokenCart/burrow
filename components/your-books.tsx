@@ -50,7 +50,7 @@ function Cover({ book }: { book: Book }) {
 }
 
 /** The reader's own books, and the button that adds one. */
-export function YourBooks({ ui }: { ui: LanguageCode }) {
+export function YourBooks({ ui, onRemove }: { ui: LanguageCode; onRemove: () => void }) {
   const { t } = uiText(ui);
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -80,6 +80,7 @@ export function YourBooks({ ui }: { ui: LanguageCode }) {
     await deleteBook(book.id);
     forget(placeKey(book.id));
     setBooks(await listBooks());
+    onRemove();
   }
 
   return (

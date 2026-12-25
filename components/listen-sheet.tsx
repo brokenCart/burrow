@@ -6,16 +6,20 @@ import type { usePlayer } from "@/lib/use-player";
 import { OutlineButton } from "./button";
 import { PauseIcon } from "./icons";
 import { ProblemNote } from "./problem-note";
+import { SheetClose } from "./word-sheet";
 
 /** Along the bottom of the screen while the selected text is read aloud, or when it can't be. */
 export function ListenSheet({
   player: { current, failed, stop },
   tooLong,
   ui,
+  onClose,
 }: {
   player: Pick<ReturnType<typeof usePlayer>, "current" | "failed" | "stop">;
   tooLong: boolean;
   ui: LanguageCode;
+  /** Puts away a message about what went wrong. */
+  onClose: () => void;
 }) {
   const { t } = uiText(ui);
   if (!current && !failed && !tooLong) return null;
@@ -37,6 +41,7 @@ export function ListenSheet({
         ) : (
           <ProblemNote why={failed!.problem} what="audio" ui={ui} />
         )}
+        {!current && <SheetClose label={t.close} onClick={onClose} />}
       </div>
     </div>
   );

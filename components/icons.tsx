@@ -30,6 +30,19 @@ export const PauseIcon = () => (
   </svg>
 );
 
+export const ReadyIcon = () => (
+  <svg {...line} className="size-4">
+    <path d="m4 12.5 5.5 5.5L20 6.5" />
+  </svg>
+);
+
+export const PartlyIcon = () => (
+  <svg {...line} className="size-4">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none" />
+  </svg>
+);
+
 export const CloseIcon = () => (
   <svg {...line} className="size-5">
     <path d="m5 5 14 14M19 5 5 19" />

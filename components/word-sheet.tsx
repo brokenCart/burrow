@@ -6,6 +6,8 @@ import type { TappedWord } from "@/lib/page-text";
 import { uiText } from "@/lib/ui-text";
 import type { Problem } from "@/lib/live";
 import type { Meaning } from "@/lib/words";
+import { OutlineButton } from "./button";
+import { CloseIcon } from "./icons";
 import { ProblemNote } from "./problem-note";
 
 export type Lookup = Meaning | "loading" | "failed" | Problem | undefined;
@@ -18,6 +20,8 @@ export function WordSheet({
   meaningLang,
   found,
   ui,
+  onRetry,
+  onClose,
 }: {
   word: TappedWord;
   wordLang: LanguageCode;
@@ -25,6 +29,8 @@ export function WordSheet({
   meaningLang: LanguageCode;
   found: Lookup;
   ui: LanguageCode;
+  onRetry: () => void;
+  onClose: () => void;
 }) {
   const { t } = uiText(ui);
   const sheet = useRef<HTMLDivElement>(null);
@@ -45,7 +51,8 @@ export function WordSheet({
       className="sheet fixed inset-x-0 bottom-0 z-20 bg-ink text-white"
     >
       <div className="mx-auto min-h-34 max-w-2xl px-gutter pt-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <div className="flex items-start gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4">
           <p lang={wordLang} className="font-reading text-word font-medium">
             {word.text}
           </p>
@@ -54,6 +61,8 @@ export function WordSheet({
               {meaning.match}
             </p>
           )}
+          </div>
+          <SheetClose label={t.close} onClick={onClose} />
         </div>
         {meaning ? (
           <p lang={meaningLang} className="mt-1">
@@ -61,14 +70,31 @@ export function WordSheet({
           </p>
         ) : typeof found === "object" && "problem" in found ? (
           <div className="mt-1">
-            <ProblemNote why={found} what="meaning" ui={ui} />
+            <ProblemNote why={found} what="meaning" ui={ui} onRetry={onRetry} />
           </div>
         ) : (
           <p className="mt-1">
             {found === "loading" ? t.loadingMeaning : found === "failed" ? t.meaningFailed : t.noMeaning}
           </p>
         )}
+        {found === "failed" && (
+          <OutlineButton onClick={onRetry} className="mt-3">
+            {t.tryAgain}
+          </OutlineButton>
+        )}
       </div>
     </div>
   );
 }
+
+/** Closes a sheet. It sits level with the first line of the sheet's text. */
+export const SheetClose = ({ label, onClick }: { label: string; onClick: () => void }) => (
+  <button
+    type="button"
+    aria-label={label}
+    onClick={onClick}
+    className="-mt-1.5 -mr-3 flex size-tap shrink-0 items-center justify-center focus-visible:outline-white"
+  >
+    <CloseIcon />
+  </button>
+);

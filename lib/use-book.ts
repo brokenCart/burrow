@@ -7,7 +7,7 @@ import { pickImages } from "./cards";
 import type { LanguageCode } from "./config/languages";
 import { type ChapterResult, getBook, getChapter, getImage } from "./db";
 import { type Problem, problemOf } from "./live";
-import { isComplete, makeNext } from "./make-chapter";
+import { isComplete, makeNext, type Progress, progressOf } from "./make-chapter";
 import type { Book, Chapter } from "./types";
 
 /** Alice, or a book saved on this device: undefined while it loads, null if it isn't here. */
@@ -21,6 +21,27 @@ export function useBook(id: string) {
     );
   }, [id]);
   return book;
+}
+
+/** How much of each chapter is made in a language, by chapter ID. Empty until storage has been read. */
+export function useProgress(book: Book | null | undefined, lang: LanguageCode) {
+  const [found, setFound] = useState<{ lang: LanguageCode; chapters: Record<string, Progress> }>();
+  useEffect(() => {
+    if (!book) return;
+    let current = true;
+    Promise.all(
+      book.chapters.map(async (chapter) => {
+        const result = await getChapter(book.id, chapter.id, lang);
+        return [chapter.id, progressOf(chapter, result)] as const;
+      }),
+    ).then(
+      (all) => current && setFound({ lang, chapters: Object.fromEntries(all) }),
+      // Without storage nothing has been kept, so there is nothing to mark.
+      () => {},
+    );
+    return () => void (current = false);
+  }, [book, lang]);
+  return found?.lang === lang ? found.chapters : {};
 }
 
 /** How many finished cards to keep ahead of the reader. */

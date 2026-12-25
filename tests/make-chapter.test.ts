@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as db from "@/lib/db";
-import { batchesOf, isComplete, makeNext, sectionsOf } from "@/lib/make-chapter";
+import { batchesOf, isComplete, makeNext, progressOf, sectionsOf } from "@/lib/make-chapter";
 import type { Book, Chapter } from "@/lib/types";
 
 /** A chapter with paragraphs of these many sentences. */
@@ -99,5 +99,18 @@ describe("makeNext", () => {
     const { translations } = await makeNext(bookOf(chapter), chapter, "en");
     expect(calls.map((c) => c.route)).toEqual(["cards"]);
     expect(translations[0]!.text).toBe("Sentence 0.");
+  });
+});
+
+describe("progressOf", () => {
+  const chapter = chapterOf(20, 20);
+  const card = (ids: string[]) => ({ id: `${ids[0]}-card`, chapterId: "c1", sentenceIds: ids, headline: "h", body: "b" });
+  const [first, second] = sectionsOf(chapter).map((section) => card(section.map((s) => s.id)));
+
+  it("tells apart chapters with no cards, some cards and all of them", () => {
+    expect(progressOf(chapter, undefined)).toBe("none");
+    expect(progressOf(chapter, { cards: [], translations: [{ sentenceId: "c1-p1-s1", lang: "hi", text: "x" }] })).toBe("none");
+    expect(progressOf(chapter, { cards: [first!], translations: [] })).toBe("partly");
+    expect(progressOf(chapter, { cards: [first!, second!], translations: [] })).toBe("ready");
   });
 });

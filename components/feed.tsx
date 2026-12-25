@@ -49,7 +49,7 @@ export function FeedHeader({ title, author, titleLang, number, chapterTitle, lan
         </h1>
         <p className="text-label">
           {author && <span lang={titleLang}>{author}, </span>}
-          {number ? t.chapter(number) : <span lang={titleLang}>{chapterTitle}</span>}
+          {number ? <span className="whitespace-nowrap">{t.chapter(number)}</span> : <span lang={titleLang}>{chapterTitle}</span>}
         </p>
       </div>
       <LanguagePicker value={lang} ui={ui} />
@@ -158,7 +158,7 @@ export function Feed({
               {picture && (
                 <div className="@container mb-2">{headline}</div>
               )}
-              <p lang={lang} className="max-w-prose">
+              <p lang={lang} className="max-w-prose text-card">
                 <SpokenText text={card.body} word={spoken - spokenWords(card.headline).length} />
               </p>
               <div className="mt-6 flex max-w-md gap-2.5">

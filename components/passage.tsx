@@ -184,7 +184,7 @@ export function Passage({
   }
 
   const sentence = ({ id, text, emphasis }: Sentence, side: Side) => {
-    const marked = tapped?.sentenceId === id && tapped.side === side ? tapped : undefined;
+    const marked = !selected && tapped?.sentenceId === id && tapped.side === side ? tapped : undefined;
     const matches = selected && selected.side !== side && selected.sentenceIds.includes(id);
     return (
       <Fragment key={id}>
@@ -313,9 +313,19 @@ export function Passage({
           meaningLang={lang}
           found={find(tapped)}
           ui={ui}
+          onRetry={() => onTapWord(tapped)}
+          onClose={() => setTapped(undefined)}
         />
       )}
-      <ListenSheet player={player} tooLong={tooLong} ui={ui} />
+      <ListenSheet
+        player={player}
+        tooLong={tooLong}
+        ui={ui}
+        onClose={() => {
+          setTooLong(false);
+          player.dismiss();
+        }}
+      />
     </main>
   );
 }

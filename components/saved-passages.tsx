@@ -8,14 +8,14 @@ import { uiText } from "@/lib/ui-text";
 import { CloseIcon } from "./icons";
 
 /** Sentences the reader kept. Shows nothing until there are some. */
-export function SavedPassages({ ui }: { ui: LanguageCode }) {
+export function SavedPassages({ ui, removed }: { ui: LanguageCode; /** How many books have been removed. */ removed: number }) {
   const { t } = uiText(ui);
   const [items, setItems] = useState<SavedPassage[]>([]);
 
   useEffect(() => {
     // Without storage nothing could have been saved, so there is nothing to report.
     listPassages().then(setItems, () => {});
-  }, []);
+  }, [removed]);
 
   if (items.length === 0) return null;
 
@@ -42,7 +42,7 @@ export function SavedPassages({ ui }: { ui: LanguageCode }) {
             </Link>
             <button
               type="button"
-              aria-label={t.remove}
+              aria-label={`${t.remove}: ${item.text.slice(0, 60)}`}
               onClick={() => remove(item)}
               className="mt-2 -mr-3 flex size-tap shrink-0 items-center justify-center"
             >

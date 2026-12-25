@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { Picture } from "@/lib/alice";
 import type { LanguageCode } from "@/lib/config/languages";
 import { SITE } from "@/lib/config/site";
@@ -24,6 +25,8 @@ export type FeaturedBook = {
 export function Library({ featured }: { featured: FeaturedBook }) {
   const wanted = useLanguage();
   const { lang: ui, t } = uiText(wanted);
+  /** Removing a book also removes what was saved from it, so that list is read again. */
+  const [removed, setRemoved] = useState(0);
   const place = useStored(placeKey(featured.id));
 
   return (
@@ -58,9 +61,9 @@ export function Library({ featured }: { featured: FeaturedBook }) {
           </p>
         </section>
 
-        <SavedPassages ui={ui} />
+        <SavedPassages ui={ui} removed={removed} />
 
-        <YourBooks ui={ui} />
+        <YourBooks ui={ui} onRemove={() => setRemoved((n) => n + 1)} />
 
         <Account ui={ui} />
       </div>

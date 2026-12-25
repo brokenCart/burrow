@@ -15,13 +15,15 @@ import { cardSpeech } from "@/lib/spoken";
 import { pickImages } from "@/lib/cards";
 import type { Book, Card, Chapter, Translation } from "@/lib/types";
 import { uiText } from "@/lib/ui-text";
-import { useBook, useMadeChapter, usePictures } from "@/lib/use-book";
+import { useBook, useMadeChapter, usePictures, useProgress } from "@/lib/use-book";
 import { currentLanguage, useLanguage } from "@/lib/use-language";
 import { useLiveMeanings } from "@/lib/use-live-meanings";
+import { placeKey, useStored } from "@/lib/stored";
+import { useTitle } from "@/lib/use-title";
 import { LinkButton } from "./button";
 import { ChapterEnd } from "./chapter-end";
 import { COLORS, Feed, FeedHeader } from "./feed";
-import { BackIcon } from "./icons";
+import { BackIcon, PartlyIcon, ReadyIcon } from "./icons";
 import { LanguagePicker } from "./language-picker";
 import { Missing, Opening } from "./message";
 import { Passage } from "./passage";
@@ -42,9 +44,12 @@ export function BookPage({ bookId }: { bookId: string }) {
   const book = useBook(bookId);
   const wanted = useLanguage();
   const { lang: ui, t } = uiText(wanted);
+  const progress = useProgress(book, wanted);
+  const place = useStored(placeKey(bookId));
+  const names = book ? namesOf(book, wanted) : undefined;
+  useTitle(names?.title);
   if (book === undefined) return <Opening />;
-  if (book === null) return <Missing />;
-  const names = namesOf(book, wanted);
+  if (!book || !names) return <Missing />;
   return (
     <main lang={ui} className="mx-auto max-w-2xl pb-[calc(env(safe-area-inset-bottom)+2.5rem)]">
       <header className="flex flex-wrap items-start justify-between pr-gutter pl-2.5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
@@ -59,21 +64,41 @@ export function BookPage({ bookId }: { bookId: string }) {
           {names.title}
         </h1>
         {names.author && <p lang={names.lang} className="mt-1.5">{names.author}</p>}
+        {place && (
+          <LinkButton href={place} className="mt-5 w-full">
+            {t.resume}
+          </LinkButton>
+        )}
         <h2 className="mt-8 text-title font-semibold">{t.chapterList}</h2>
-        <p className="text-label text-muted">{t.chapterNote(LIMITS.perDay.chapters)}</p>
+        <p className="mt-1 text-label text-muted">{t.chapterNote(LIMITS.perDay.chapters)}</p>
         <ol className="mt-3 divide-y divide-rule border-y border-rule">
-          {names.chapters.map(({ number, title }, index) => (
-            <li key={index}>
-              <Link href={`/book/${bookId}/${book.chapters[index]!.id}`} className="flex min-h-14 flex-col justify-center py-3 hover:bg-ink/5">
-                {number && <span className="text-label text-muted">{t.chapter(number)}</span>}
-                {title && (
-                  <span lang={names.lang} className="font-semibold">
-                    {title}
+          {names.chapters.map(({ number, title }, index) => {
+            const { id } = book.chapters[index]!;
+            const made = progress[id] ?? "none";
+            // Chapters with cards stand out from the ones that still have to be made.
+            const weight = made === "none" ? "" : "font-semibold";
+            const heading = title && (
+              <span lang={names.lang} className={`min-w-0 break-words ${weight}`}>
+                {title}
+              </span>
+            );
+            return (
+              <li key={id}>
+                <Link href={`/book/${bookId}/${id}`} className="flex min-h-14 flex-col justify-center py-3 hover:bg-ink/5">
+                  <span className="flex items-baseline justify-between gap-4">
+                    {number ? <span className={title ? "text-label text-muted" : weight}>{t.chapter(number)}</span> : heading}
+                    {made !== "none" && (
+                      <span className="flex shrink-0 items-baseline gap-1.5 text-label font-semibold text-handle [&>svg]:-mt-1 [&>svg]:self-center">
+                        {made === "ready" ? <ReadyIcon /> : <PartlyIcon />}
+                        {made === "ready" ? t.chapterReady : t.chapterPartly}
+                      </span>
+                    )}
                   </span>
-                )}
-              </Link>
-            </li>
-          ))}
+                  {number && heading}
+                </Link>
+              </li>
+            );
+          })}
         </ol>
       </div>
     </main>
@@ -120,6 +145,7 @@ function LiveFeed({ book, chapter, index }: { book: Book; chapter: Chapter; inde
   const next = book.chapters[index + 1];
   const names = namesOf(book, lang);
   const name = names.chapters[index]!;
+  useTitle(names.title);
   const header = {
     title: names.title,
     author: names.author,
@@ -136,7 +162,7 @@ function LiveFeed({ book, chapter, index }: { book: Book; chapter: Chapter; inde
       <main lang={ui} className={`flex min-h-svh flex-col ${COLORS[0]}`}>
         <FeedHeader {...header} />
         <div role="status" className="my-auto px-gutter py-10 text-title md:px-12">
-          {note ?? (working ? t.firstCards : t.opening)}
+          {note ?? (working ? <Working>{t.firstCards}</Working> : t.opening)}
         </div>
       </main>
     );
@@ -160,10 +186,20 @@ function LiveFeed({ book, chapter, index }: { book: Book; chapter: Chapter; inde
             next={next ? `/book/${book.id}/${next.id}` : isAlice ? "later" : "none"}
           />
         ) : (
-          <div role="status">{note ?? <p>{t.moreCards}</p>}</div>
+          <div role="status">{note ?? <Working>{t.moreCards}</Working>}</div>
         )
       }
     />
+  );
+}
+
+/** Making cards takes a while, so a moving line shows that it hasn't stopped. */
+function Working({ children }: { children: string }) {
+  return (
+    <>
+      <p>{children}</p>
+      <div aria-hidden className="working mt-4 h-1 max-w-48" />
+    </>
   );
 }
 
@@ -240,6 +276,12 @@ function LivePassage({
   const next = book.chapters[index + 1];
   const names = namesOf(book, lang);
   const name = names.chapters[index]!;
+  useTitle(card.headline);
+
+  // The text wasn't there when the browser looked for the paragraph in the address.
+  useLayoutEffect(() => {
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+  }, []);
 
   return (
     <Passage
