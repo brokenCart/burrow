@@ -29,6 +29,16 @@ describe("wordStarts", () => {
     ];
     expect(wordStarts("वह दस इंच की", heard, 5)).toEqual([1, 2, 3, 4]);
   });
+
+  it("gives every word its own moment when two were heard at once", () => {
+    const heard = [
+      { text: "opens", start: 1, end: 1.4 },
+      { text: "a", start: 2.001, end: 2.004 },
+      { text: "small", start: 2.004, end: 2.5 },
+      { text: "door", start: 3, end: 3.4 },
+    ];
+    expect(wordStarts("opens a small door", heard, 4)).toEqual([1, 2, 2.5, 3]);
+  });
 });
 
 describe("wordAtTime", () => {

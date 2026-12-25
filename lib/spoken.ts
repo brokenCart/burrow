@@ -54,6 +54,15 @@ export function wordStarts(text: string, heard: HeardWord[], duration: number): 
     else j++;
   }
 
+  const rounded = (seconds: number) => Math.round(seconds * 100) / 100;
+  // Two words can be heard at the same moment. The second is then placed like one without a match.
+  let latest = -1;
+  for (const [i, start] of starts.entries()) {
+    if (start === undefined) continue;
+    if (rounded(start) <= latest) starts[i] = undefined;
+    else latest = rounded(start);
+  }
+
   let before = -1;
   return starts.map((start, i) => {
     if (start === undefined) {
@@ -65,7 +74,7 @@ export function wordStarts(text: string, heard: HeardWord[], duration: number): 
     } else {
       before = i;
     }
-    return Math.round(start * 100) / 100;
+    return rounded(start);
   });
 }
 
