@@ -28,3 +28,6 @@ coverage/
 # local settings and system files
 .claude/settings.local.json
 .DS_Store
+
+# try-chapter results and spending so far
+scripts/output/

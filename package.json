@@ -1,0 +1,22 @@
+{
+  "name": "burrow",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "try-chapter": "tsx --env-file=.env.local scripts/try-chapter.ts"
+  },
+  "dependencies": {
+    "jszip": "^3.10.2",
+    "sarvamai": "^1.1.25",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.12",
+    "jsdom": "^31.3.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}
