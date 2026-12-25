@@ -15,9 +15,9 @@ Made for the Sarvam Year-End Hackathon, in the "Read More Books" track.
 - **Shows the original beside the translation,** matched sentence by sentence.
 - **Explains words.** Tap one, in either language, for its meaning in that sentence.
 - **Reads aloud,** highlighting each word as it is spoken.
-- **Works offline.** Install it from the browser menu. Alice in Hindi, and everything already prepared from your own books, opens without a connection.
+- **Works offline.** Install it from the browser menu. Alice in the languages you have picked, and everything already prepared from your own books, opens without a connection.
 
-The first chapter of *Alice's Adventures in Wonderland* comes ready in Hindi, with no sign-in.
+The first chapter of *Alice's Adventures in Wonderland* comes ready in all 11 languages, with audio and word meanings and no sign-in.
 
 ## Where Sarvam is used
 
@@ -66,7 +66,7 @@ Import the repository into Vercel and add every name from `.env.example`, with `
 - Each reader gets 3 new chapters, 50 word meanings and 20 recordings a day. A chapter of more than about 20,000 characters counts as two or more. All readers together share ₹50 of Sarvam use a day. Both start again at midnight in India.
 - Only chapter 1 of Alice is included.
 - The translations, cards and meanings are made by a language model. They can contain mistakes, and a name may be written in more than one way.
-- The interface text in languages other than English has not been checked by native speakers.
+- The interface text in languages other than English, and Alice in languages other than Hindi and English, have not been checked by native speakers.
 - PDFs and copy-protected books can't be opened.
 - Books and saved passages stay on one device. Clearing the browser's data removes them.
 

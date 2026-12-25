@@ -2,18 +2,26 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import type { ReadyChapter } from "@/lib/alice";
+import type { ChapterText, ReadyChapter } from "@/lib/alice";
+import type { LanguageCode } from "@/lib/config/languages";
 import { currentLanguage, pickReady, useLanguage } from "@/lib/use-language";
 import { uiText } from "@/lib/ui-text";
+import { useTitle } from "@/lib/use-title";
 import { ChapterEnd } from "./chapter-end";
 import { Feed } from "./feed";
 
 /** Alice in a language that ships with the app. Any other language is made live, on its own page. */
-export function AliceFeed({ languages, ...rest }: ReadyChapter) {
+export function AliceFeed({
+  languages,
+  ...rest
+}: Omit<ReadyChapter, "languages"> & {
+  languages: Partial<Record<LanguageCode, Omit<ChapterText, "translations">>>;
+}) {
   const { bookId, chapter, number } = rest;
   const wanted = useLanguage();
   const router = useRouter();
   const { lang, text } = pickReady(languages, wanted);
+  useTitle(text.title);
 
   useEffect(() => {
     if (!languages[currentLanguage()]) router.replace(`/book/${bookId}/${chapter.id}`);

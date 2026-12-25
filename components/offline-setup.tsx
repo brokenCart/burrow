@@ -1,10 +1,15 @@
 "use client";
 
 import { useEffect } from "react";
-import { FONT_CACHE } from "@/lib/config/site";
+import { aliceAudio, aliceMeanings } from "@/lib/alice-book";
+import type { LanguageCode } from "@/lib/config/languages";
+import { ALICE_CACHE, FONT_CACHE } from "@/lib/config/site";
+import { currentLanguage, useLanguage } from "@/lib/use-language";
 
 /** Keeps the app and Alice on the device, so that they open without a connection. */
-export function OfflineSetup() {
+export function OfflineSetup({ aliceCards }: { aliceCards: string[] }) {
+  const lang = useLanguage();
+
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
     if (process.env.NODE_ENV !== "production") {
@@ -19,6 +24,14 @@ export function OfflineSetup() {
       // Reading online works without it.
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!("serviceWorker" in navigator) || process.env.NODE_ENV !== "production") return;
+    navigator.serviceWorker.ready
+      // The page is built in Hindi. By now the reader's own language is known.
+      .then(() => (lang === currentLanguage() ? keepAlice(lang, aliceCards) : undefined))
+      .catch(() => {});
+  }, [lang, aliceCards]);
   return null;
 }
 
@@ -27,4 +40,14 @@ async function keepFonts() {
   const cache = await caches.open(FONT_CACHE);
   const fonts = performance.getEntriesByType("resource").filter(({ name }) => name.endsWith(".woff2"));
   await Promise.all(fonts.map(async ({ name }) => (await caches.match(name)) ?? cache.add(name)));
+}
+
+/** Alice's recordings and word meanings in one language. All eleven together would be a big download. */
+async function keepAlice(lang: LanguageCode, cards: string[]) {
+  for (const name of await caches.keys()) {
+    if (name.startsWith("burrow-alice-") && name !== ALICE_CACHE) await caches.delete(name);
+  }
+  const cache = await caches.open(ALICE_CACHE);
+  const files = [aliceMeanings("c1", lang), ...cards.map((id) => aliceAudio(id, lang))];
+  await Promise.all(files.map(async (file) => (await cache.match(file)) ?? cache.add(file)));
 }

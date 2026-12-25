@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { OfflineSetup } from "@/components/offline-setup";
+import { ALICE_CHAPTERS } from "@/lib/alice";
 import { SITE } from "@/lib/config/site";
 import { fontVariables } from "./fonts";
 import "./globals.css";
@@ -19,7 +20,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="hi" className={fontVariables}>
       <body>
         {children}
-        <OfflineSetup />
+        <OfflineSetup aliceCards={ALICE_CHAPTERS.c1!.languages.hi!.cards.map((card) => card.id)} />
       </body>
     </html>
   );

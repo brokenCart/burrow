@@ -16,7 +16,7 @@ import { pickImages } from "@/lib/cards";
 import type { Book, Card, Chapter, Translation } from "@/lib/types";
 import { uiText } from "@/lib/ui-text";
 import { useBook, useMadeChapter, usePictures, useProgress } from "@/lib/use-book";
-import { currentLanguage, useLanguage } from "@/lib/use-language";
+import { useLanguage } from "@/lib/use-language";
 import { useLiveMeanings } from "@/lib/use-live-meanings";
 import { placeKey, useStored } from "@/lib/stored";
 import { useTitle } from "@/lib/use-title";
@@ -116,22 +116,23 @@ export function LiveFeedPage({ bookId, chapterId }: { bookId: string; chapterId:
   const opened = useOpened(bookId, chapterId);
   if (opened === undefined) return <Opening />;
   if (opened === null) return <Missing />;
+  if (bookId === ALICE.id) return <ReadyAlice chapterId={chapterId} />;
   return <LiveFeed {...opened} />;
+}
+
+/** Alice ships with the app in every language, so nobody needs to sign in for it or wait. */
+function ReadyAlice({ chapterId }: { chapterId: string }) {
+  const router = useRouter();
+  useEffect(() => router.replace(`/alice/${chapterId}${location.hash}`), [router, chapterId]);
+  return <Opening />;
 }
 
 function LiveFeed({ book, chapter, index }: { book: Book; chapter: Chapter; index: number }) {
   const lang = useLanguage();
   const { lang: ui, t } = uiText(lang);
-  const router = useRouter();
   const [reading, setReading] = useState<string>();
   const { cards, complete, working, problem, retry } = useMadeChapter(book, chapter, lang, reading);
   const pictures = usePictures(book.id, chapter);
-  const isAlice = book.id === ALICE.id;
-
-  // Alice in Hindi ships with the app, so nobody needs to sign in for it.
-  useEffect(() => {
-    if (isAlice && currentLanguage() === "hi") router.replace(`/alice/${chapter.id}`);
-  }, [isAlice, lang, chapter.id, router]);
 
   // The cards weren't there when the browser looked for the one in the address.
   const restored = useRef(false);
@@ -153,7 +154,7 @@ function LiveFeed({ book, chapter, index }: { book: Book; chapter: Chapter; inde
     number: name.number,
     chapterTitle: name.title,
     lang,
-    back: isAlice ? "/" : `/book/${book.id}`,
+    back: `/book/${book.id}`,
   };
   const note = problem && <ProblemNote why={problem} what="chapter" ui={ui} onRetry={retry} />;
 
@@ -183,7 +184,7 @@ function LiveFeed({ book, chapter, index }: { book: Book; chapter: Chapter; inde
           <ChapterEnd
             ui={ui}
             number={name.number}
-            next={next ? `/book/${book.id}/${next.id}` : isAlice ? "later" : "none"}
+            next={next ? `/book/${book.id}/${next.id}` : "none"}
           />
         ) : (
           <div role="status">{note ?? <Working>{t.moreCards}</Working>}</div>

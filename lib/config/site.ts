@@ -20,3 +20,9 @@ export const SITE = {
 
 /** Where the service worker keeps fonts. */
 export const FONT_CACHE = "burrow-fonts";
+
+/**
+ * Where the service worker keeps Alice's recordings and word meanings, for the
+ * languages used on this device. Raise the number whenever those files change.
+ */
+export const ALICE_CACHE = "burrow-alice-1";

@@ -1,0 +1,1837 @@
+{
+ "en": {
+  "alice": {
+   "text": "the girl in the story"
+  },
+  "was": {
+   "text": "past form of to be, shows state"
+  },
+  "beginning": {
+   "text": "starting to do something"
+  },
+  "to": {
+   "text": "word before a verb"
+  },
+  "get": {
+   "text": "become or start to be"
+  },
+  "very": {
+   "text": "a lot, more than usual"
+  },
+  "tired": {
+   "text": "needing rest or sleep"
+  },
+  "of": {
+   "text": "shows what something is about"
+  },
+  "sitting": {
+   "text": "being in a seated position"
+  },
+  "by": {
+   "text": "next to or beside"
+  },
+  "her": {
+   "text": "belonging to a girl"
+  },
+  "sister": {
+   "text": "the girl's family member"
+  },
+  "on": {
+   "text": "above or touching a surface"
+  },
+  "the": {
+   "text": "word for a known thing"
+  },
+  "bank": {
+   "text": "the land beside water"
+  },
+  "and": {
+   "text": "joins two things together"
+  },
+  "having": {
+   "text": "owning or doing something"
+  },
+  "nothing": {
+   "text": "not any thing at all"
+  },
+  "do": {
+   "text": "to perform an action"
+  },
+  "once": {
+   "text": "one time, a single occasion"
+  },
+  "or": {
+   "text": "gives another choice"
+  },
+  "twice": {
+   "text": "two times, double"
+  },
+  "she": {
+   "text": "the girl doing the action"
+  },
+  "had": {
+   "text": "past form of to have"
+  },
+  "peeped": {
+   "text": "looked quickly and quietly"
+  },
+  "into": {
+   "text": "moving inside something"
+  },
+  "book": {
+   "text": "a thing with written pages"
+  },
+  "reading": {
+   "text": "looking at and understanding text"
+  },
+  "but": {
+   "text": "word showing a difference"
+  },
+  "it": {
+   "text": "the thing being talked about"
+  },
+  "no": {
+   "text": "not there"
+  },
+  "pictures": {
+   "text": "drawings"
+  },
+  "conversations": {
+   "text": "talking"
+  },
+  "in": {
+   "text": "inside something"
+  },
+  "what": {
+   "text": "which thing"
+  },
+  "is": {
+   "text": "form of to be"
+  },
+  "use": {
+   "text": "good for"
+  },
+  "a": {
+   "text": "one"
+  },
+  "thought": {
+   "text": "had an idea in her mind"
+  },
+  "without": {
+   "text": "lacking"
+  },
+  "conversation": {
+   "text": "talking"
+  },
+  "so": {
+   "text": "joins two ideas together"
+  },
+  "considering": {
+   "text": "thinking about something"
+  },
+  "own": {
+   "text": "belonging to her"
+  },
+  "mind": {
+   "text": "her thoughts"
+  },
+  "as": {
+   "text": "shows how something happens"
+  },
+  "well": {
+   "text": "very much"
+  },
+  "could": {
+   "text": "was able to"
+  },
+  "for": {
+   "text": "gives a reason"
+  },
+  "hot": {
+   "text": "very warm"
+  },
+  "day": {
+   "text": "daytime"
+  },
+  "made": {
+   "text": "caused her to be"
+  },
+  "feel": {
+   "text": "to experience"
+  },
+  "sleepy": {
+   "text": "wanting to sleep"
+  },
+  "stupid": {
+   "text": "unable to think"
+  },
+  "whether": {
+   "text": "if something is true"
+  },
+  "pleasure": {
+   "text": "happy enjoyment"
+  },
+  "making": {
+   "text": "creating something"
+  },
+  "daisy": {
+   "text": "a white flower"
+  },
+  "chain": {
+   "text": "linked flowers"
+  },
+  "would": {
+   "text": "future action"
+  },
+  "be": {
+   "text": "to exist"
+  },
+  "worth": {
+   "text": "having value"
+  },
+  "trouble": {
+   "text": "difficulty or effort"
+  },
+  "getting": {
+   "text": "to obtain"
+  },
+  "up": {
+   "text": "to stand"
+  },
+  "picking": {
+   "text": "to gather flowers"
+  },
+  "daisies": {
+   "text": "white flowers"
+  },
+  "when": {
+   "text": "at what time"
+  },
+  "suddenly": {
+   "text": "very quickly"
+  },
+  "white": {
+   "text": "the Rabbit's color"
+  },
+  "rabbit": {
+   "text": "a small white animal in the story"
+  },
+  "with": {
+   "text": "joins two words together"
+  },
+  "pink": {
+   "text": "a light red color"
+  },
+  "eyes": {
+   "text": "the parts used for seeing"
+  },
+  "ran": {
+   "text": "moved quickly on feet"
+  },
+  "close": {
+   "text": "near in space or time"
+  },
+  "there": {
+   "text": "points to what comes next"
+  },
+  "remarkable": {
+   "text": "very unusual or strange"
+  },
+  "that": {
+   "text": "introduces a statement or idea"
+  },
+  "nor": {
+   "text": "joins two negative ideas"
+  },
+  "did": {
+   "text": "helps make the sentence negative"
+  },
+  "think": {
+   "text": "use your mind about something"
+  },
+  "much": {
+   "text": "adds extra feeling to the idea"
+  },
+  "out": {
+   "text": "outside or away from something"
+  },
+  "way": {
+   "text": "a method or manner of doing"
+  },
+  "hear": {
+   "text": "get sound into your ears"
+  },
+  "say": {
+   "text": "speak words aloud"
+  },
+  "itself": {
+   "text": "the Rabbit alone"
+  },
+  "oh": {
+   "text": "shows surprise or worry"
+  },
+  "dear": {
+   "text": "used when feeling worried"
+  },
+  "i": {
+   "text": "Alice speaking about herself"
+  },
+  "shall": {
+   "text": "will do something in future"
+  },
+  "late": {
+   "text": "not on time"
+  },
+  "over": {
+   "text": "across the top of; about"
+  },
+  "afterwards": {
+   "text": "later in time"
+  },
+  "occurred": {
+   "text": "came into her mind"
+  },
+  "ought": {
+   "text": "should do something"
+  },
+  "have": {
+   "text": "helps form the past action"
+  },
+  "wondered": {
+   "text": "feel surprise about something"
+  },
+  "at": {
+   "text": "shows what caused the surprise"
+  },
+  "this": {
+   "text": "that thing happening then"
+  },
+  "time": {
+   "text": "the moment it happened"
+  },
+  "all": {
+   "text": "every part of it"
+  },
+  "seemed": {
+   "text": "appeared to be true"
+  },
+  "quite": {
+   "text": "very or completely"
+  },
+  "natural": {
+   "text": "normal and usual"
+  },
+  "actually": {
+   "text": "in truth, really"
+  },
+  "took": {
+   "text": "past of take, grabbed"
+  },
+  "watch": {
+   "text": "time telling device"
+  },
+  "its": {
+   "text": "shows something belongs to it"
+  },
+  "waistcoat": {
+   "text": "man's upper body clothing"
+  },
+  "pocket": {
+   "text": "small bag in clothes"
+  },
+  "looked": {
+   "text": "past of look, gazed"
+  },
+  "then": {
+   "text": "at that time"
+  },
+  "hurried": {
+   "text": "moved very fast"
+  },
+  "started": {
+   "text": "began to move"
+  },
+  "feet": {
+   "text": "bottom parts used for walking"
+  },
+  "flashed": {
+   "text": "appeared suddenly"
+  },
+  "across": {
+   "text": "from one side to another"
+  },
+  "never": {
+   "text": "at no time"
+  },
+  "before": {
+   "text": "earlier in time"
+  },
+  "seen": {
+   "text": "past of see, noticed"
+  },
+  "either": {
+   "text": "one of two choices"
+  },
+  "take": {
+   "text": "to grab or remove"
+  },
+  "burning": {
+   "text": "very hot or eager"
+  },
+  "curiosity": {
+   "text": "strong wish to know"
+  },
+  "field": {
+   "text": "open grassy area"
+  },
+  "after": {
+   "text": "following behind"
+  },
+  "fortunately": {
+   "text": "luckily"
+  },
+  "just": {
+   "text": "only or barely"
+  },
+  "see": {
+   "text": "to use eyes to notice"
+  },
+  "pop": {
+   "text": "to move quickly down"
+  },
+  "down": {
+   "text": "to a lower place"
+  },
+  "large": {
+   "text": "very big in size"
+  },
+  "hole": {
+   "text": "an opening in the ground"
+  },
+  "under": {
+   "text": "below something else"
+  },
+  "hedge": {
+   "text": "a row of bushes"
+  },
+  "another": {
+   "text": "one more of something"
+  },
+  "moment": {
+   "text": "a very short time"
+  },
+  "went": {
+   "text": "moved to a place"
+  },
+  "how": {
+   "text": "in what way"
+  },
+  "world": {
+   "text": "the earth or life"
+  },
+  "again": {
+   "text": "one more time"
+  },
+  "straight": {
+   "text": "in a direct line"
+  },
+  "like": {
+   "text": "similar to"
+  },
+  "tunnel": {
+   "text": "a long underground passage"
+  },
+  "some": {
+   "text": "an unknown amount"
+  },
+  "dipped": {
+   "text": "moved down suddenly"
+  },
+  "not": {
+   "text": "shows something is false"
+  },
+  "about": {
+   "text": "on many sides"
+  },
+  "stopping": {
+   "text": "to cease moving"
+  },
+  "herself": {
+   "text": "Alice, the girl"
+  },
+  "found": {
+   "text": "to discover something"
+  },
+  "falling": {
+   "text": "moving down through air"
+  },
+  "deep": {
+   "text": "far down from top"
+  },
+  "fell": {
+   "text": "moved down through air"
+  },
+  "slowly": {
+   "text": "at a low speed"
+  },
+  "plenty": {
+   "text": "a large amount"
+  },
+  "look": {
+   "text": "to use your eyes"
+  },
+  "wonder": {
+   "text": "to think with surprise"
+  },
+  "going": {
+   "text": "moving to a place"
+  },
+  "happen": {
+   "text": "to take place"
+  },
+  "next": {
+   "text": "coming after this one"
+  },
+  "first": {
+   "text": "the very beginning of the story"
+  },
+  "tried": {
+   "text": "make an effort to do something"
+  },
+  "make": {
+   "text": "create or figure out something"
+  },
+  "coming": {
+   "text": "moving toward a place"
+  },
+  "too": {
+   "text": "more than enough"
+  },
+  "dark": {
+   "text": "having no light"
+  },
+  "anything": {
+   "text": "any object or thing at all"
+  },
+  "sides": {
+   "text": "the left and right edges"
+  },
+  "noticed": {
+   "text": "pay attention to something"
+  },
+  "they": {
+   "text": "the sides of the well"
+  },
+  "were": {
+   "text": "past form of to exist"
+  },
+  "filled": {
+   "text": "made full of things"
+  },
+  "cupboards": {
+   "text": "a storage box for items"
+  },
+  "shelves": {
+   "text": "a flat board for holding books"
+  },
+  "here": {
+   "text": "in this place"
+  },
+  "saw": {
+   "text": "looked at something"
+  },
+  "maps": {
+   "text": "a drawing showing a place"
+  },
+  "hung": {
+   "text": "fixed up high so it does not fall"
+  },
+  "upon": {
+   "text": "on top of something"
+  },
+  "pegs": {
+   "text": "a small nail for hanging things"
+  },
+  "jar": {
+   "text": "a glass container"
+  },
+  "from": {
+   "text": "starting at a place"
+  },
+  "one": {
+   "text": "a single item"
+  },
+  "passed": {
+   "text": "moved by something while going"
+  },
+  "labelled": {
+   "text": "written on the outside to show what it is"
+  },
+  "orange": {
+   "text": "a round, juicy fruit"
+  },
+  "marmalade": {
+   "text": "a sweet spread made from orange fruit"
+  },
+  "great": {
+   "text": "very large or big in amount"
+  },
+  "disappointment": {
+   "text": "feeling sad because something was not good"
+  },
+  "empty": {
+   "text": "having nothing inside it"
+  },
+  "drop": {
+   "text": "let something fall to the ground"
+  },
+  "fear": {
+   "text": "worry that something bad might happen"
+  },
+  "killing": {
+   "text": "causing a person or animal to die"
+  },
+  "somebody": {
+   "text": "an unknown person not named here"
+  },
+  "managed": {
+   "text": "succeeded in doing something difficult"
+  },
+  "put": {
+   "text": "placed something into a certain spot"
+  },
+  "past": {
+   "text": "went by or moved beyond it"
+  },
+  "such": {
+   "text": "of this kind or type"
+  },
+  "fall": {
+   "text": "an act of falling down suddenly"
+  },
+  "tumbling": {
+   "text": "rolling or moving in a clumsy way"
+  },
+  "stairs": {
+   "text": "steps leading from one floor to another"
+  },
+  "brave": {
+   "text": "not afraid of danger or pain"
+  },
+  "they’ll": {
+   "text": "a word showing future action by people"
+  },
+  "me": {
+   "text": "the girl speaking, Alice in the story"
+  },
+  "home": {
+   "text": "the place where Alice usually lives"
+  },
+  "why": {
+   "text": "used to show surprise"
+  },
+  "wouldn’t": {
+   "text": "a word showing something did not happen"
+  },
+  "even": {
+   "text": "used to add emphasis to a condition"
+  },
+  "if": {
+   "text": "a word that introduces a possible condition"
+  },
+  "off": {
+   "text": "away from the top or surface"
+  },
+  "top": {
+   "text": "the highest part of something"
+  },
+  "house": {
+   "text": "a building where people live"
+  },
+  "which": {
+   "text": "asks about a thing"
+  },
+  "likely": {
+   "text": "probably going to happen"
+  },
+  "true": {
+   "text": "really happening"
+  },
+  "come": {
+   "text": "move toward here"
+  },
+  "an": {
+   "text": "joins a word"
+  },
+  "end": {
+   "text": "the last part"
+  },
+  "many": {
+   "text": "a large number"
+  },
+  "miles": {
+   "text": "a unit of distance"
+  },
+  "i’ve": {
+   "text": "shows past action"
+  },
+  "fallen": {
+   "text": "drop down"
+  },
+  "said": {
+   "text": "speak words"
+  },
+  "aloud": {
+   "text": "in a voice"
+  },
+  "must": {
+   "text": "shows need"
+  },
+  "somewhere": {
+   "text": "an unknown place"
+  },
+  "near": {
+   "text": "close by"
+  },
+  "centre": {
+   "text": "middle part"
+  },
+  "earth": {
+   "text": "the ground planet"
+  },
+  "let": {
+   "text": "ask to look"
+  },
+  "four": {
+   "text": "a number"
+  },
+  "thousand": {
+   "text": "a big number"
+  },
+  "you": {
+   "text": "the person spoken to"
+  },
+  "learnt": {
+   "text": "found out"
+  },
+  "several": {
+   "text": "more than two"
+  },
+  "things": {
+   "text": "objects"
+  },
+  "sort": {
+   "text": "type"
+  },
+  "lessons": {
+   "text": "teaching times"
+  },
+  "schoolroom": {
+   "text": "room for study"
+  },
+  "though": {
+   "text": "even if"
+  },
+  "good": {
+   "text": "pleasing"
+  },
+  "opportunity": {
+   "text": "a time to do something"
+  },
+  "showing": {
+   "text": "making seen"
+  },
+  "knowledge": {
+   "text": "what one knows"
+  },
+  "listen": {
+   "text": "pay attention to sound"
+  },
+  "still": {
+   "text": "up to now"
+  },
+  "practice": {
+   "text": "doing to learn"
+  },
+  "yes": {
+   "text": "agreeing"
+  },
+  "that’s": {
+   "text": "pointing to something"
+  },
+  "right": {
+   "text": "true"
+  },
+  "distance": {
+   "text": "how far apart"
+  },
+  "latitude": {
+   "text": "north-south position"
+  },
+  "longitude": {
+   "text": "east-west position"
+  },
+  "got": {
+   "text": "received"
+  },
+  "idea": {
+   "text": "a notion"
+  },
+  "nice": {
+   "text": "pleasant"
+  },
+  "grand": {
+   "text": "big and important"
+  },
+  "words": {
+   "text": "spoken units"
+  },
+  "presently": {
+   "text": "after a short time"
+  },
+  "began": {
+   "text": "started to do something"
+  },
+  "through": {
+   "text": "from one side to the other"
+  },
+  "funny": {
+   "text": "strange and makes you laugh"
+  },
+  "it’ll": {
+   "text": "future form of it is"
+  },
+  "seem": {
+   "text": "appear to be something"
+  },
+  "among": {
+   "text": "in the middle of a group"
+  },
+  "people": {
+   "text": "human beings"
+  },
+  "walk": {
+   "text": "move on foot"
+  },
+  "their": {
+   "text": "shows something belongs to them"
+  },
+  "heads": {
+   "text": "top parts of bodies"
+  },
+  "downward": {
+   "text": "moving toward the ground"
+  },
+  "antipathies": {
+   "text": "creatures that hate each other"
+  },
+  "rather": {
+   "text": "quite a lot"
+  },
+  "glad": {
+   "text": "happy"
+  },
+  "listening": {
+   "text": "hearing what is said"
+  },
+  "didn’t": {
+   "text": "past form of do not"
+  },
+  "sound": {
+   "text": "seem to be correct"
+  },
+  "word": {
+   "text": "a group of letters with a meaning"
+  },
+  "ask": {
+   "text": "request information"
+  },
+  "them": {
+   "text": "those creatures"
+  },
+  "name": {
+   "text": "what something is called"
+  },
+  "country": {
+   "text": "the land and its people"
+  },
+  "know": {
+   "text": "be aware of something"
+  },
+  "please": {
+   "text": "asking someone to do something"
+  },
+  "ma’am": {
+   "text": "a polite way to call a lady"
+  },
+  "new": {
+   "text": "recently made or started"
+  },
+  "zealand": {
+   "text": "a country in the Pacific"
+  },
+  "australia": {
+   "text": "a large country in the south"
+  },
+  "curtsey": {
+   "text": "bending the knees to show respect"
+  },
+  "spoke": {
+   "text": "said something out loud"
+  },
+  "fancy": {
+   "text": "imagine that"
+  },
+  "curtseying": {
+   "text": "bending the knees while moving"
+  },
+  "you’re": {
+   "text": "the person being talked to"
+  },
+  "air": {
+   "text": "the space above the ground"
+  },
+  "manage": {
+   "text": "do something successfully"
+  },
+  "ignorant": {
+   "text": "not knowing things"
+  },
+  "little": {
+   "text": "small in size"
+  },
+  "girl": {
+   "text": "a young female child"
+  },
+  "she’ll": {
+   "text": "she is going to do something"
+  },
+  "asking": {
+   "text": "wanting to know something"
+  },
+  "perhaps": {
+   "text": "maybe, it is possible"
+  },
+  "written": {
+   "text": "put words on paper"
+  },
+  "else": {
+   "text": "other things or people"
+  },
+  "soon": {
+   "text": "in a short time"
+  },
+  "talking": {
+   "text": "saying words to someone"
+  },
+  "dinah’ll": {
+   "text": "the cat in the story"
+  },
+  "miss": {
+   "text": "feel sad without someone"
+  },
+  "night": {
+   "text": "the time after sunset"
+  },
+  "should": {
+   "text": "it is expected to happen"
+  },
+  "dinah": {
+   "text": "the cat in the story"
+  },
+  "cat": {
+   "text": "a small furry animal that purrs"
+  },
+  "hope": {
+   "text": "want something to happen"
+  },
+  "remember": {
+   "text": "keep something in your mind"
+  },
+  "saucer": {
+   "text": "a shallow dish for a cup"
+  },
+  "milk": {
+   "text": "liquid from a cow or mother"
+  },
+  "tea": {
+   "text": "a hot drink made from leaves"
+  },
+  "my": {
+   "text": "shows something belongs to me"
+  },
+  "wish": {
+   "text": "want something to be true"
+  },
+  "are": {
+   "text": "show that something exists"
+  },
+  "mice": {
+   "text": "small rodents with tails"
+  },
+  "i’m": {
+   "text": "short form of I am"
+  },
+  "afraid": {
+   "text": "scared or worried about something"
+  },
+  "might": {
+   "text": "shows a small chance of doing"
+  },
+  "catch": {
+   "text": "grab something moving through the air"
+  },
+  "bat": {
+   "text": "a flying animal with wings"
+  },
+  "mouse": {
+   "text": "a small animal with a long tail"
+  },
+  "cats": {
+   "text": "domestic animals that catch mice"
+  },
+  "eat": {
+   "text": "put food into your mouth"
+  },
+  "bats": {
+   "text": "flying mammals that come out at night"
+  },
+  "saying": {
+   "text": "words spoken out loud"
+  },
+  "dreamy": {
+   "text": "like a soft, sleepy thought"
+  },
+  "sometimes": {
+   "text": "now and then, not always"
+  },
+  "couldn’t": {
+   "text": "was not able to do something"
+  },
+  "answer": {
+   "text": "reply to a question asked"
+  },
+  "question": {
+   "text": "something you ask to get information"
+  },
+  "matter": {
+   "text": "be important or make a difference"
+  },
+  "felt": {
+   "text": "knew something inside"
+  },
+  "dozing": {
+   "text": "nearly sleeping"
+  },
+  "begun": {
+   "text": "started to do something"
+  },
+  "dream": {
+   "text": "a story in your mind"
+  },
+  "walking": {
+   "text": "moving on foot"
+  },
+  "hand": {
+   "text": "the part of your arm"
+  },
+  "earnestly": {
+   "text": "in a serious way"
+  },
+  "now": {
+   "text": "at this time"
+  },
+  "tell": {
+   "text": "to say something aloud"
+  },
+  "truth": {
+   "text": "what is really real"
+  },
+  "ever": {
+   "text": "at any time"
+  },
+  "thump": {
+   "text": "a heavy loud sound"
+  },
+  "came": {
+   "text": "moved to a place"
+  },
+  "heap": {
+   "text": "a pile of things"
+  },
+  "sticks": {
+   "text": "thin pieces of wood"
+  },
+  "dry": {
+   "text": "without water in it"
+  },
+  "leaves": {
+   "text": "a part of a plant"
+  },
+  "bit": {
+   "text": "a little bit"
+  },
+  "hurt": {
+   "text": "pain or injury"
+  },
+  "jumped": {
+   "text": "moved up quickly"
+  },
+  "overhead": {
+   "text": "above your head"
+  },
+  "long": {
+   "text": "measuring much distance"
+  },
+  "passage": {
+   "text": "a way through a place"
+  },
+  "sight": {
+   "text": "what you can see"
+  },
+  "hurrying": {
+   "text": "moving very fast"
+  },
+  "lost": {
+   "text": "gone and not able to be found"
+  },
+  "away": {
+   "text": "in another place and far off"
+  },
+  "wind": {
+   "text": "air moving fast outside"
+  },
+  "turned": {
+   "text": "changed direction to go another way"
+  },
+  "corner": {
+   "text": "the point where two walls or edges meet"
+  },
+  "ears": {
+   "text": "the parts of the body used for hearing"
+  },
+  "whiskers": {
+   "text": "long hairs on a cat or animal’s face"
+  },
+  "it’s": {
+   "text": "a short way of saying it is"
+  },
+  "behind": {
+   "text": "at the back of something"
+  },
+  "longer": {
+   "text": "more in length or time than before"
+  },
+  "low": {
+   "text": "not high up in height or sound"
+  },
+  "hall": {
+   "text": "a large room inside a building"
+  },
+  "lit": {
+   "text": "made bright by a lamp or fire"
+  },
+  "row": {
+   "text": "a straight line of things next to each other"
+  },
+  "lamps": {
+   "text": "a device that gives light in a room"
+  },
+  "hanging": {
+   "text": "to be held up in the air without support"
+  },
+  "roof": {
+   "text": "the top covering of a building"
+  },
+  "doors": {
+   "text": "a movable piece that closes an opening"
+  },
+  "round": {
+   "text": "all the way around the outside edge"
+  },
+  "locked": {
+   "text": "closed so it cannot be opened"
+  },
+  "been": {
+   "text": "to have existed or happened in the past"
+  },
+  "side": {
+   "text": "the left or right part of something"
+  },
+  "other": {
+   "text": "an additional or different one"
+  },
+  "trying": {
+   "text": "making an effort to do something"
+  },
+  "every": {
+   "text": "all the individual ones in a group"
+  },
+  "door": {
+   "text": "a piece that opens and closes a passage"
+  },
+  "walked": {
+   "text": "to move on foot at a normal speed"
+  },
+  "sadly": {
+   "text": "feeling or showing unhappiness"
+  },
+  "middle": {
+   "text": "the part that is not at either end"
+  },
+  "wondering": {
+   "text": "thinking about something with curiosity"
+  },
+  "three": {
+   "text": "a number, one more than two"
+  },
+  "legged": {
+   "text": "having legs, parts for standing"
+  },
+  "table": {
+   "text": "a piece of furniture with a flat top"
+  },
+  "solid": {
+   "text": "hard and strong, not hollow"
+  },
+  "glass": {
+   "text": "a clear, hard material"
+  },
+  "except": {
+   "text": "not including, leaving out"
+  },
+  "tiny": {
+   "text": "very small in size"
+  },
+  "golden": {
+   "text": "the color of gold, yellow and shiny"
+  },
+  "key": {
+   "text": "a metal tool that opens a lock"
+  },
+  "alice’s": {
+   "text": "the girl who is the main character"
+  },
+  "belong": {
+   "text": "to be for or owned by someone"
+  },
+  "alas": {
+   "text": "used to show sadness or pity"
+  },
+  "locks": {
+   "text": "devices that keep a door closed"
+  },
+  "small": {
+   "text": "not big in size"
+  },
+  "any": {
+   "text": "one or some, no matter which"
+  },
+  "rate": {
+   "text": "“at any rate” means “anyway”"
+  },
+  "open": {
+   "text": "to move so a door can be entered"
+  },
+  "however": {
+   "text": "used to show a change in the story"
+  },
+  "second": {
+   "text": "coming after the first"
+  },
+  "curtain": {
+   "text": "a piece of cloth hung to cover a window"
+  },
+  "fifteen": {
+   "text": "the number one more than fourteen"
+  },
+  "inches": {
+   "text": "a unit of length, about the width of a thumb"
+  },
+  "high": {
+   "text": "far up from the ground or base"
+  },
+  "lock": {
+   "text": "a device that keeps a door closed"
+  },
+  "delight": {
+   "text": "great happiness or joy"
+  },
+  "fitted": {
+   "text": "worked well or matched the shape exactly"
+  },
+  "opened": {
+   "text": "made something start to be not closed"
+  },
+  "led": {
+   "text": "showed the way to a place"
+  },
+  "larger": {
+   "text": "bigger in size or amount"
+  },
+  "than": {
+   "text": "used to compare two things"
+  },
+  "rat": {
+   "text": "an animal like a big mouse"
+  },
+  "knelt": {
+   "text": "put your knees on the ground"
+  },
+  "along": {
+   "text": "moving in a line on something"
+  },
+  "loveliest": {
+   "text": "most beautiful and pleasant"
+  },
+  "garden": {
+   "text": "a place where plants and flowers grow"
+  },
+  "longed": {
+   "text": "wanted something very much"
+  },
+  "wander": {
+   "text": "move around without a set path"
+  },
+  "those": {
+   "text": "pointing to specific things mentioned"
+  },
+  "beds": {
+   "text": "places where plants or flowers grow"
+  },
+  "bright": {
+   "text": "giving out or reflecting a lot of light"
+  },
+  "flowers": {
+   "text": "the colorful part of a plant"
+  },
+  "cool": {
+   "text": "slightly cold in temperature"
+  },
+  "fountains": {
+   "text": "structures that spray water into the air"
+  },
+  "head": {
+   "text": "the top part of the human body"
+  },
+  "doorway": {
+   "text": "the opening where a door is placed"
+  },
+  "go": {
+   "text": "move from one place to another"
+  },
+  "poor": {
+   "text": "having little money or luck"
+  },
+  "shoulders": {
+   "text": "the parts of the body between the neck and arms"
+  },
+  "shut": {
+   "text": "close something so it is no longer open"
+  },
+  "telescope": {
+   "text": "a tool for looking at faraway things"
+  },
+  "only": {
+   "text": "just; no more than this"
+  },
+  "knew": {
+   "text": "had information or understanding of something"
+  },
+  "begin": {
+   "text": "start doing something"
+  },
+  "happened": {
+   "text": "came to pass"
+  },
+  "lately": {
+   "text": "in the recent past"
+  },
+  "few": {
+   "text": "a small number"
+  },
+  "indeed": {
+   "text": "truly or really"
+  },
+  "really": {
+   "text": "truly or actually"
+  },
+  "impossible": {
+   "text": "cannot happen"
+  },
+  "waiting": {
+   "text": "staying without acting"
+  },
+  "back": {
+   "text": "returning to a place"
+  },
+  "half": {
+   "text": "one of two equal parts"
+  },
+  "hoping": {
+   "text": "wishing for something"
+  },
+  "find": {
+   "text": "discover something"
+  },
+  "rules": {
+   "text": "directions for what to do"
+  },
+  "shutting": {
+   "text": "closing something"
+  },
+  "telescopes": {
+   "text": "tools for seeing far away"
+  },
+  "bottle": {
+   "text": "a glass container"
+  },
+  "certainly": {
+   "text": "without doubt"
+  },
+  "neck": {
+   "text": "the part below the head"
+  },
+  "paper": {
+   "text": "thin material made from wood"
+  },
+  "label": {
+   "text": "a tag with writing on it"
+  },
+  "drink": {
+   "text": "take liquid into the mouth"
+  },
+  "beautifully": {
+   "text": "in a lovely way"
+  },
+  "printed": {
+   "text": "made marks on paper"
+  },
+  "letters": {
+   "text": "symbols that make up words"
+  },
+  "wise": {
+   "text": "having good judgment"
+  },
+  "hurry": {
+   "text": "great speed or rush"
+  },
+  "i’ll": {
+   "text": "I will"
+  },
+  "marked": {
+   "text": "shown by a sign"
+  },
+  "poison": {
+   "text": "a harmful or deadly substance"
+  },
+  "read": {
+   "text": "looked at written words to understand"
+  },
+  "histories": {
+   "text": "stories about past events"
+  },
+  "children": {
+   "text": "young kids or boys and girls"
+  },
+  "who": {
+   "text": "asks about the person being talked about"
+  },
+  "burnt": {
+   "text": "badly damaged by fire or heat"
+  },
+  "eaten": {
+   "text": "consumed as food by someone or something"
+  },
+  "wild": {
+   "text": "living in nature without human care"
+  },
+  "beasts": {
+   "text": "large dangerous animals"
+  },
+  "unpleasant": {
+   "text": "causing discomfort or not nice"
+  },
+  "because": {
+   "text": "shows the reason something happened"
+  },
+  "simple": {
+   "text": "easy to understand or not complicated"
+  },
+  "friends": {
+   "text": "people she likes and knows well"
+  },
+  "taught": {
+   "text": "showed or explained something to learn"
+  },
+  "red": {
+   "text": "the color of blood or fire"
+  },
+  "poker": {
+   "text": "a long metal rod for holding in fire"
+  },
+  "will": {
+   "text": "shows something is going to happen"
+  },
+  "burn": {
+   "text": "hurt your skin with heat or fire"
+  },
+  "hold": {
+   "text": "keep something in your hands or arms"
+  },
+  "cut": {
+   "text": "make a wound in skin with a sharp edge"
+  },
+  "your": {
+   "text": "shows something belongs to the person spoken to"
+  },
+  "finger": {
+   "text": "one of the parts on your hand used for touching"
+  },
+  "deeply": {
+   "text": "far down into something; a long way in"
+  },
+  "knife": {
+   "text": "a tool with a sharp blade for cutting"
+  },
+  "usually": {
+   "text": "most of the time; most often"
+  },
+  "bleeds": {
+   "text": "loses blood from a cut in the body"
+  },
+  "forgotten": {
+   "text": "could not remember something"
+  },
+  "almost": {
+   "text": "nearly, but not quite"
+  },
+  "certain": {
+   "text": "sure to happen"
+  },
+  "disagree": {
+   "text": "make you feel sick"
+  },
+  "sooner": {
+   "text": "at an earlier time"
+  },
+  "later": {
+   "text": "at a future time"
+  },
+  "ventured": {
+   "text": "dared to try something"
+  },
+  "taste": {
+   "text": "try the flavour of something"
+  },
+  "finding": {
+   "text": "discovering something by chance"
+  },
+  "fact": {
+   "text": "something that is true"
+  },
+  "mixed": {
+   "text": "combined together"
+  },
+  "flavour": {
+   "text": "the way food tastes"
+  },
+  "cherry": {
+   "text": "a small red fruit"
+  },
+  "tart": {
+   "text": "a fruit pastry"
+  },
+  "custard": {
+   "text": "a sweet creamy food"
+  },
+  "pine": {
+   "text": "a tree; a pine-apple is a sweet fruit"
+  },
+  "apple": {
+   "text": "a round fruit"
+  },
+  "roast": {
+   "text": "cooked with dry heat"
+  },
+  "turkey": {
+   "text": "a large bird eaten at meals"
+  },
+  "toffee": {
+   "text": "a hard sweet candy"
+  },
+  "buttered": {
+   "text": "spread with butter"
+  },
+  "toast": {
+   "text": "bread made brown and crisp"
+  },
+  "finished": {
+   "text": "ate all of it"
+  },
+  "curious": {
+   "text": "strange and interesting"
+  },
+  "feeling": {
+   "text": "what you sense inside"
+  },
+  "ten": {
+   "text": "the number after nine"
+  },
+  "face": {
+   "text": "the front of the head"
+  },
+  "brightened": {
+   "text": "became happier or lighter"
+  },
+  "size": {
+   "text": "how big or small something is"
+  },
+  "lovely": {
+   "text": "very beautiful and pleasant"
+  },
+  "waited": {
+   "text": "stayed without doing anything"
+  },
+  "minutes": {
+   "text": "short lengths of time, sixty seconds each"
+  },
+  "shrink": {
+   "text": "become smaller in size"
+  },
+  "further": {
+   "text": "more"
+  },
+  "nervous": {
+   "text": "feeling worried or afraid"
+  },
+  "altogether": {
+   "text": "completely or entirely"
+  },
+  "candle": {
+   "text": "a stick that gives light"
+  },
+  "flame": {
+   "text": "the burning part of a fire"
+  },
+  "blown": {
+   "text": "pushed out by air"
+  },
+  "thing": {
+   "text": "an object or item"
+  },
+  "while": {
+   "text": "a period of time passing"
+  },
+  "more": {
+   "text": "an additional amount"
+  },
+  "decided": {
+   "text": "chose to do something"
+  },
+  "possibly": {
+   "text": "in any way or manner"
+  },
+  "reach": {
+   "text": "get to something with your hand"
+  },
+  "plainly": {
+   "text": "clearly or easy to see"
+  },
+  "best": {
+   "text": "the most you can do"
+  },
+  "climb": {
+   "text": "go up something using hands and feet"
+  },
+  "legs": {
+   "text": "the parts of furniture that hold it up"
+  },
+  "slippery": {
+   "text": "so smooth you slide on it"
+  },
+  "sat": {
+   "text": "rested on a surface"
+  },
+  "cried": {
+   "text": "shed tears from sadness"
+  },
+  "there’s": {
+   "text": "it exists or is present"
+  },
+  "crying": {
+   "text": "making tears come from eyes"
+  },
+  "sharply": {
+   "text": "in a sudden, harsh way"
+  },
+  "advise": {
+   "text": "tell someone what to do"
+  },
+  "leave": {
+   "text": "stop doing something"
+  },
+  "minute": {
+   "text": "a unit of time, sixty seconds"
+  },
+  "generally": {
+   "text": "most of the time"
+  },
+  "gave": {
+   "text": "handed something to someone"
+  },
+  "advice": {
+   "text": "helpful suggestions"
+  },
+  "seldom": {
+   "text": "not very often"
+  },
+  "followed": {
+   "text": "did what was told"
+  },
+  "scolded": {
+   "text": "told off angrily"
+  },
+  "severely": {
+   "text": "in a harsh way"
+  },
+  "bring": {
+   "text": "cause to happen"
+  },
+  "tears": {
+   "text": "drops from eyes"
+  },
+  "remembered": {
+   "text": "thought of something past"
+  },
+  "box": {
+   "text": "a container with a lid; also, to slap"
+  },
+  "cheated": {
+   "text": "acted dishonestly"
+  },
+  "game": {
+   "text": "a play or sport"
+  },
+  "croquet": {
+   "text": "a lawn ball sport"
+  },
+  "playing": {
+   "text": "taking part in a sport"
+  },
+  "against": {
+   "text": "in opposition to"
+  },
+  "child": {
+   "text": "a young person"
+  },
+  "fond": {
+   "text": "very keen on"
+  },
+  "pretending": {
+   "text": "acting as if"
+  },
+  "two": {
+   "text": "number one plus one"
+  },
+  "pretend": {
+   "text": "act as if"
+  },
+  "hardly": {
+   "text": "almost not"
+  },
+  "enough": {
+   "text": "sufficient amount"
+  },
+  "left": {
+   "text": "remaining"
+  },
+  "respectable": {
+   "text": "proper and decent"
+  },
+  "person": {
+   "text": "an individual human"
+  },
+  "eye": {
+   "text": "organ for seeing"
+  },
+  "lying": {
+   "text": "resting in a place"
+  },
+  "cake": {
+   "text": "a sweet baked food"
+  },
+  "currants": {
+   "text": "small dark dried fruits"
+  },
+  "makes": {
+   "text": "causes something to happen"
+  },
+  "grow": {
+   "text": "become bigger"
+  },
+  "can": {
+   "text": "shows ability"
+  },
+  "smaller": {
+   "text": "less big"
+  },
+  "creep": {
+   "text": "move slowly, close to the ground"
+  },
+  "don’t": {
+   "text": "negative word"
+  },
+  "care": {
+   "text": "think something is important"
+  },
+  "happens": {
+   "text": "takes place"
+  },
+  "ate": {
+   "text": "put food in her mouth and swallowed"
+  },
+  "anxiously": {
+   "text": "feeling worry"
+  },
+  "holding": {
+   "text": "grasping something"
+  },
+  "growing": {
+   "text": "becoming bigger"
+  },
+  "surprised": {
+   "text": "very amazed"
+  },
+  "remained": {
+   "text": "did not change"
+  },
+  "same": {
+   "text": "not changed"
+  },
+  "sure": {
+   "text": "for certain"
+  },
+  "eats": {
+   "text": "puts food in the mouth and swallows"
+  },
+  "expecting": {
+   "text": "anticipating something"
+  },
+  "dull": {
+   "text": "not interesting"
+  },
+  "life": {
+   "text": "being alive"
+  },
+  "common": {
+   "text": "normal"
+  },
+  "set": {
+   "text": "started work"
+  },
+  "work": {
+   "text": "doing a task"
+  }
+ }
+}

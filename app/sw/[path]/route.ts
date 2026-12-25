@@ -7,7 +7,7 @@ const pages = [
   "/offline",
   ...Object.entries(ALICE_CHAPTERS).flatMap(([chapterId, { languages }]) => [
     `/alice/${chapterId}`,
-    ...Object.values(languages).flatMap(({ cards }) => cards.map((card) => `/alice/${chapterId}/${card.id}`)),
+    ...languages.hi!.cards.map((card) => `/alice/${chapterId}/${card.id}`),
   ]),
 ];
 const revision = crypto.randomUUID();
@@ -23,8 +23,6 @@ export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } =
     // Only the fonts that every page preloads. The rest are kept when they are first used.
     ".next/static/media/*.p.*.woff2",
     "public/books/alice/*.webp",
-    "public/books/alice/*.meanings.json",
-    "public/books/alice/audio/*.mp3",
   ],
   additionalPrecacheEntries: pages.map((url) => ({ url, revision })),
 });

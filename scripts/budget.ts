@@ -3,8 +3,11 @@ import { readFile } from "node:fs/promises";
 import { RUPEES } from "../lib/config/limits";
 import { MAX_OUTPUT_TOKENS, type ChatHooks, type Usage } from "../lib/sarvam/chat";
 
-const LEDGER = "scripts/output/usage.json";
-const LIMIT_RUPEES = 25;
+/** What the languages after Hindi have cost. Hindi's own total is in usage.json. */
+const LEDGER = "scripts/output/usage-languages.json";
+const LIMIT_RUPEES = 150;
+/** Sarvam allows 60 requests a minute to the language model. */
+const CALLS_PER_MINUTE = 50;
 
 type Totals = Usage & { calls: number; rupees: number };
 const zero = (): Totals => ({ calls: 0, inputTokens: 0, outputTokens: 0, reasoningTokens: 0, rupees: 0 });
@@ -18,6 +21,8 @@ export async function openBudget() {
   const run = zero();
   /** Money set aside for calls that are still running. */
   let reserved = 0;
+  /** When the next request to the language model may start. */
+  let nextStart = 0;
 
   const add = (to: Totals, usage: Usage, rupees: number) => {
     to.calls++;
@@ -28,7 +33,11 @@ export async function openBudget() {
   };
 
   const hooks: ChatHooks = {
-    beforeCall(promptText) {
+    async beforeCall(promptText) {
+      const start = Math.max(Date.now(), nextStart);
+      nextStart = start + 60_000 / CALLS_PER_MINUTE;
+      await new Promise((resolve) => setTimeout(resolve, start - Date.now()));
+
       // No tokenizer here, so assume one token per character, which is far too many.
       const worstCase =
         promptText.length * RUPEES.perInputToken + MAX_OUTPUT_TOKENS * RUPEES.perOutputToken;

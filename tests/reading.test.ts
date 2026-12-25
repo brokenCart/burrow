@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { ALICE_CHAPTERS } from "@/lib/alice";
+import type { LanguageCode } from "@/lib/config/languages";
 import { cardPassage, pieces, readingUnits } from "@/lib/reading";
 import { cardSpeech, spokenWords } from "@/lib/spoken";
 import { type Meanings, wordKey, wordsIn } from "@/lib/words";
@@ -73,7 +74,7 @@ describe.each(Object.values(ALICE_CHAPTERS))("Alice chapter $number", ({ chapter
       const meanings = JSON.parse(await readFile(`public${src}`, "utf8")) as Meanings;
       const originals = chapter.blocks.flatMap((b) => (b.type === "p" ? b.sentences.map((s) => s.text) : []));
       const missing = [
-        ...translations.flatMap((t) => wordsIn(t.text, lang)).filter((w) => !meanings.hi?.[wordKey(w.text)]),
+        ...translations.flatMap((t) => wordsIn(t.text, lang)).filter((w) => !meanings[lang as LanguageCode]?.[wordKey(w.text)]),
         ...originals.flatMap((text) => wordsIn(text, "en")).filter((w) => !meanings.en?.[wordKey(w.text)]),
       ];
       expect(missing).toEqual([]);
