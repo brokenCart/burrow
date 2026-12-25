@@ -24,7 +24,10 @@ export function makeCards(
   { sentences, translations, chapterId, ...input }: Input,
   hooks?: ChatHooks,
 ): Promise<Card[]> {
-  const textOf = new Map(translations.map((t) => [t.sentenceId, t.text]));
+  // Many English books put speech in ‘ ’. As “ ”, its lines can be found and quoted.
+  const textOf = new Map(
+    translations.map((t) => [t.sentenceId, input.lang === "en" ? tidyQuotes(t.text, "en") : t.text]),
+  );
 
   const makeCard = (sceneSentences: Sentence[]): Promise<Card> => {
     const scene = sceneSentences.map(({ id, text }) => ({ text, translation: textOf.get(id) ?? "" }));
