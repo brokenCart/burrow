@@ -22,7 +22,7 @@ export const en: UiText = {
   },
   removeBook: (book) => `Remove “${book}” and everything made for it from this device? This can’t be undone.`,
   chapterList: "Chapters",
-  chapterNote: (n) => `A chapter is prepared the first time you open it. You can open ${n} new ones a day.`,
+  chapterNote: (n) => `A chapter is prepared the first time you open it. You can open ${n} new ones a day. A very long one counts as more than one.`,
   toChapters: "Back to chapters",
   nextChapter: "Next chapter",
   bookEnd: "That’s the end of the book.",

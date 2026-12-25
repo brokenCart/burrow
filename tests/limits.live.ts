@@ -39,7 +39,20 @@ it("counts a chapter once, stops at the limit, and lets a started chapter finish
   for (let n = 1; n <= LIMITS.perDay.chapters; n++) await Promise.all([work(`c${n}`), work(`c${n}`)]);
   await expect(work("one too many")).rejects.toMatchObject({ limit: "reader" });
   await work("c1");
-  await expect(work("c1", LIMITS.perDay.characters)).rejects.toMatchObject({ limit: "reader" });
+  await expect(work("c1", LIMITS.charactersPerChapter)).rejects.toMatchObject({ limit: "reader" });
+});
+
+it("counts a very long chapter as several, so a whole book can't pass as one", async () => {
+  const other = `${reader}-long`;
+  const part = LIMITS.charactersPerChapter / 4;
+  const work = (chapter: string) => countUse(other, { kind: "chapter", chapter, characters: part });
+  try {
+    const results = await settled(Array.from({ length: 4 * LIMITS.perDay.chapters + 5 }, () => work("whole book")));
+    expect(results).toBe(4 * LIMITS.perDay.chapters);
+    await expect(work("another")).rejects.toMatchObject({ limit: "reader" });
+  } finally {
+    await redis().del(`burrow:reader:${other}:2001-01-01`);
+  }
 });
 
 it("never lets the site pass its cap, and gives back what wasn't spent", async () => {

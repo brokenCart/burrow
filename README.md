@@ -63,7 +63,7 @@ Import the repository into Vercel and add every name from `.env.example`, with `
 
 ## Known limits
 
-- Each reader gets 3 new chapters, 50 word meanings and 20 recordings a day. All readers together share ₹50 of Sarvam use a day. Both start again at midnight in India.
+- Each reader gets 3 new chapters, 50 word meanings and 20 recordings a day. A chapter of more than about 20,000 characters counts as two or more. All readers together share ₹50 of Sarvam use a day. Both start again at midnight in India.
 - Only chapter 1 of Alice is included.
 - The translations, cards and meanings are made by a language model. They can contain mistakes, and a name may be written in more than one way.
 - The interface text in languages other than English has not been checked by native speakers.

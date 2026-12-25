@@ -26,21 +26,21 @@ const siteKey = () => `burrow:site:${today()}`;
 
 /**
  * Checks and counts in one step, so that requests arriving together can't slip past.
- * ARGV: site cap, seconds to keep, chapter ID or "", chapter limit, then field, amount and limit for each count.
+ * ARGV: site cap, seconds to keep, field, amount, daily limit, and for a chapter its ID
+ * and the characters one covers. The chapter's own total then decides how many it counts as.
  */
 const COUNT = `
 if tonumber(redis.call("GET", KEYS[2]) or "0") >= tonumber(ARGV[1]) then return "site" end
-local isNew = ARGV[3] ~= "" and redis.call("HEXISTS", KEYS[1], "chapter:" .. ARGV[3]) == 0
-if isNew and tonumber(redis.call("HGET", KEYS[1], "chapters") or "0") >= tonumber(ARGV[4]) then return "reader" end
-for i = 5, #ARGV, 3 do
-  local used = tonumber(redis.call("HGET", KEYS[1], ARGV[i]) or "0")
-  if used + tonumber(ARGV[i + 1]) > tonumber(ARGV[i + 2]) then return "reader" end
+local amount = tonumber(ARGV[4])
+local chapter = ARGV[6] and "chapter:" .. ARGV[6]
+if chapter then
+  local before = tonumber(redis.call("HGET", KEYS[1], chapter) or "0")
+  local size = tonumber(ARGV[7])
+  amount = math.ceil((before + amount) / size) - math.ceil(before / size)
 end
-if isNew then
-  redis.call("HSET", KEYS[1], "chapter:" .. ARGV[3], 1)
-  redis.call("HINCRBY", KEYS[1], "chapters", 1)
-end
-for i = 5, #ARGV, 3 do redis.call("HINCRBY", KEYS[1], ARGV[i], ARGV[i + 1]) end
+if tonumber(redis.call("HGET", KEYS[1], ARGV[3]) or "0") + amount > tonumber(ARGV[5]) then return "reader" end
+if chapter then redis.call("HINCRBY", KEYS[1], chapter, ARGV[4]) end
+redis.call("HINCRBY", KEYS[1], ARGV[3], amount)
 redis.call("EXPIRE", KEYS[1], ARGV[2])
 return "ok"`;
 
@@ -60,26 +60,27 @@ function mustBeOk(answer: unknown) {
 export type Use =
   | { kind: "meaning" }
   | { kind: "clip" }
-  /** Work on a chapter. The same chapter counts once a day, however many requests it takes. */
+  /** Work on a chapter. The same chapter counts once a day, however many requests it takes, unless it is very long. */
   | { kind: "chapter"; chapter: string; characters: number };
 
 /** Counts something against a reader's daily limits, or throws. Call this before Sarvam. */
 export async function countUse(reader: string, use: Use): Promise<void> {
-  const { perDay } = LIMITS;
-  const counts: [field: string, amount: number, limit: number] =
+  const { perDay, charactersPerChapter } = LIMITS;
+  const count =
     use.kind === "meaning"
       ? ["meanings", 1, perDay.meanings]
       : use.kind === "clip"
         ? ["clips", 1, perDay.clips]
-        : ["characters", use.characters, perDay.characters];
-  // Hashed, so that nothing about the book is stored.
-  const chapter = use.kind === "chapter" ? createHash("sha256").update(use.chapter).digest("base64url").slice(0, 16) : "";
+        : [
+            "chapters",
+            use.characters,
+            perDay.chapters,
+            // Hashed, so that nothing about the book is stored.
+            createHash("sha256").update(use.chapter).digest("base64url").slice(0, 16),
+            charactersPerChapter,
+          ];
   mustBeOk(
-    await redis().eval(
-      COUNT,
-      [`burrow:reader:${reader}:${today()}`, siteKey()],
-      [SITE_CAP, KEEP_SECONDS, chapter, perDay.chapters, ...counts],
-    ),
+    await redis().eval(COUNT, [`burrow:reader:${reader}:${today()}`, siteKey()], [SITE_CAP, KEEP_SECONDS, ...count]),
   );
 }
 

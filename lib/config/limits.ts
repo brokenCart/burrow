@@ -3,11 +3,15 @@ export const LIMITS = {
   /** For each signed-in reader. */
   perDay: {
     chapters: 3,
-    /** Of original text. The server can't check what a chapter is, so its size is limited too. */
-    characters: 120_000,
     meanings: 50,
     clips: 20,
   },
+  /**
+   * The server can't check what a chapter is, so one that is longer than this counts as
+   * two, and so on. It is about 20,000 characters of the book: each is sent twice, once
+   * to be translated and once for the cards.
+   */
+  charactersPerChapter: 40_000,
   /** Across all readers. Every Sarvam call stops here. */
   siteRupeesPerDay: 50,
 } as const;
