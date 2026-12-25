@@ -3,13 +3,16 @@
 import type { Picture } from "@/lib/alice";
 import type { LanguageCode } from "@/lib/config/languages";
 import { SITE } from "@/lib/config/site";
+import { placeKey, useStored } from "@/lib/stored";
 import { uiText } from "@/lib/ui-text";
 import { pickReady, useLanguage } from "@/lib/use-language";
 import { LinkButton, OutlineButton } from "./button";
 import { LanguagePicker } from "./language-picker";
 import { LineArt } from "./line-art";
+import { SavedPassages } from "./saved-passages";
 
 export type FeaturedBook = {
+  id: string;
   href: string;
   picture: Picture;
   names: Partial<Record<LanguageCode, { title: string; author: string }>>;
@@ -19,6 +22,7 @@ export function Library({ featured }: { featured: FeaturedBook }) {
   const wanted = useLanguage();
   const { lang: ui, t } = uiText(wanted);
   const { lang, text } = pickReady(featured.names, wanted);
+  const place = useStored(placeKey(featured.id));
 
   return (
     <main lang={ui} className="md:grid md:min-h-svh md:grid-cols-2">
@@ -43,14 +47,16 @@ export function Library({ featured }: { featured: FeaturedBook }) {
             {text.title}
           </h2>
           <p lang={lang}>{text.author}</p>
-          <LinkButton href={featured.href} className="mt-5">
-            {t.start}
+          <LinkButton href={place ?? featured.href} className="mt-5">
+            {place ? t.resume : t.start}
           </LinkButton>
           {/* Always present, so that screen readers announce the message when it appears. */}
           <p className="mt-3 text-label text-muted empty:mt-0" role="status">
             {lang !== wanted && t.onlyIn(ui === "hi" ? text.title : "Alice", wanted, lang)}
           </p>
         </section>
+
+        <SavedPassages ui={ui} />
 
         <section className="flex max-w-md flex-col">
           <h2 className="text-title font-semibold">{t.yourBooks}</h2>

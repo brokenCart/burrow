@@ -1,6 +1,9 @@
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { ALICE_CHAPTERS } from "@/lib/alice";
-import { cardOfParagraph, emphasisPieces, passageStart, readingUnits } from "@/lib/reading";
+import { cardPassage, pieces, readingUnits } from "@/lib/reading";
+import { type Meanings, wordKey, wordsIn } from "@/lib/words";
 
 const sentence = (id: string, words: number) => ({ id, text: Array(words).fill("word").join(" ") });
 
@@ -15,12 +18,21 @@ describe("readingUnits", () => {
   });
 });
 
-describe("emphasisPieces", () => {
+describe("pieces", () => {
+  const plain = { emphasised: false, marked: false };
+
   it("marks only the emphasised words and loses nothing", () => {
-    expect(emphasisPieces({ id: "a", text: "so very odd", emphasis: [[3, 7]] })).toEqual([
-      { text: "so ", emphasised: false },
-      { text: "very", emphasised: true },
-      { text: " odd", emphasised: false },
+    expect(pieces({ text: "so very odd", emphasis: [[3, 7]] })).toEqual([
+      { ...plain, text: "so " },
+      { ...plain, text: "very", emphasised: true },
+      { ...plain, text: " odd" },
+    ]);
+  });
+
+  it("marks a tapped word inside emphasis", () => {
+    expect(pieces({ text: "took a watch", emphasis: [[0, 12]] }, [7, 12])).toEqual([
+      { text: "took a ", emphasised: true, marked: false },
+      { text: "watch", emphasised: true, marked: true },
     ]);
   });
 });
@@ -31,14 +43,29 @@ describe.each(Object.values(ALICE_CHAPTERS))("Alice chapter $number", ({ chapter
     expect(Object.keys(pictures)).toEqual(ids);
   });
 
-  it("links every card to a real paragraph, and back to a card", () => {
-    const paragraphs = new Set(chapter.blocks.filter((b) => b.type === "p").map((b) => b.id));
+  it("gives each card its own sentences, and shows every picture exactly once", () => {
     for (const { cards } of Object.values(languages)) {
-      for (const card of cards) {
-        expect(paragraphs).toContain(passageStart(card));
-        expect(cardOfParagraph(cards, passageStart(card))).toBe(card);
-      }
-      for (const id of paragraphs) expect(cardOfParagraph(cards, id)).toBeDefined();
+      const passages = cards.map((card) => cardPassage(chapter.blocks, card));
+      passages.forEach((blocks, i) => {
+        const ids = blocks.flatMap((b) => (b.type === "p" ? b.sentences.map((s) => s.id) : []));
+        expect(ids).toEqual(cards[i]!.sentenceIds);
+      });
+      const shown = passages.flat().filter((b) => b.type === "img").map((b) => b.id);
+      expect(shown).toEqual(Object.keys(pictures));
+    }
+  });
+
+  it("has audio for every card and a meaning for every word", async () => {
+    for (const [lang, { cards, translations, audio, meanings: src }] of Object.entries(languages)) {
+      for (const card of cards) expect(existsSync(`public${audio[card.id]}`)).toBe(true);
+
+      const meanings = JSON.parse(await readFile(`public${src}`, "utf8")) as Meanings;
+      const originals = chapter.blocks.flatMap((b) => (b.type === "p" ? b.sentences.map((s) => s.text) : []));
+      const missing = [
+        ...translations.flatMap((t) => wordsIn(t.text, lang)).filter((w) => !meanings.hi?.[wordKey(w.text)]),
+        ...originals.flatMap((text) => wordsIn(text, "en")).filter((w) => !meanings.en?.[wordKey(w.text)]),
+      ];
+      expect(missing).toEqual([]);
     }
   });
 });

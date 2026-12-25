@@ -1,14 +1,40 @@
 import type { Metadata } from "next";
 import { Passage } from "@/components/passage";
 import { ALICE_CHAPTERS } from "@/lib/alice";
+import { cardPassage } from "@/lib/reading";
 
 export const dynamicParams = false;
-export const generateStaticParams = () => Object.keys(ALICE_CHAPTERS).map((chapterId) => ({ chapterId }));
+export const generateStaticParams = () =>
+  Object.entries(ALICE_CHAPTERS).flatMap(([chapterId, { languages }]) =>
+    Object.values(languages).flatMap(({ cards }) => cards.map((card) => ({ chapterId, cardId: card.id }))),
+  );
 
-export async function generateMetadata({ params }: PageProps<"/alice/[chapterId]/passage">): Promise<Metadata> {
-  return { title: ALICE_CHAPTERS[(await params).chapterId]!.languages.hi!.chapterTitle };
+type Props = PageProps<"/alice/[chapterId]/[cardId]">;
+
+/** The card, and only the part of the chapter that it covers. */
+async function load({ params }: Props) {
+  const { chapterId, cardId } = await params;
+  const { chapter, languages, ...rest } = ALICE_CHAPTERS[chapterId]!;
+  const text = languages.hi!;
+  const at = text.cards.findIndex((card) => card.id === cardId);
+  const card = text.cards[at]!;
+  return {
+    ...rest,
+    lang: "hi" as const,
+    chapterId,
+    chapterTitle: text.chapterTitle,
+    meanings: text.meanings,
+    card,
+    nextCardId: text.cards[at + 1]?.id,
+    blocks: cardPassage(chapter.blocks, card),
+    translations: text.translations.filter((item) => card.sentenceIds.includes(item.sentenceId)),
+  };
 }
 
-export default async function PassagePage({ params }: PageProps<"/alice/[chapterId]/passage">) {
-  return <Passage {...ALICE_CHAPTERS[(await params).chapterId]!} />;
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  return { title: (await load(props)).card.headline };
+}
+
+export default async function PassagePage(props: Props) {
+  return <Passage {...await load(props)} />;
 }

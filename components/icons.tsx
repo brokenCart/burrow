@@ -23,3 +23,15 @@ export const PlayIcon = () => (
     <path d="M4 3v18l17-9z" />
   </svg>
 );
+
+export const PauseIcon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className="size-4">
+    <path d="M5 3h5v18H5zM14 3h5v18h-5z" />
+  </svg>
+);
+
+export const CloseIcon = () => (
+  <svg {...line} className="size-5">
+    <path d="m5 5 14 14M19 5 5 19" />
+  </svg>
+);

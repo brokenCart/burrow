@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import type { ReadyChapter } from "@/lib/alice";
 import type { LanguageCode } from "@/lib/config/languages";
-import { passageStart } from "@/lib/reading";
+import { placeKey, setStored } from "@/lib/stored";
 import { uiText } from "@/lib/ui-text";
+import { useCardAudio } from "@/lib/use-card-audio";
 import { pickReady, useLanguage } from "@/lib/use-language";
 import { LinkButton, OutlineButton } from "./button";
 import { ChapterEnd } from "./chapter-end";
-import { BackIcon, PlayIcon } from "./icons";
+import { BackIcon, PauseIcon, PlayIcon } from "./icons";
 import { LanguagePicker } from "./language-picker";
 import { LineArt } from "./line-art";
 
@@ -20,10 +22,34 @@ export function Feed({ bookId, sourceLang, chapter, number, pictures, languages 
   const wanted = useLanguage();
   const { lang: ui, t } = uiText(wanted);
   const { lang, text } = pickReady(languages, wanted);
-  const passage = `/${bookId}/${chapter.id}/passage`;
+  const feed = `/${bookId}/${chapter.id}`;
+  const { playing, failed, toggle, stop } = useCardAudio();
+  const main = useRef<HTMLElement>(null);
+
+  // Remember the card that fills the screen.
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const shown = entries.find((entry) => entry.isIntersecting);
+        if (shown) setStored(placeKey(bookId), `${feed}#${shown.target.id}`);
+      },
+      { threshold: 0.6 },
+    );
+    main.current!.querySelectorAll("article").forEach((card) => observer.observe(card));
+    return () => observer.disconnect();
+  }, [bookId, feed, lang]);
+
+  // A card stops talking when the reader swipes past it.
+  useEffect(() => {
+    const card = playing && document.getElementById(playing);
+    if (!card) return;
+    const observer = new IntersectionObserver(([entry]) => entry!.isIntersecting || stop(), { threshold: 0.3 });
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [playing, stop]);
 
   return (
-    <main data-feed lang={ui}>
+    <main ref={main} data-feed lang={ui}>
       {text.cards.map((card, index) => {
         const picture = card.imageId ? pictures[card.imageId] : undefined;
         const image = chapter.blocks.find((block) => block.id === card.imageId);
@@ -76,20 +102,23 @@ export function Feed({ bookId, sourceLang, chapter, number, pictures, languages 
                 {card.body}
               </p>
               <div className="mt-6 flex max-w-md gap-2.5">
-                <LinkButton href={`${passage}#${passageStart(card)}`} className="flex-1">
+                <LinkButton href={`${feed}/${card.id}`} className="flex-1">
                   {t.readPassage}
                 </LinkButton>
-                <OutlineButton disabled className="min-w-27">
-                  <PlayIcon />
-                  {t.listen}
+                <OutlineButton className="min-w-27" onClick={() => toggle(card.id, text.audio[card.id]!)}>
+                  {playing === card.id ? <PauseIcon /> : <PlayIcon />}
+                  {playing === card.id ? t.pause : t.listen}
                 </OutlineButton>
               </div>
+              <p role="status" className="mt-2 text-label empty:mt-0">
+                {failed === card.id && t.audioFailed}
+              </p>
             </div>
           </article>
         );
       })}
       <footer className="snap-end px-gutter pt-8 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] md:px-12">
-        <ChapterEnd ui={ui} number={number} action={{ href: passage, label: t.readChapter }} />
+        <ChapterEnd ui={ui} number={number} />
       </footer>
     </main>
   );

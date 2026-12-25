@@ -1,4 +1,4 @@
-import type { Card, Sentence } from "./types";
+import type { Block, Card, Sentence, TextRange } from "./types";
 
 const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
@@ -23,24 +23,38 @@ export function readingUnits(sentences: Sentence[], maxWords = 45): Sentence[][]
   return units;
 }
 
-/** Splits a sentence into plain and emphasised pieces. */
-export function emphasisPieces({ text, emphasis = [] }: Sentence): { text: string; emphasised: boolean }[] {
-  const pieces: { text: string; emphasised: boolean }[] = [];
-  let at = 0;
-  for (const [start, end] of emphasis) {
-    pieces.push({ text: text.slice(at, start), emphasised: false }, { text: text.slice(start, end), emphasised: true });
-    at = end;
-  }
-  pieces.push({ text: text.slice(at), emphasised: false });
-  return pieces.filter((piece) => piece.text !== "");
+export type Piece = { text: string; emphasised: boolean; marked: boolean };
+
+/** Splits a sentence wherever emphasis or a marked word starts or ends. */
+export function pieces({ text, emphasis = [] }: Pick<Sentence, "text" | "emphasis">, marked?: TextRange): Piece[] {
+  const cuts = [0, text.length, ...emphasis.flat(), ...(marked ?? [])];
+  const points = [...new Set(cuts)].sort((a, b) => a - b);
+  const within = (at: number, [start, end]: TextRange) => start <= at && at < end;
+  return points.slice(0, -1).map((start, i) => ({
+    text: text.slice(start, points[i + 1]),
+    emphasised: emphasis.some((range) => within(start, range)),
+    marked: marked !== undefined && within(start, marked),
+  }));
 }
 
 /** "c1-p4-s2" belongs to paragraph "c1-p4". */
 export const paragraphOf = (sentenceId: string) => sentenceId.replace(/-s\d+$/, "");
 
-/** Where a card's passage starts. */
-export const passageStart = (card: Card) => paragraphOf(card.sentenceIds[0]!);
-
-/** The card whose passage includes a paragraph. */
-export const cardOfParagraph = (cards: Card[], paragraphId: string) =>
-  cards.find((card) => card.sentenceIds.some((id) => paragraphOf(id) === paragraphId));
+/**
+ * The part of a chapter that a card covers: its own sentences, and the pictures
+ * between them. A picture just after the last sentence belongs to that sentence.
+ */
+export function cardPassage(blocks: Block[], card: Card): Block[] {
+  const ids = new Set(card.sentenceIds);
+  const passage: Block[] = [];
+  for (const block of blocks) {
+    if (block.type === "p") {
+      const sentences = block.sentences.filter((sentence) => ids.has(sentence.id));
+      if (sentences.length > 0) passage.push({ ...block, sentences });
+      else if (passage.length > 0) break;
+    } else if (passage.length > 0 || block.id === card.imageId) {
+      passage.push(block);
+    }
+  }
+  return passage;
+}

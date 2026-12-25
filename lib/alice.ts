@@ -7,6 +7,10 @@ export type ChapterText = {
   title: string;
   author: string;
   chapterTitle: string;
+  /** The address of the prepared audio for each card, by card ID. */
+  audio: Record<string, string>;
+  /** The address of the prepared word meanings. */
+  meanings: string;
   translations: Translation[];
   cards: Card[];
 };
@@ -44,6 +48,8 @@ export const ALICE_CHAPTERS: Record<string, ReadyChapter> = {
     languages: {
       hi: {
         ...c1Hindi,
+        audio: Object.fromEntries(c1Hindi.cards.map(({ id }) => [id, `/books/alice/audio/${id}.hi.mp3`])),
+        meanings: "/books/alice/c1.hi.meanings.json",
         title: "ऐलिस इन वंडरलैंड",
         author: "लुइस कैरल",
         chapterTitle: "ख़रगोश के बिल में",
