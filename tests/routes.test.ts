@@ -1,0 +1,180 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const evaluate = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/redis", () => ({ redis: () => ({ eval: evaluate, decrby: vi.fn(async () => 0) }) }));
+
+vi.stubEnv("GOOGLE_CLIENT_ID", "client");
+vi.stubEnv("GOOGLE_CLIENT_SECRET", "secret");
+vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3000");
+vi.stubEnv("BETTER_AUTH_SECRET", "a-secret-that-is-only-used-in-tests-0123456789");
+vi.stubEnv("SARVAM_API_KEY", "key");
+
+const { auth, signedInReader } = await import("@/lib/auth");
+const routes = {
+  translate: (await import("@/app/api/translate/route")).POST,
+  cards: (await import("@/app/api/cards/route")).POST,
+  define: (await import("@/app/api/define/route")).POST,
+  speak: (await import("@/app/api/speak/route")).POST,
+};
+
+const s = (n: number, text: string) => ({ id: `c1-p1-s${n}`, text });
+const inputs = {
+  translate: { bookId: "b", chapterId: "c1", bookTitle: "Test", lang: "hi", sentences: [s(1, "She fell.")], before: [], after: [] },
+  cards: {
+    bookId: "b", chapterId: "c1", bookTitle: "Test", chapterTitle: "One", lang: "hi",
+    sentences: [s(1, "She fell.")], translations: [{ sentenceId: "c1-p1-s1", text: "वह गिर गई।" }],
+  },
+  define: { bookTitle: "Test", sourceLang: "en", lang: "hi", wordLang: "en", word: "fell", original: "She fell.", translation: "वह गिर गई।" },
+  speak: { text: "वह गिर गई।", lang: "hi", timed: false },
+};
+type Route = keyof typeof routes;
+const names = Object.keys(routes) as Route[];
+
+const post = (route: Route, cookie: string, body: unknown = inputs[route]) =>
+  routes[route](
+    new Request(`http://localhost:3000/api/${route}`, { method: "POST", headers: { cookie }, body: JSON.stringify(body) }),
+  );
+
+/** Every address the code tried to reach. */
+const reached: string[] = [];
+const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+
+/** Stands in for Google and Sarvam. */
+function answer(url: string, googleId: string) {
+  if (url.startsWith("https://oauth2.googleapis.com/token")) {
+    const now = Math.floor(Date.now() / 1000);
+    const claims = {
+      iss: "https://accounts.google.com", aud: "client", sub: googleId, iat: now, exp: now + 3600,
+      email: `${googleId}@example.com`, email_verified: true, name: "Reader", picture: "https://example.com/me.jpg",
+    };
+    return Response.json({
+      access_token: "token", token_type: "Bearer", expires_in: 3600, scope: "openid email profile",
+      id_token: `${encode({ alg: "RS256", typ: "JWT" })}.${encode(claims)}.c2ln`,
+    });
+  }
+  return Response.json({ choices: [{ finish_reason: "stop", message: { content: "[c1-p1-s1] वह गिर गई।" } }] });
+}
+
+const cookiesOf = (response: Response) =>
+  response.headers.getSetCookie().map((c) => c.split(";")[0]!).filter((c) => !c.endsWith("=")).join("; ");
+
+/** Goes through the real sign-in, with only Google replaced. */
+async function signIn(googleId: string) {
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+    const url = input instanceof Request ? input.url : String(input);
+    reached.push(url);
+    return answer(url, googleId);
+  }));
+  const start = await auth.handler(
+    new Request("http://localhost:3000/api/auth/sign-in/social", {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: "http://localhost:3000" },
+      body: JSON.stringify({ provider: "google", callbackURL: "/" }),
+    }),
+  );
+  const { url } = (await start.json()) as { url: string };
+  const google = new URL(url);
+  const back = await auth.handler(
+    new Request(`http://localhost:3000/api/auth/callback/google?code=code&state=${google.searchParams.get("state")}`, {
+      headers: { cookie: cookiesOf(start) },
+    }),
+  );
+  return { google, cookie: cookiesOf(back), back };
+}
+
+const sarvamCalls = () => reached.filter((url) => url.includes("sarvam"));
+
+beforeEach(() => {
+  reached.length = 0;
+  evaluate.mockReset().mockResolvedValue("ok");
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+afterEach(() => vi.useRealTimers());
+
+describe("sign-in", () => {
+  it("asks Google only for the basics", async () => {
+    const { google } = await signIn("111");
+    expect(google.searchParams.get("scope")!.split(" ").sort()).toEqual(["email", "openid", "profile"]);
+    expect(google.searchParams.get("redirect_uri")).toBe("http://localhost:3000/api/auth/callback/google");
+  });
+
+  it("knows a reader by their Google ID, however often they sign in", async () => {
+    const first = await signIn("222");
+    const again = await signIn("222");
+    expect(await signedInReader(new Headers({ cookie: first.cookie }))).toBe("222");
+    expect(await signedInReader(new Headers({ cookie: again.cookie }))).toBe("222");
+  });
+
+  it("does not let a reader change their ID", async () => {
+    const { cookie } = await signIn("333");
+    const response = await auth.handler(
+      new Request("http://localhost:3000/api/auth/update-user", {
+        method: "POST",
+        headers: { cookie, "content-type": "application/json", origin: "http://localhost:3000" },
+        body: JSON.stringify({ googleId: "444" }),
+      }),
+    );
+    expect(response.status).toBe(404);
+  });
+});
+
+describe.each(names)("/api/%s", (route) => {
+  const refused = async (response: Response, status: number, problem: string) => {
+    expect(response.status).toBe(status);
+    const body = (await response.json()) as { problem: string; resetsAt?: string };
+    expect(body.problem).toBe(problem);
+    expect(sarvamCalls()).toEqual([]);
+    return body;
+  };
+
+  it("refuses a reader who isn't signed in, or whose cookie is forged", async () => {
+    await refused(await post(route, ""), 401, "signIn");
+    const { cookie } = await signIn("1");
+    const forged = cookie.replace(/=[^;]{20}/g, "=AAAAAAAAAAAAAAAAAAAA");
+    expect(forged).not.toBe(cookie);
+    await refused(await post(route, forged), 401, "signIn");
+    expect(evaluate).not.toHaveBeenCalled();
+  });
+
+  it("refuses an expired session", async () => {
+    const { cookie } = await signIn("1");
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 8 * 24 * 60 * 60 * 1000 });
+    await refused(await post(route, cookie), 401, "signIn");
+  });
+
+  it("refuses when the reader's or the site's limit is used up, and says when it resets", async () => {
+    const { cookie } = await signIn("1");
+    evaluate.mockResolvedValue("reader");
+    expect(Date.parse((await refused(await post(route, cookie), 429, "readerLimit")).resetsAt!)).toBeGreaterThan(Date.now());
+    evaluate.mockResolvedValue("site");
+    await refused(await post(route, cookie), 429, "siteLimit");
+  });
+
+  it("refuses when the day's money runs out between the count and the call", async () => {
+    const { cookie } = await signIn("1");
+    evaluate.mockResolvedValueOnce("ok").mockResolvedValue("site");
+    await refused(await post(route, cookie), 429, "siteLimit");
+  });
+
+  it("refuses when Redis fails or answers nonsense", async () => {
+    const { cookie } = await signIn("1");
+    evaluate.mockRejectedValue(new TypeError("fetch failed"));
+    await refused(await post(route, cookie), 503, "unavailable");
+    evaluate.mockResolvedValue(null);
+    await refused(await post(route, cookie), 503, "unavailable");
+  });
+
+  it("refuses bad input without counting it", async () => {
+    const { cookie } = await signIn("1");
+    await refused(await post(route, cookie, { ...inputs[route], lang: "xx" }), 400, "invalid");
+    await refused(await post(route, cookie, "x".repeat(200_000)), 413, "invalid");
+    expect(evaluate).not.toHaveBeenCalled();
+  });
+});
+
+it("translates for a signed-in reader within the limits", async () => {
+  const { cookie } = await signIn("1");
+  const response = await post("translate", cookie);
+  expect(await response.json()).toEqual({ translations: [{ sentenceId: "c1-p1-s1", lang: "hi", text: "वह गिर गई।" }] });
+  expect(sarvamCalls()).toHaveLength(1);
+});

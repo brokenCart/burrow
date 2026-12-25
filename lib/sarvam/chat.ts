@@ -6,12 +6,14 @@ export const MAX_OUTPUT_TOKENS = 4096;
 
 export type Usage = { inputTokens: number; outputTokens: number; reasoningTokens: number };
 
+type AfterCall = (usage: Usage | undefined, answer?: string) => void | Promise<void>;
+
 export type ChatHooks = {
   /**
    * Runs before each request. Throw here to stop it. The function it returns runs
    * after the request; usage is undefined if Sarvam did not report any.
    */
-  beforeCall(promptText: string): (usage: Usage | undefined, answer?: string) => void | Promise<void>;
+  beforeCall(promptText: string, maxTokens?: number): AfterCall | Promise<AfterCall>;
 };
 
 /** The model answered, but the answer was unusable. This is worth one retry. */
@@ -106,7 +108,8 @@ async function send(
   model: "sarvam-105b" | "sarvam-105b-conversations",
   responseFormat?: SarvamAI.ResponseFormat,
 ): Promise<string> {
-  const afterCall = hooks?.beforeCall(prompt.system + prompt.user);
+  const limit = Math.min(maxTokens, MAX_OUTPUT_TOKENS);
+  const afterCall = await hooks?.beforeCall(prompt.system + prompt.user, limit);
 
   let usage: Usage | undefined;
   let choice;
@@ -118,7 +121,7 @@ async function send(
         { role: "user", content: prompt.user },
       ],
       temperature,
-      max_tokens: Math.min(maxTokens, MAX_OUTPUT_TOKENS),
+      max_tokens: limit,
       ...(responseFormat ? { response_format: responseFormat } : {}),
     });
     choice = response.choices[0];

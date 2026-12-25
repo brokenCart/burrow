@@ -1,0 +1,62 @@
+/**
+ * Runs the counting scripts on the real Redis database, under a date long past,
+ * so that today's counts are never touched: npm run test:limits
+ */
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { LIMITS } from "@/lib/config/limits";
+import { redis } from "@/lib/redis";
+import { countUse, resetsAt, reserve, today } from "@/lib/usage";
+
+const reader = `test-${crypto.randomUUID()}`;
+const clear = async () => {
+  await redis().del(`burrow:reader:${reader}:2001-01-01`, "burrow:site:2001-01-01");
+};
+const settled = async (calls: Promise<unknown>[]) =>
+  (await Promise.allSettled(calls)).filter((result) => result.status === "fulfilled").length;
+
+beforeAll(async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2001-01-01T12:00:00+05:30") });
+  await clear();
+});
+afterAll(clear);
+
+it("changes day at midnight in India", () => {
+  expect(today(Date.parse("2026-12-26T18:29:59Z"))).toBe("2026-12-26");
+  expect(today(Date.parse("2026-12-26T18:30:00Z"))).toBe("2026-12-27");
+  expect(resetsAt(Date.parse("2026-12-26T18:29:59Z")).toISOString()).toBe("2026-12-26T18:30:00.000Z");
+  expect(resetsAt(Date.parse("2026-12-26T18:30:00Z")).toISOString()).toBe("2026-12-27T18:30:00.000Z");
+});
+
+it("allows exactly the day's meanings and clips, even when asked for all at once", async () => {
+  const { meanings, clips } = LIMITS.perDay;
+  expect(await settled(Array.from({ length: meanings + 10 }, () => countUse(reader, { kind: "meaning" })))).toBe(meanings);
+  expect(await settled(Array.from({ length: clips + 10 }, () => countUse(reader, { kind: "clip" })))).toBe(clips);
+  await expect(countUse(reader, { kind: "clip" })).rejects.toMatchObject({ limit: "reader" });
+});
+
+it("counts a chapter once, stops at the limit, and lets a started chapter finish", async () => {
+  const work = (chapter: string, characters = 100) => countUse(reader, { kind: "chapter", chapter, characters });
+  for (let n = 1; n <= LIMITS.perDay.chapters; n++) await Promise.all([work(`c${n}`), work(`c${n}`)]);
+  await expect(work("one too many")).rejects.toMatchObject({ limit: "reader" });
+  await work("c1");
+  await expect(work("c1", LIMITS.perDay.characters)).rejects.toMatchObject({ limit: "reader" });
+});
+
+it("never lets the site pass its cap, and gives back what wasn't spent", async () => {
+  const third = LIMITS.siteRupeesPerDay / 3;
+  const results = await Promise.allSettled(Array.from({ length: 8 }, () => reserve(third - 0.01)));
+  const settle = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+  expect(settle).toHaveLength(3);
+  await expect(reserve(1)).rejects.toMatchObject({ limit: "site" });
+  await settle[0]!(0.5);
+  await (await reserve(1))(1);
+
+  await reserve(third - 2);
+  await redis().incrby("burrow:site:2001-01-01", 10_000_000);
+  await expect(countUse(`${reader}-other`, { kind: "meaning" })).rejects.toMatchObject({ limit: "site" });
+});
+
+it("forgets old counts", async () => {
+  expect(await redis().ttl(`burrow:reader:${reader}:2001-01-01`)).toBeGreaterThan(0);
+  expect(await redis().ttl("burrow:site:2001-01-01")).toBeGreaterThan(0);
+});

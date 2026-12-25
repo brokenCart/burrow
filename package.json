@@ -11,10 +11,12 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "alice-extras": "tsx --env-file=.env.local scripts/alice-extras.ts",
-    "try-chapter": "tsx --env-file=.env.local scripts/try-chapter.ts"
+    "try-chapter": "tsx --env-file=.env.local scripts/try-chapter.ts",
+    "test:limits": "node --env-file=.env.local node_modules/vitest/vitest.mjs run --config vitest.live.config.mts"
   },
   "dependencies": {
     "@upstash/redis": "^1.41.1",
+    "better-auth": "^1.7.32",
     "idb": "^8.0.4",
     "jszip": "^3.10.2",
     "next": "^16.5.3",

@@ -9,12 +9,13 @@
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
+import { RUPEES } from "../lib/config/limits";
 import { VOICES } from "../lib/config/voices";
 import type { DefineInput } from "../lib/prompts/define";
 import { createSarvamClient } from "../lib/sarvam/chat";
 import { defineWords } from "../lib/sarvam/define";
-import { hearWords, RUPEES_PER_SECOND_HEARD } from "../lib/sarvam/listen";
-import { RUPEES_PER_CHARACTER, speak } from "../lib/sarvam/speak";
+import { hearWords } from "../lib/sarvam/listen";
+import { speak } from "../lib/sarvam/speak";
 import { cardSpeech, type HeardWord, wordStarts } from "../lib/spoken";
 import type { Card, Chapter, Translation } from "../lib/types";
 import { type Meanings, wordKey, wordsIn } from "../lib/words";
@@ -108,8 +109,8 @@ async function makeAudio() {
       const path = `${DIR}/audio/${card.id}.hi.mp3`;
       if (existsSync(path)) return;
       const text = cardSpeech(card);
-      budget.spend(text.length * RUPEES_PER_CHARACTER);
-      await writeFile(path, await speak(client, text, "hi", VOICES.hi!));
+      budget.spend(text.length * RUPEES.perCharacterSpoken);
+      await writeFile(path, await speak(client, text, "hi", VOICES.hi));
       console.log(`Wrote ${path}`);
     }),
   );
@@ -126,7 +127,7 @@ async function makeTimings() {
       // Kept as heard, so that the matching can change without paying again.
       const path = `scripts/output/heard/${card.id}.hi.json`;
       if (!existsSync(path)) {
-        budget.spend(Math.ceil(duration) * RUPEES_PER_SECOND_HEARD);
+        budget.spend(Math.ceil(duration) * RUPEES.perSecondHeard);
         await writeFile(path, JSON.stringify(await hearWords(client, await readFile(audio), "hi"), null, 1) + "\n");
       }
       timings[card.id] = wordStarts(cardSpeech(card), await readJson<HeardWord[]>(path), duration);

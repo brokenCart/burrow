@@ -3,8 +3,6 @@ import { LANGUAGES, type LanguageCode } from "../config/languages";
 import type { HeardWord } from "../spoken";
 import { SarvamError, toSarvamError } from "./chat";
 
-export const RUPEES_PER_SECOND_HEARD = 0.49 / 60;
-
 /** Finds when each word of a recording is spoken. The recording can be up to 30 seconds long. */
 export async function hearWords(client: SarvamAIClient, audio: Buffer, lang: LanguageCode): Promise<HeardWord[]> {
   let words: HeardWord[] | undefined;

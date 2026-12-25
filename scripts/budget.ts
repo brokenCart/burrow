@@ -1,16 +1,15 @@
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { RUPEES } from "../lib/config/limits";
 import { MAX_OUTPUT_TOKENS, type ChatHooks, type Usage } from "../lib/sarvam/chat";
 
 const LEDGER = "scripts/output/usage.json";
-const LIMIT_RUPEES = 10;
-const RUPEES_PER_INPUT_TOKEN = 10 / 1_000_000;
-const RUPEES_PER_OUTPUT_TOKEN = 25 / 1_000_000;
+const LIMIT_RUPEES = 25;
 
 type Totals = Usage & { calls: number; rupees: number };
 const zero = (): Totals => ({ calls: 0, inputTokens: 0, outputTokens: 0, reasoningTokens: 0, rupees: 0 });
 
-/** Keeps the Alice demo under ₹10, counted across every run through a file on disk. */
+/** Keeps the Alice demo under its limit, counted across every run through a file on disk. */
 export async function openBudget() {
   const total: Totals = await readFile(LEDGER, "utf8").then(JSON.parse, (error) => {
     if (error.code === "ENOENT") return zero();
@@ -32,7 +31,7 @@ export async function openBudget() {
     beforeCall(promptText) {
       // No tokenizer here, so assume one token per character, which is far too many.
       const worstCase =
-        promptText.length * RUPEES_PER_INPUT_TOKEN + MAX_OUTPUT_TOKENS * RUPEES_PER_OUTPUT_TOKEN;
+        promptText.length * RUPEES.perInputToken + MAX_OUTPUT_TOKENS * RUPEES.perOutputToken;
       if (total.rupees + reserved + worstCase > LIMIT_RUPEES) {
         throw new Error(`Stopped: the next call could pass the ₹${LIMIT_RUPEES} limit.`);
       }
@@ -42,7 +41,7 @@ export async function openBudget() {
         reserved -= worstCase;
         // A call that fails without reporting usage is counted at its worst case.
         const rupees = usage
-          ? usage.inputTokens * RUPEES_PER_INPUT_TOKEN + usage.outputTokens * RUPEES_PER_OUTPUT_TOKEN
+          ? usage.inputTokens * RUPEES.perInputToken + usage.outputTokens * RUPEES.perOutputToken
           : worstCase;
         const counted = usage ?? { inputTokens: 0, outputTokens: 0, reasoningTokens: 0 };
         add(run, counted, rupees);
