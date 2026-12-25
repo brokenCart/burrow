@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
 import type { Picture } from "@/lib/alice";
 import type { LanguageCode } from "@/lib/config/languages";
+import { headlineSize, longestWord } from "@/lib/headline";
 import { placeKey, setStored } from "@/lib/stored";
 import { spokenWords } from "@/lib/spoken";
 import { uiText } from "@/lib/ui-text";
@@ -17,8 +18,6 @@ import { ProblemNote } from "./problem-note";
 import { SpokenText } from "./spoken-text";
 
 export const COLORS = ["bg-card-red", "bg-card-blue"];
-/** In characters. */
-const SHORT_HEADLINE = 30;
 
 type HeaderProps = {
   title: string;
@@ -88,7 +87,7 @@ export function Feed({
   const playing = current?.id;
   const main = useRef<HTMLElement>(null);
 
-  // Remember the card that fills the screen.
+  // Remember the card in the middle of the screen. Cards can be taller than the screen.
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -97,7 +96,7 @@ export function Feed({
         setStored(placeKey(bookId), `${feed}#${shown.target.id}`);
         onReading?.(shown.target.id);
       },
-      { threshold: 0.6 },
+      { rootMargin: "-50% 0px" },
     );
     main.current!.querySelectorAll("article").forEach((card) => observer.observe(card));
     return () => observer.disconnect();
@@ -120,7 +119,15 @@ export function Feed({
         const isCurrent = playing === card.id;
         const spoken = isCurrent ? word : -1;
         const problem = failed?.id === card.id ? failed.problem : undefined;
-        const headline = <SpokenText text={card.headline} word={spoken} />;
+        const headline = (
+          <h2
+            lang={lang}
+            style={{ "--longest": longestWord(card.headline) } as CSSProperties}
+            className={`fit-${headlineSize(card.headline, !!picture)} font-reading font-medium text-balance`}
+          >
+            <SpokenText text={card.headline} word={spoken} />
+          </h2>
+        );
         return (
           <article
             key={card.id}
@@ -140,16 +147,14 @@ export function Feed({
                   />
                 </div>
               ) : (
-                <h2 lang={lang} className={`px-gutter py-5 font-reading font-medium text-balance md:my-auto md:px-12 ${card.headline.length > SHORT_HEADLINE ? "text-display" : "text-poster"}`}>
-                  {headline}
-                </h2>
+                <div className="px-gutter py-5 md:my-auto md:px-12">
+                  <div className="@container">{headline}</div>
+                </div>
               )}
             </div>
             <div className="flex flex-col bg-white px-gutter py-6 md:justify-center md:px-12">
               {picture && (
-                <h2 lang={lang} className="mb-2 font-reading text-headline font-medium text-balance">
-                  {headline}
-                </h2>
+                <div className="@container mb-2">{headline}</div>
               )}
               <p lang={lang} className="max-w-prose">
                 <SpokenText text={card.body} word={spoken - spokenWords(card.headline).length} />

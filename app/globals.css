@@ -125,6 +125,26 @@
     box-decoration-break: clone;
   }
 
+  /* Headlines shrink when their longest word would not fit across the card. */
+  .fit-poster,
+  .fit-display,
+  .fit-headline {
+    font-size: min(var(--size), 100cqi / var(--longest));
+    overflow-wrap: anywhere;
+  }
+  .fit-poster {
+    --size: var(--text-poster);
+    line-height: var(--text-poster--line-height);
+  }
+  .fit-display {
+    --size: var(--text-display);
+    line-height: var(--text-display--line-height);
+  }
+  .fit-headline {
+    --size: var(--text-headline);
+    line-height: var(--text-headline--line-height);
+  }
+
   /* Card lines sit close together, so the color is a flat band no taller than the word. */
   .spoken {
     --band: var(--color-tapped);

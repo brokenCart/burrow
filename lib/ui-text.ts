@@ -38,7 +38,7 @@ const hi = {
   loadingMeaning: "अर्थ ढूँढा जा रहा है…",
   limitOf: { chapter: "नए अध्यायों", meaning: "शब्दों के अर्थ", audio: "आवाज़" },
   problems: {
-    signIn: "इस पर ख़र्च आता है, इसलिए हर पाठक की रोज़ की सीमा है। आगे बढ़ने के लिए साइन इन करें।",
+    signIn: "हर नए कार्ड, अर्थ और आवाज़ का ख़र्च Burrow उठाता है, इसलिए हर पाठक की रोज़ की एक मुफ़्त सीमा है। आगे बढ़ने के लिए साइन इन करें।",
     readerLimit: (what: string, time: string) => `${what} की आज की आपकी सीमा पूरी हो गई। यह ${time} पर फिर शुरू होगी। जो तैयार है, उसे पढ़ते रह सकते हैं।`,
     siteLimit: (time: string) => `Burrow की आज की सीमा सभी पाठकों के लिए पूरी हो गई। यह ${time} पर फिर शुरू होगी। जो तैयार है, उसे पढ़ते रह सकते हैं।`,
     offline: "इंटरनेट से संपर्क नहीं हुआ। कनेक्शन देखकर फिर कोशिश करें।",
@@ -111,7 +111,7 @@ const en: typeof hi = {
   loadingMeaning: "Finding the meaning…",
   limitOf: { chapter: "new chapters", meaning: "word meanings", audio: "audio" },
   problems: {
-    signIn: "This costs money to make, so each reader has a daily limit. Sign in to continue.",
+    signIn: "Burrow pays for each new card, meaning and recording, so every reader has a free daily limit. Sign in to continue.",
     readerLimit: (what, time) => `You’ve reached today’s limit for ${what}. It resets at ${time}. You can keep reading everything already made.`,
     siteLimit: (time) => `Burrow has reached today’s limit for all readers. It resets at ${time}. You can keep reading everything already made.`,
     offline: "Couldn’t connect. Check your internet and try again.",
