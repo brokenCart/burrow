@@ -1,0 +1,25 @@
+const line = {
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2.25,
+  "aria-hidden": true,
+} as const;
+
+export const BackIcon = () => (
+  <svg {...line} className="size-6">
+    <path d="M15.5 4.5 8 12l7.5 7.5" />
+  </svg>
+);
+
+export const DownIcon = () => (
+  <svg {...line} className="size-4">
+    <path d="m5 9 7 7 7-7" />
+  </svg>
+);
+
+export const PlayIcon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className="size-4">
+    <path d="M4 3v18l17-9z" />
+  </svg>
+);

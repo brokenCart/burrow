@@ -13,7 +13,7 @@ export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={fontVariables}>
+    <html lang="hi" className={fontVariables}>
       <body>{children}</body>
     </html>
   );
