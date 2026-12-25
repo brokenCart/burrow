@@ -10,11 +10,23 @@ const USES_DANDA = new Set<LanguageCode>(["hi", "bn", "pa", "or"]);
 export function tidyTranslation(translation: string, source: string, lang: LanguageCode): string {
   const text = translation.trim();
   if (lang === "en") return text;
-  return matchEnds(tidyStops(tidyQuotes(text), lang), source);
+  return matchEnds(tidyStops(tidyQuotes(text, lang), lang), source);
 }
 
-/** “ ” outside and ‘ ’ inside. For languages that don't use an apostrophe in words. */
-export function tidyQuotes(text: string): string {
+/**
+ * An apostrophe is part of the word in Odia (ତା’ର, ତା’) and Punjabi (’ਤੇ, ’ਚ).
+ * Between two letters, it is one in any language.
+ */
+const APOSTROPHE = /(?<=[\p{L}\p{M}])['’](?=\p{L})/gu;
+const APOSTROPHES: Partial<Record<LanguageCode, RegExp>> = {
+  or: /(?<=[\p{L}\p{M}])['’](?=\p{L})|(?<=(?<![\p{L}\p{M}])ତା)['’]/gu,
+  pa: /(?<=[\p{L}\p{M}])['’](?=\p{L})|(?<=^|\s)['’‘](?=(?:ਤੇ|ਚ|ਚੋਂ|ਤੋਂ)(?![\p{L}\p{M}]))/gu,
+};
+
+/** “ ” outside and ‘ ’ inside, leaving apostrophes alone. */
+export function tidyQuotes(raw: string, lang: LanguageCode): string {
+  // Set aside as a character that no book uses.
+  const text = raw.replace(APOSTROPHES[lang] ?? APOSTROPHE, "\uE000");
   let depth = 0;
   let previous = "";
   let result = "";
@@ -29,7 +41,7 @@ export function tidyQuotes(text: string): string {
     }
     previous = mark;
   }
-  return result;
+  return result.replaceAll("\uE000", "’");
 }
 
 function tidyStops(text: string, lang: LanguageCode): string {

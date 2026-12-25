@@ -23,7 +23,9 @@ export function readMeanings(
 ): Meaning[] {
   const lines = new Map<number, Meaning>();
   for (const line of answer.split("\n").filter((l) => l.trim())) {
-    const parts = line.match(/^\s*\[(\d+)\][^=|]*=\s*([^|]*)\|\s*(.+?)\s*$/);
+    const parts = line.match(/^\s*\[?(\d+)\]?[^=|]*=\s*([^|]*)\|\s*(.+?)\s*$/);
+    // The model sometimes goes on to other words in the sentence. Nobody asked about those.
+    if (lines.size >= words.length) break;
     if (!parts) throw new BadAnswerError(`A line of the answer has the wrong form: ${line.slice(0, 80)}`);
     const match = parts[2]!.trim();
     lines.set(Number(parts[1]), { ...(/^[-–—]?$/.test(match) ? {} : { match }), text: parts[3]! });

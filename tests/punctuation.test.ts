@@ -3,8 +3,13 @@ import { tidyQuotes, tidyTranslation } from "@/lib/punctuation";
 
 describe("tidyQuotes", () => {
   it("uses double marks outside and single marks inside", () => {
-    expect(tidyQuotes("‘इस पर ‘ज़हर’ लिखा है’")).toBe("“इस पर ‘ज़हर’ लिखा है”");
-    expect(tidyQuotes(`"हाय!" उसने कहा`)).toBe("“हाय!” उसने कहा");
+    expect(tidyQuotes("‘इस पर ‘ज़हर’ लिखा है’", "hi")).toBe("“इस पर ‘ज़हर’ लिखा है”");
+    expect(tidyQuotes(`"हाय!" उसने कहा`, "hi")).toBe("“हाय!” उसने कहा");
+  });
+
+  it("leaves apostrophes inside words alone", () => {
+    expect(tidyQuotes("ତା’ର ପକେଟ, ତା’ ପଛେ କ’ଣ", "or")).toBe("ତା’ର ପକେଟ, ତା’ ପଛେ କ’ଣ");
+    expect(tidyQuotes("‘ਮੇਜ਼ 'ਤੇ ਘੜੀ ਹੈ,’ ਉਸ ਨੇ ਕਿਹਾ", "pa")).toBe("“ਮੇਜ਼ ’ਤੇ ਘੜੀ ਹੈ,” ਉਸ ਨੇ ਕਿਹਾ");
   });
 });
 

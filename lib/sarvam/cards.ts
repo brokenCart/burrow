@@ -49,7 +49,7 @@ export function makeCards(
       }),
       (card) => {
         const [title, body1, body2] = [card.headline, card.body1, card.body2].map((text) =>
-          (input.lang === "en" ? text : tidyQuotes(text)).trim(),
+          (input.lang === "en" ? text : tidyQuotes(text, input.lang)).trim(),
         ) as [string, string, string];
         const headline = card.line === "none" ? title.replace(/[“”।]/g, "") : `“${card.line}”`;
         if (!headline || !body1 || !body2) {

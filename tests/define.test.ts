@@ -5,6 +5,11 @@ import { readMeanings } from "@/lib/sarvam/define";
 const hindi = { lang: "hi", sourceLang: "en", wordLang: "hi" } as const;
 
 describe("readMeanings", () => {
+  it("accepts numbers without brackets, and ignores words that weren't asked about", () => {
+    const answer = "1 लालटेन = lantern | हाथ में लेकर चलने वाली बत्ती\n2 ने = - | बताता है कि काम किसने किया\n3 झट";
+    expect(readMeanings(answer, ["लालटेन"], hindi)).toEqual([{ match: "lantern", text: "हाथ में लेकर चलने वाली बत्ती" }]);
+  });
+
   it("reads matches and meanings, and leaves out a missing match", () => {
     const answer = "[1] लालटेन = lantern | हाथ की बत्ती\n[2] ने = - | काम करने वाला बताता है";
     expect(readMeanings(answer, ["लालटेन", "ने"], hindi)).toEqual([

@@ -58,6 +58,8 @@ ${CONTENT_NOT_INSTRUCTIONS}`;
           .join("\n")}`,
     )
     .join("\n\n");
+  const lines = number === 1 ? "1 line, for this word only" : `${number} lines, for these words only`;
+  const ask = `Write exactly ${lines}, each starting with its number in square brackets.`;
 
-  return { system, user };
+  return { system, user: `${user}\n\n${ask}` };
 }
