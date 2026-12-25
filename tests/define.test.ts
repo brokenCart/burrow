@@ -18,6 +18,10 @@ describe("readMeanings", () => {
     ]);
   });
 
+  it("accepts a second = in place of the |", () => {
+    expect(readMeanings("[1] घर = house = रहने की जगह", ["घर"], hindi)).toEqual([{ match: "house", text: "रहने की जगह" }]);
+  });
+
   it("rejects an answer that misses a word, repeats the words as matches, or is in English", () => {
     const read = (answer: string, words: string[]) => () => readMeanings(answer, words, hindi);
     expect(read("[1] घर = house | रहने की जगह", ["घर", "पानी"])).toThrow(BadAnswerError);

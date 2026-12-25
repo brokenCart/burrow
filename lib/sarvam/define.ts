@@ -23,7 +23,8 @@ export function readMeanings(
 ): Meaning[] {
   const lines = new Map<number, Meaning>();
   for (const line of answer.split("\n").filter((l) => l.trim())) {
-    const parts = line.match(/^\s*\[?(\d+)\]?[^=|]*=\s*([^|]*)\|\s*(.+?)\s*$/);
+    // The model sometimes writes a second = where the | belongs.
+    const parts = line.match(/^\s*\[?(\d+)\]?[^=|]*=\s*([^=|]*)[=|]\s*(.+?)\s*$/);
     // The model sometimes goes on to other words in the sentence. Nobody asked about those.
     if (lines.size >= words.length) break;
     if (!parts) throw new BadAnswerError(`A line of the answer has the wrong form: ${line.slice(0, 80)}`);
