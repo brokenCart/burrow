@@ -1,30 +1,48 @@
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 import type { LanguageCode } from "./config/languages";
 import type { Book, Card, Translation } from "./types";
+import type { Meaning } from "./words";
 
 export type StoredBook = { book: Book; addedAt: number };
 
 /** What has been made so far for one chapter in one language. It grows batch by batch. */
 export type ChapterResult = { translations: Translation[]; cards: Card[] };
 
+/** Whole sentences that the reader kept, with a way back to them. */
+export type SavedPassage = {
+  bookId: string;
+  sentenceIds: string[];
+  lang: LanguageCode;
+  text: string;
+  sourceLang: LanguageCode;
+  original: string;
+  /** The page it came from. */
+  href: string;
+  savedAt: number;
+};
+
 type ChapterKey = [bookId: string, chapterId: string, lang: LanguageCode];
 type ImageKey = [bookId: string, src: string];
 type MeaningKey = [bookId: string, sentenceId: string, lang: LanguageCode, word: string];
 type AudioKey = [lang: LanguageCode, text: string];
+type SavedKey = [bookId: string, lang: LanguageCode, ...sentenceIds: string[]];
 
 interface BurrowDB extends DBSchema {
   books: { key: string; value: StoredBook };
   images: { key: ImageKey; value: Blob };
   chapters: { key: ChapterKey; value: ChapterResult };
-  meanings: { key: MeaningKey; value: string };
+  meanings: { key: MeaningKey; value: Meaning };
   audio: { key: AudioKey; value: Blob };
+  saved: { key: SavedKey; value: SavedPassage };
 }
 
 let connection: Promise<IDBPDatabase<BurrowDB>> | undefined;
 
 function db() {
-  connection ??= openDB<BurrowDB>("burrow", 1, {
-    upgrade(database) {
+  connection ??= openDB<BurrowDB>("burrow", 2, {
+    upgrade(database, oldVersion) {
+      if (oldVersion < 2) database.createObjectStore("saved");
+      if (oldVersion >= 1) return;
       database.createObjectStore("books");
       database.createObjectStore("images");
       database.createObjectStore("chapters");
@@ -91,8 +109,22 @@ function merge<T>(saved: T[], added: T[] = [], idOf: (item: T) => string): T[] {
 }
 
 export const getMeaning = async (...key: MeaningKey) => (await db()).get("meanings", key);
-export const saveMeaning = async (key: MeaningKey, meaning: string) =>
+export const saveMeaning = async (key: MeaningKey, meaning: Meaning) =>
   (await db()).put("meanings", meaning, key);
 
 export const getAudio = async (...key: AudioKey) => (await db()).get("audio", key);
 export const saveAudio = async (key: AudioKey, audio: Blob) => (await db()).put("audio", audio, key);
+
+type NewPassage = Omit<SavedPassage, "savedAt">;
+const savedKey = (item: NewPassage): SavedKey => [item.bookId, item.lang, ...item.sentenceIds];
+
+/** Saving the same sentences again only moves them to the top. */
+export const savePassage = async (item: NewPassage, savedAt = Date.now()) =>
+  (await db()).put("saved", { ...item, savedAt }, savedKey(item));
+export const deletePassage = async (item: NewPassage) => (await db()).delete("saved", savedKey(item));
+
+/** Newest first. */
+export async function listPassages(): Promise<SavedPassage[]> {
+  const items = await (await db()).getAll("saved");
+  return items.sort((a, b) => b.savedAt - a.savedAt);
+}

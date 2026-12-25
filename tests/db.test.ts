@@ -47,9 +47,24 @@ describe("db", () => {
   });
 
   it("saves meanings and audio", async () => {
-    await db.saveMeaning(["b1", "s1", "hi", "वास्कट"], "बिना बाँहों की जैकेट");
+    await db.saveMeaning(["b1", "s1", "hi", "वास्कट"], { match: "waistcoat", text: "बिना बाँहों की जैकेट" });
     await db.saveAudio(["hi", "हाय!"], new Blob(["sound"]));
-    expect(await db.getMeaning("b1", "s1", "hi", "वास्कट")).toBe("बिना बाँहों की जैकेट");
+    expect(await db.getMeaning("b1", "s1", "hi", "वास्कट")).toEqual({
+      match: "waistcoat",
+      text: "बिना बाँहों की जैकेट",
+    });
     expect((await db.getAudio("hi", "हाय!"))?.size).toBe(5);
+  });
+
+  it("keeps saved sentences once, newest first, until they are removed", async () => {
+    const item = (id: string) => ({
+      bookId: "b1", sentenceIds: [id], lang: "hi" as const, text: id, sourceLang: "en" as const, original: id, href: "/",
+    });
+    await db.savePassage(item("s1"), 1);
+    await db.savePassage(item("s2"), 2);
+    await db.savePassage(item("s1"), 3);
+    expect((await db.listPassages()).map((p) => p.text)).toEqual(["s1", "s2"]);
+    await db.deletePassage(item("s1"));
+    expect((await db.listPassages()).map((p) => p.text)).toEqual(["s2"]);
   });
 });
