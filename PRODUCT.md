@@ -1,0 +1,96 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+Mobile-first PWA with standalone display. Screens are checked at 390px wide.
+
+## Stack
+
+Next.js 16 (App Router), strict TypeScript, Tailwind CSS, deployed on Vercel. Serwist for the service worker, `idb` for IndexedDB, `jszip` for EPUB files, `zod` for validation, Vitest for parsing and alignment tests. `sarvamai` is called only from server route handlers. Better Auth handles Google sign-in without a database, and Upstash Redis only counts usage. No other database, sign-in method or state library.
+
+## Users
+
+Burrow serves a deliberate mix of three readers, with no single one ranked first:
+
+- **Regional-language adults** who read comfortably in Hindi, Tamil or another Indian language but not in English, and want books that aren't available in their language.
+- **Students** who know some English and read the original alongside their own language.
+- **Lapsed readers** who are used to swiping feeds on a phone and rarely finish books.
+
+Their shared job: get into a book written in a language they can't read, or can't read comfortably, using their own language.
+
+Hackathon judges are a secondary audience. They need to try the Alice demo without an account.
+
+## Product Purpose
+
+A reader uploads a book and picks their language. Burrow turns each chapter into a vertical feed of scene cards, and each card opens the full passage with translation and original together.
+
+Success means a reader goes from a card into the real passage and keeps reading. Swiping cards alone is not success.
+
+Burrow is an entry in the Sarvam Year-End Hackathon, "Read More Books" track, due 29 December 2026.
+
+## Positioning
+
+The cards lead people into the book; they don't replace it. Every card links to the real passage, and translations, cards and highlights all refer to the same source sentence IDs, so a reader can always get from their language back to the author's own words.
+
+## Operating Context
+
+- **Library:** open Alice, upload an EPUB, choose a language.
+- **Feed:** swipe through one scene per card, with a picture, a short headline and two simple lines. Read the passage or listen.
+- **Passage:** switch between the reader's language, both, and the original. It opens scrolled to the card's passage. Tap a word for its meaning.
+- **Selection:** select text in either language to highlight the match in the other, then listen, save or copy.
+- Chapters are processed one at a time, when opened. Cards appear as each batch arrives.
+- The app shell, the Alice demo and previously opened books work offline. Anything that needs the network is disabled offline, with the reason given.
+
+## Capabilities and Constraints
+
+- **Languages:** Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, Odia and English. Interface text starts with Hindi and English, and falls back to English.
+- **Input:** EPUB only. PDF is out of scope.
+- **Privacy:** books are parsed in the browser and stored in IndexedDB. Only the text being processed is sent to the server. The server saves usage counts only, never names, emails or book text.
+- **Sign-in:** none for opening the app or using the Alice demo. Google sign-in is required for anything that calls Sarvam live, and is requested at that moment with a one-line reason.
+- **Starting limits per user per day:** 3 chapters, 50 word meanings, 20 audio clips. A site-wide daily cap also applies. Limits reset at midnight IST; anything already generated stays readable.
+- **Card truth:** cards say only what their source sentences say. A headline in quotation marks must translate a real line.
+- **Pictures:** the book's own illustrations only; no generated images. A scene without one gets a typographic card.
+- **Failures:** show the real error, never placeholder results.
+- **Matching:** whole-sentence highlighting comes first. The phrase-level matching shown in `docs/design.png` is optional and first to be dropped if time runs short, followed by saved items, then a second book.
+
+Undecided:
+
+- The site-wide daily cap's value.
+- Which languages the pre-processed Alice demo ships in, beyond Hindi.
+
+## Brand Commitments
+
+- **Name:** Burrow, in Latin script in every interface language.
+- **Tagline:** "Fall into any book, in your language." In Hindi: "किसी भी किताब में खो जाइए, अपनी भाषा में।" Translate it with the rest of the interface.
+- The name comes from the rabbit hole in *Alice*. It is not a theme: no rabbit mascot, puns or burrow jokes in the interface. The specified app icon, with rabbit ears, is the one exception.
+- **Translation voice:** natural, like a good storyteller, keeping the author's tone. Avoid stiff or over-formal wording.
+- **Interface voice:** plain. No marketing headlines or emoji.
+- **Binding design reference:** `docs/design.png` is the approved design; follow it closely. The Design section of `docs/claude-code-prompt.md` holds the matching visual specification.
+
+## Evidence on Hand
+
+- `books/alice.epub`: *Alice's Adventures in Wonderland* by Lewis Carroll, illustrated by John Tenniel. The brief describes it as an illustrated, public-domain edition. Credit both in the README.
+- `docs/design.png`: approved feed, passage and selection screens. The library screen has no mockup.
+- `docs/claude-code-prompt.md`: the full build brief.
+- No app code or generated translations exist yet. There are no user research findings, testimonials, usage figures or press; do not invent any.
+
+## Product Principles
+
+1. **Lead into the book.** Judge every feature by whether it helps a reader reach the real passage and keep reading.
+2. **Stay faithful to the source.** Every card, translation and highlight must trace back to real sentences.
+3. **Let people read before asking anything of them.** Sign-in and limits appear only when a live action needs them.
+4. **Keep what the reader has.** Generate once and reuse it; limits, lost connections and errors never take away finished work.
+5. **Be plain about failure.** Say what happened, why, and what the reader can do next.
+
+## Accessibility & Inclusion
+
+Target WCAG 2.2 AA. Also required by the brief:
+
+- 44px touch targets and visible focus.
+- Correct `lang` on every piece of text, including mixed-language passages.
+- Respect for reduced motion.
+- Enough line height for Indic scripts, whose marks sit above and below the line.

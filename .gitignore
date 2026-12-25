@@ -1,0 +1,30 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# dependencies
+node_modules/
+
+# next.js and build output
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# generated service worker
+public/sw.js
+public/sw.js.map
+public/swe-worker-*.js
+
+# tests and logs
+coverage/
+*.log
+
+# vercel
+.vercel/
+
+# local settings and system files
+.claude/settings.local.json
+.DS_Store
