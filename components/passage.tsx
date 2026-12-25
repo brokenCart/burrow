@@ -296,7 +296,7 @@ export function Passage({
           );
         })}
         {selected && (
-          <SelectionBar ui={ui} style={selected.barAt} done={done} onListen={listen} onSave={save} onCopy={copy} />
+          <SelectionBar ui={ui} at={selected.barAt} done={done} onListen={listen} onSave={save} onCopy={copy} />
         )}
       </article>
       <footer className={`px-gutter pb-[calc(env(safe-area-inset-bottom)+2.5rem)] ${tapped ? "mb-40" : ""}`}>

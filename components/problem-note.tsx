@@ -23,7 +23,7 @@ export function ProblemNote({
   const inApp = useInAppBrowser();
   const [state, setState] = useState<"ready" | "leaving" | "failed">("ready");
   const time = why.resetsAt
-    ? new Intl.DateTimeFormat(ui, { hour: "numeric", minute: "2-digit" }).format(new Date(why.resetsAt))
+    ? new Intl.DateTimeFormat(ui, { hour: "numeric", minute: "2-digit", numberingSystem: "latn" }).format(new Date(why.resetsAt))
     : "";
 
   const { problem } = why;

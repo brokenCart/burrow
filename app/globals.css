@@ -72,7 +72,8 @@
     --reading: var(--serif-kannada), serif;
   }
   :lang(ml) {
-    --ui: var(--anek-malayalam), sans-serif;
+    /* Anek for the Latin letters, which it shares with the other languages. */
+    --ui: var(--anek-devanagari), var(--sans-malayalam), sans-serif;
     --reading: var(--serif-malayalam), serif;
   }
   :lang(or) {

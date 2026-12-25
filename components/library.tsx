@@ -54,7 +54,7 @@ export function Library({ featured }: { featured: FeaturedBook }) {
           </LinkButton>
           {/* Always present, so that screen readers announce the message when it appears. */}
           <p className="mt-3 text-label text-muted empty:mt-0" role="status">
-            {lang !== wanted && t.onlyIn(ui === "hi" ? text.title : "Alice", wanted, lang)}
+            {lang !== wanted && t.onlyIn(t.alice, wanted, lang)}
           </p>
         </section>
 

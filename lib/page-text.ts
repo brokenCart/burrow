@@ -69,8 +69,8 @@ export type SelectedText = {
   side: Side;
   sentenceIds: string[];
   text: string;
-  /** Where to put the bar of buttons, measured from the corner of the root. */
-  barAt: { left: number; top: number };
+  /** Where the bar of buttons goes, measured from the corner of the root. */
+  barAt: { middle: number; top: number };
 };
 
 /** What the reader has selected. If it runs across both languages, the one they started in counts. */
@@ -97,10 +97,6 @@ export function selectedText(root: HTMLElement): SelectedText | undefined {
   return { side, sentenceIds, text, barAt: barPosition(range, root) };
 }
 
-/** Close enough to center it; the labels differ by language. */
-const BAR_WIDTH = 200;
-const GUTTER = 24;
-
 /**
  * Above the selection for a mouse. Below it for a finger, because phones put their
  * own menu above and drag handles underneath.
@@ -110,9 +106,8 @@ function barPosition(range: Range, root: HTMLElement) {
   const boxes = [...range.getClientRects()].filter((box) => box.width > 0);
   const touch = matchMedia("(pointer: coarse)").matches;
   const box = (touch ? boxes.at(-1) : boxes[0]) ?? range.getBoundingClientRect();
-  const middle = (box.left + box.right) / 2 - page.left;
   return {
-    left: Math.max(GUTTER, Math.min(middle - BAR_WIDTH / 2, page.width - GUTTER - BAR_WIDTH)),
+    middle: (box.left + box.right) / 2 - page.left,
     top: (touch ? box.bottom + 32 : box.top - 56) - page.top,
   };
 }

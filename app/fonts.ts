@@ -4,11 +4,11 @@ import {
   Anek_Gujarati,
   Anek_Gurmukhi,
   Anek_Kannada,
-  Anek_Malayalam,
   Anek_Odia,
   Anek_Tamil,
   Anek_Telugu,
   Eczar,
+  Noto_Sans_Malayalam,
   Noto_Serif_Bengali,
   Noto_Serif_Gujarati,
   Noto_Serif_Gurmukhi,
@@ -35,7 +35,8 @@ const anekBangla = Anek_Bangla({ preload: false, variable: "--anek-bangla" });
 const anekGujarati = Anek_Gujarati({ preload: false, variable: "--anek-gujarati" });
 const anekGurmukhi = Anek_Gurmukhi({ preload: false, variable: "--anek-gurmukhi" });
 const anekKannada = Anek_Kannada({ preload: false, variable: "--anek-kannada" });
-const anekMalayalam = Anek_Malayalam({ preload: false, variable: "--anek-malayalam" });
+// Anek draws Malayalam much smaller than the other scripts, so this one is Noto.
+const sansMalayalam = Noto_Sans_Malayalam({ preload: false, variable: "--sans-malayalam" });
 const anekOdia = Anek_Odia({ preload: false, variable: "--anek-odia" });
 const anekTamil = Anek_Tamil({ preload: false, variable: "--anek-tamil" });
 const anekTelugu = Anek_Telugu({ preload: false, variable: "--anek-telugu" });
@@ -57,7 +58,7 @@ export const fontVariables = [
   anekGujarati,
   anekGurmukhi,
   anekKannada,
-  anekMalayalam,
+  sansMalayalam,
   anekOdia,
   anekTamil,
   anekTelugu,

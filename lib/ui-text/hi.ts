@@ -1,6 +1,8 @@
-import { LANGUAGES, type LanguageCode } from "./config/languages";
+import { LANGUAGES, type LanguageCode } from "../config/languages";
 
-const hi = {
+export const hi = {
+  /** What to call the Alice book in a sentence. */
+  alice: "ऐलिस इन वंडरलैंड",
   language: "भाषा",
   ready: "तैयार",
   notReady: "अभी तैयार नहीं",
@@ -78,84 +80,4 @@ const hi = {
   nextLater: "अगला अध्याय अभी तैयार नहीं है।",
 };
 
-const en: typeof hi = {
-  language: "Language",
-  ready: "Ready",
-  notReady: "Not ready yet",
-  start: "Start reading",
-  resume: "Continue reading",
-  onlyIn: (book, wanted, ready) =>
-    `${book} is ready in ${LANGUAGES[ready].english}. In ${LANGUAGES[wanted].english}, it’s prepared when you open it.`,
-  yourBooks: "Your books",
-  addBook: "Add an EPUB book",
-  addingBook: "Reading the book…",
-  bookStays: "The book stays on this device. Only the part being prepared is sent.",
-  addFailed: {
-    unreadable: "This file didn’t open. Check that it’s an EPUB without copy protection (DRM).",
-    tooBig: "This file is larger than 100 MB. Choose a smaller one.",
-    language: "Burrow doesn’t work with this book’s language yet.",
-    storage: "The book couldn’t be saved. Free up some space and try again.",
-  },
-  removeBook: (book) => `Remove “${book}” and everything made for it from this device? This can’t be undone.`,
-  chapterList: "Chapters",
-  chapterNote: (n) => `A chapter is prepared the first time you open it. You can open ${n} new ones a day.`,
-  toChapters: "Back to chapters",
-  nextChapter: "Next chapter",
-  bookEnd: "That’s the end of the book.",
-  opening: "Opening…",
-  firstCards: "Making the first cards…",
-  moreCards: "Making the next cards…",
-  notHere: "This isn’t on this device.",
-  signIn: "Sign in with Google",
-  signInFailed: "Sign-in didn’t start. Check your connection and try again.",
-  account: "Your account",
-  whySignIn: "You need to sign in to prepare your own books. You can read Alice in Hindi without it.",
-  signedInAs: (email) => `You’re signed in as ${email}.`,
-  signOut: "Sign out",
-  signOutFailed: "You weren’t signed out. Check your connection and try again.",
-  openInBrowser: "Google sign-in doesn’t work here. Open this page in Chrome or Safari.",
-  tryAgain: "Try again",
-  preparingAudio: "Preparing the audio…",
-  playingText: "Reading the selected text",
-  tooLong: "That’s too much to read aloud at once. Select fewer sentences.",
-  loadingMeaning: "Finding the meaning…",
-  limitOf: { chapter: "new chapters", meaning: "word meanings", audio: "audio" },
-  problems: {
-    signIn: "Burrow pays for each new card, meaning and recording, so every reader has a free daily limit. Sign in to continue.",
-    readerLimit: (what, time) => `You’ve reached today’s limit for ${what}. It resets at ${time}. You can keep reading everything already made.`,
-    siteLimit: (time) => `Burrow has reached today’s limit for all readers. It resets at ${time}. You can keep reading everything already made.`,
-    offline: "Couldn’t connect. Check your internet and try again.",
-    busy: "Sarvam is busy right now. Try again in a minute.",
-    sarvam: "Sarvam didn’t give a usable answer. Try again.",
-    credits: "Burrow has run out of Sarvam credit, so nothing new can be made right now.",
-    unavailable: "Burrow couldn’t do that right now. Try again in a little while.",
-    invalid: "This part couldn’t be prepared.",
-  },
-  chapter: (n) => `Chapter ${n}`,
-  readPassage: "Read the passage",
-  listen: "Listen",
-  pause: "Pause",
-  audioFailed: "The audio didn’t play. Check your connection and try again.",
-  save: "Save",
-  savedNow: "Saved",
-  saveFailed: "Not saved",
-  copy: "Copy",
-  copiedNow: "Copied",
-  copyFailed: "Not copied",
-  selection: "For the selected text",
-  noMeaning: "The meaning of this word isn’t ready yet.",
-  meaningFailed: "The meaning didn’t load. Check your connection and try again.",
-  savedPassages: "Saved passages",
-  remove: "Remove",
-  nextCard: "Next card",
-  toLibrary: "Back to books",
-  toCard: "Back to the card",
-  view: "Languages to show",
-  both: "Both",
-  chapterEnd: (n) => `That’s the end of chapter ${n}`,
-  nextLater: "The next chapter isn’t ready yet.",
-};
-
-/** The interface is in Hindi or English for now. Other languages get English. */
-export const uiText = (lang: LanguageCode) =>
-  lang === "hi" ? { lang: "hi" as const, t: hi } : { lang: "en" as const, t: en };
+export type UiText = typeof hi;
