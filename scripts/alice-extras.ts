@@ -4,20 +4,25 @@
  *
  *   npm run alice-extras -- meanings [batches]   word meanings, or only the first few batches
  *   npm run alice-extras -- audio                one MP3 for each card
+ *   npm run alice-extras -- timings              when each word is spoken (needs ffprobe)
  */
+import { execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { VOICES } from "../lib/config/voices";
 import type { DefineInput } from "../lib/prompts/define";
 import { createSarvamClient } from "../lib/sarvam/chat";
 import { defineWords } from "../lib/sarvam/define";
+import { hearWords, RUPEES_PER_SECOND_HEARD } from "../lib/sarvam/listen";
 import { RUPEES_PER_CHARACTER, speak } from "../lib/sarvam/speak";
+import { cardSpeech, type HeardWord, wordStarts } from "../lib/spoken";
 import type { Card, Chapter, Translation } from "../lib/types";
 import { type Meanings, wordKey, wordsIn } from "../lib/words";
 import { openBudget } from "./budget";
 
 const DIR = "public/books/alice";
 const MEANINGS = `${DIR}/c1.hi.meanings.json`;
+const TIMINGS = `${DIR}/c1.hi.timings.json`;
 const BATCH_WORDS = 30;
 const AT_ONCE = 4;
 
@@ -102,7 +107,7 @@ async function makeAudio() {
     cards.map(async (card) => {
       const path = `${DIR}/audio/${card.id}.hi.mp3`;
       if (existsSync(path)) return;
-      const text = `${card.headline}\n${card.body}`;
+      const text = cardSpeech(card);
       budget.spend(text.length * RUPEES_PER_CHARACTER);
       await writeFile(path, await speak(client, text, "hi", VOICES.hi!));
       console.log(`Wrote ${path}`);
@@ -110,10 +115,33 @@ async function makeAudio() {
   );
 }
 
+async function makeTimings() {
+  const timings: Record<string, number[]> = {};
+  await mkdir("scripts/output/heard", { recursive: true });
+  await Promise.all(
+    cards.map(async (card) => {
+      const audio = `${DIR}/audio/${card.id}.hi.mp3`;
+      const probe = ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", audio];
+      const duration = Number(execFileSync("ffprobe", probe, { encoding: "utf8" }));
+      // Kept as heard, so that the matching can change without paying again.
+      const path = `scripts/output/heard/${card.id}.hi.json`;
+      if (!existsSync(path)) {
+        budget.spend(Math.ceil(duration) * RUPEES_PER_SECOND_HEARD);
+        await writeFile(path, JSON.stringify(await hearWords(client, await readFile(audio), "hi"), null, 1) + "\n");
+      }
+      timings[card.id] = wordStarts(cardSpeech(card), await readJson<HeardWord[]>(path), duration);
+    }),
+  );
+  const lines = cards.map((card) => `  "${card.id}": ${JSON.stringify(timings[card.id])}`);
+  await writeFile(TIMINGS, `{\n${lines.join(",\n")}\n}\n`);
+  console.log(`Wrote ${TIMINGS}`);
+}
+
 try {
   if (mode === "meanings") await makeMeanings();
   else if (mode === "audio") await makeAudio();
-  else throw new Error('Say "meanings" or "audio".');
+  else if (mode === "timings") await makeTimings();
+  else throw new Error('Say "meanings", "audio" or "timings".');
 } finally {
   console.log(`\n${budget.report()}`);
 }
