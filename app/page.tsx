@@ -1,12 +1,8 @@
-import { SITE } from "@/lib/config/site";
+import { Library } from "@/components/library";
+import { ALICE_CHAPTERS } from "@/lib/alice";
 
-/** Stands in until milestone 3 builds the library here. */
-export default function Home() {
-  return (
-    <main className="p-gutter">
-      <h1 className="font-reading text-headline font-medium">{SITE.name}</h1>
-      <p lang="hi">{SITE.tagline.hi}</p>
-      <p>{SITE.tagline.en}</p>
-    </main>
-  );
+export default function LibraryPage() {
+  const { pictures, languages } = ALICE_CHAPTERS.c1!;
+  const { title, author } = languages.hi!;
+  return <Library featured={{ href: "/alice/c1", picture: pictures["c1-i2"]!, names: { hi: { title, author } } }} />;
 }
