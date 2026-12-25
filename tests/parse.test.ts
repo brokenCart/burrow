@@ -138,6 +138,18 @@ describe("other EPUBs", () => {
     expect(text(book.chapters[0]!)).toEqual(["It rained."]);
   });
 
+  it("finds the cover, whether the book marks it the new way or the old way", async () => {
+    const zip = await JSZip.loadAsync(await makeEpub({ a: page("<h1>One</h1><p>Text.</p>") }));
+    const opf = await zip.file("OPS/book.opf")!.async("string");
+    const read = async (item: string, meta = "") => {
+      zip.file("OPS/book.opf", opf.replace("</metadata>", `${meta}</metadata>`).replace("<manifest>", `<manifest>${item}`));
+      return (await parseEpub(await zip.generateAsync({ type: "uint8array" }), "b", dom)).book.cover;
+    };
+    expect(await read(`<item id="c" href="img/c.jpg" media-type="image/jpeg" properties="cover-image"/>`)).toBe("OPS/img/c.jpg");
+    expect(await read(`<item id="c" href="c.png" media-type="image/png"/>`, `<meta name="cover" content="c"/>`)).toBe("OPS/c.png");
+    expect(await read("")).toBeUndefined();
+  });
+
   it("explains what is wrong with a broken file", async () => {
     await expect(parseEpub(await new JSZip().generateAsync({ type: "uint8array" }), "b", dom)).rejects.toThrow(
       "missing a file: META-INF/container.xml",

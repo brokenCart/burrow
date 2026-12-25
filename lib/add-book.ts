@@ -25,11 +25,14 @@ export async function addBook(file: File): Promise<string> {
     // The same file always gets the same ID, so adding it again keeps what was made for it.
     const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
     id = [...hash.slice(0, 8)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-    if (await getBook(id).catch(() => undefined)) return id;
+    const saved = (await getBook(id).catch(() => undefined))?.book;
+    if (saved?.cover) return id;
 
     const epub = await parseEpub(data, id);
-    book = epub.book;
+    // A book saved before covers were kept only gains its cover: what was made for it depends on its text.
+    book = saved ? { ...saved, cover: epub.book.cover } : epub.book;
     const sources = new Set(book.chapters.flatMap((c) => c.blocks.flatMap((b) => (b.type === "img" ? [b.src] : []))));
+    if (book.cover) sources.add(book.cover);
     for (const src of sources) {
       const type = IMAGE_TYPES[src.split(".").at(-1)!.toLowerCase()];
       // A missing picture is no reason to refuse the book.

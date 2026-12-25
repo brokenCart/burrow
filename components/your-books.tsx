@@ -5,13 +5,40 @@ import { useRouter } from "next/navigation";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { addBook, AddBookError } from "@/lib/add-book";
 import type { LanguageCode } from "@/lib/config/languages";
-import { deleteBook, listBooks, type StoredBook } from "@/lib/db";
+import { deleteBook, getImage, listBooks, type StoredBook } from "@/lib/db";
 import { useInAppBrowser } from "@/lib/sign-in";
 import { forget, getStored, placeKey } from "@/lib/stored";
 import type { Book } from "@/lib/types";
 import { uiText } from "@/lib/ui-text";
 import { OutlineButton } from "./button";
 import { CloseIcon } from "./icons";
+
+/** The space is kept for a book without a cover, so that the titles line up. */
+function Cover({ bookId, src }: { bookId: string; src?: string }) {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    if (!src) return;
+    let current: string | undefined;
+    let gone = false;
+    getImage(bookId, src).then(
+      (blob) => {
+        if (blob && !gone) setUrl((current = URL.createObjectURL(blob)));
+      },
+      () => {},
+    );
+    return () => {
+      gone = true;
+      if (current) URL.revokeObjectURL(current);
+    };
+  }, [bookId, src]);
+  return (
+    <span className="block h-16 w-12 shrink-0 overflow-hidden bg-ink/5">
+      {/* A picture from this device's storage, which next/image can't resize. The title is beside it. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {url && <img src={url} alt="" className="size-full object-cover" />}
+    </span>
+  );
+}
 
 /** The reader's own books, and the button that adds one. */
 export function YourBooks({ ui }: { ui: LanguageCode }) {
@@ -53,9 +80,12 @@ export function YourBooks({ ui }: { ui: LanguageCode }) {
         <ul className="mt-1 divide-y divide-rule">
           {books.map(({ book }) => (
             <li key={book.id} className="flex items-start">
-              <Link href={getStored(placeKey(book.id)) ?? `/book/${book.id}`} lang={book.sourceLang} className="min-w-0 flex-1 py-4">
-                <span className="line-clamp-2 font-semibold">{book.title}</span>
-                {book.author && <span className="block truncate text-label text-muted">{book.author}</span>}
+              <Link href={getStored(placeKey(book.id)) ?? `/book/${book.id}`} lang={book.sourceLang} className="flex min-w-0 flex-1 items-center gap-4 py-4">
+                <Cover bookId={book.id} src={book.cover} />
+                <span className="min-w-0">
+                  <span className="line-clamp-2 font-semibold">{book.title}</span>
+                  {book.author && <span className="block truncate text-label text-muted">{book.author}</span>}
+                </span>
               </Link>
               <button
                 type="button"

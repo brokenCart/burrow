@@ -39,11 +39,18 @@ export async function parseEpub(
   const manifest = new Map(
     byTag(opf, "item").map((item) => [
       item.getAttribute("id"),
-      { href: item.getAttribute("href") ?? "", type: item.getAttribute("media-type") ?? "" },
+      {
+        href: item.getAttribute("href") ?? "",
+        type: item.getAttribute("media-type") ?? "",
+        isCover: item.getAttribute("properties")?.split(/\s+/).includes("cover-image"),
+      },
     ]),
   );
 
   const title = textOf(opf, "title") ?? "Untitled";
+  // EPUB 3 marks the cover in the manifest. EPUB 2 names it in the metadata.
+  const coverId = byTag(opf, "meta").find((meta) => meta.getAttribute("name") === "cover")?.getAttribute("content");
+  const cover = [...manifest.values()].find((item) => item.isCover) ?? manifest.get(coverId ?? null);
 
   const pages: { doc: Document; path: string }[] = [];
   for (const ref of byTag(opf, "itemref")) {
@@ -77,6 +84,7 @@ export async function parseEpub(
       title,
       author: textOf(opf, "creator"),
       sourceLang,
+      ...(cover?.type.startsWith("image/") ? { cover: resolvePath(opfPath, cover.href) } : {}),
       chapters,
     },
     async readImage(src) {

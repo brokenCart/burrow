@@ -15,6 +15,8 @@ export type Book = {
   title: string;
   author?: string;
   sourceLang: string;
+  /** The path of the cover picture inside the EPUB. */
+  cover?: string;
   chapters: Chapter[];
 };
 
