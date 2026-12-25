@@ -9,7 +9,8 @@ export function ChapterEnd({
   next = "later",
 }: {
   ui: LanguageCode;
-  number: number;
+  /** Left out for a part without a number, such as an introduction. */
+  number?: number;
   /** The address of the next chapter, or why there is none. */
   next?: "later" | "none" | (string & {});
 }) {
@@ -18,7 +19,7 @@ export function ChapterEnd({
   return (
     <div className="flex flex-col items-start gap-5">
       <div>
-        <p className="text-title font-semibold">{t.chapterEnd(number)}</p>
+        {number && <p className="text-title font-semibold">{t.chapterEnd(number)}</p>}
         {missing && <p className="text-muted">{next === "later" ? t.nextLater : t.bookEnd}</p>}
       </div>
       <LinkButton href={missing ? "/" : next}>{missing ? t.toLibrary : t.nextChapter}</LinkButton>

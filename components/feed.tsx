@@ -24,13 +24,15 @@ type HeaderProps = {
   author?: string;
   /** The language the title and author are written in. */
   titleLang: string;
-  number: number;
+  number?: number;
+  /** Shown when the chapter has no number. */
+  chapterTitle?: string;
   /** The reader's language. */
   lang: LanguageCode;
   back: string;
 };
 
-export function FeedHeader({ title, author, titleLang, number, lang, back }: HeaderProps) {
+export function FeedHeader({ title, author, titleLang, number, chapterTitle, lang, back }: HeaderProps) {
   const { lang: ui, t } = uiText(lang);
   return (
     <header className="flex flex-wrap items-start justify-between pr-gutter pl-2.5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
@@ -47,7 +49,7 @@ export function FeedHeader({ title, author, titleLang, number, lang, back }: Hea
         </h1>
         <p className="text-label">
           {author && <span lang={titleLang}>{author}, </span>}
-          {t.chapter(number)}
+          {number ? t.chapter(number) : <span lang={titleLang}>{chapterTitle}</span>}
         </p>
       </div>
       <LanguagePicker value={lang} ui={ui} />

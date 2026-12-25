@@ -48,7 +48,7 @@ export function Passage({
   bookId: string;
   /** The address of the cards. */
   feed: string;
-  number: number;
+  number?: number;
   chapterTitle: string;
   titleLang: string;
   card: Card;
@@ -236,12 +236,9 @@ export function Passage({
             <BackIcon />
           </Link>
           <h1 className="truncate pt-1 text-title font-semibold">
-            {t.chapter(number)}
-            {chapterTitle && (
-              <>
-                : <span lang={titleLang}>{chapterTitle}</span>
-              </>
-            )}
+            {number && t.chapter(number)}
+            {number && chapterTitle && ": "}
+            <span lang={titleLang}>{chapterTitle}</span>
           </h1>
         </div>
         <fieldset hidden={oneText} className="flex gap-6 border-b-[1.5px] border-rule">

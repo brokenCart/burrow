@@ -7,6 +7,7 @@ import { getClip } from "@/lib/clips";
 import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { LIMITS } from "@/lib/config/limits";
 import { ALICE } from "@/lib/alice-book";
+import { chapterNames } from "@/lib/chapter-names";
 import { getChapter } from "@/lib/db";
 import { isComplete } from "@/lib/make-chapter";
 import { cardPassage } from "@/lib/reading";
@@ -54,8 +55,9 @@ function Opening() {
  * book keeps the names it came with.
  */
 function namesOf(book: Book, lang: LanguageCode) {
-  if (book.id === ALICE.id) return { ...uiText(lang).t.alice, lang };
-  return { title: book.title, author: book.author, chapters: book.chapters.map((c) => c.title), lang: book.sourceLang };
+  const { title, author, chapters } =
+    book.id === ALICE.id ? uiText(lang).t.alice : { ...book, chapters: book.chapters.map((c) => c.title) };
+  return { title, author, chapters: chapterNames(chapters), lang: book.id === ALICE.id ? lang : book.sourceLang };
 }
 
 /** The chapters of a book. */
@@ -83,13 +85,13 @@ export function BookPage({ bookId }: { bookId: string }) {
         <h2 className="mt-8 text-title font-semibold">{t.chapterList}</h2>
         <p className="text-label text-muted">{t.chapterNote(LIMITS.perDay.chapters)}</p>
         <ol className="mt-3 divide-y divide-rule border-y border-rule">
-          {book.chapters.map((chapter, index) => (
-            <li key={chapter.id}>
-              <Link href={`/book/${bookId}/${chapter.id}`} className="flex min-h-14 flex-col justify-center py-3 hover:bg-ink/5">
-                <span className="text-label text-muted">{t.chapter(index + 1)}</span>
-                {names.chapters[index] && (
+          {names.chapters.map(({ number, title }, index) => (
+            <li key={index}>
+              <Link href={`/book/${bookId}/${book.chapters[index]!.id}`} className="flex min-h-14 flex-col justify-center py-3 hover:bg-ink/5">
+                {number && <span className="text-label text-muted">{t.chapter(number)}</span>}
+                {title && (
                   <span lang={names.lang} className="font-semibold">
-                    {names.chapters[index]}
+                    {title}
                   </span>
                 )}
               </Link>
@@ -140,11 +142,13 @@ function LiveFeed({ book, chapter, index }: { book: Book; chapter: Chapter; inde
 
   const next = book.chapters[index + 1];
   const names = namesOf(book, lang);
+  const name = names.chapters[index]!;
   const header = {
     title: names.title,
     author: names.author,
     titleLang: names.lang,
-    number: index + 1,
+    number: name.number,
+    chapterTitle: name.title,
     lang,
     back: isAlice ? "/" : `/book/${book.id}`,
   };
@@ -175,7 +179,7 @@ function LiveFeed({ book, chapter, index }: { book: Book; chapter: Chapter; inde
         complete ? (
           <ChapterEnd
             ui={ui}
-            number={index + 1}
+            number={name.number}
             next={next ? `/book/${book.id}/${next.id}` : isAlice ? "later" : "none"}
           />
         ) : (
@@ -258,14 +262,15 @@ function LivePassage({
   const feed = `/book/${book.id}/${chapter.id}`;
   const next = book.chapters[index + 1];
   const names = namesOf(book, lang);
+  const name = names.chapters[index]!;
 
   return (
     <Passage
       bookId={book.id}
       feed={feed}
       href={`${feed}/${card.id}?in=${lang}`}
-      number={index + 1}
-      chapterTitle={names.chapters[index] ?? ""}
+      number={name.number}
+      chapterTitle={name.title}
       titleLang={names.lang}
       card={card}
       nextCardId={nextCardId}
@@ -280,7 +285,7 @@ function LivePassage({
         complete ? (
           <ChapterEnd
             ui={ui}
-            number={index + 1}
+            number={name.number}
             next={next ? `/book/${book.id}/${next.id}` : book.id === ALICE.id ? "later" : "none"}
           />
         ) : (
