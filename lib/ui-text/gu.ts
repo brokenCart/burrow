@@ -2,7 +2,7 @@ import { LANGUAGES } from "../config/languages";
 import type { UiText } from "./hi";
 
 export const gu: UiText = {
-  alice: "એલિસ ઇન વન્ડરલેન્ડ",
+  alice: { title: "એલિસ ઇન વન્ડરલેન્ડ", author: "લુઈસ કેરોલ", chapters: ["સસલાના દરમાં"] },
   language: "ભાષા",
   ready: "તૈયાર",
   notReady: "હજી તૈયાર નથી",

@@ -5,7 +5,7 @@ import type { LanguageCode } from "@/lib/config/languages";
 import { SITE } from "@/lib/config/site";
 import { placeKey, useStored } from "@/lib/stored";
 import { uiText } from "@/lib/ui-text";
-import { pickReady, useLanguage } from "@/lib/use-language";
+import { useLanguage } from "@/lib/use-language";
 import { Account } from "./account";
 import { LinkButton } from "./button";
 import { LanguagePicker } from "./language-picker";
@@ -17,13 +17,13 @@ export type FeaturedBook = {
   id: string;
   href: string;
   picture: Picture;
-  names: Partial<Record<LanguageCode, { title: string; author: string }>>;
+  /** The languages it ships in. Any other is made live. */
+  ready: LanguageCode[];
 };
 
 export function Library({ featured }: { featured: FeaturedBook }) {
   const wanted = useLanguage();
   const { lang: ui, t } = uiText(wanted);
-  const { lang, text } = pickReady(featured.names, wanted);
   const place = useStored(placeKey(featured.id));
 
   return (
@@ -45,16 +45,16 @@ export function Library({ featured }: { featured: FeaturedBook }) {
 
       <div className="flex flex-col gap-10 px-gutter pt-6 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] md:justify-center md:px-12">
         <section className="flex max-w-md flex-col">
-          <h2 lang={lang} className="font-reading text-headline font-medium text-balance">
-            {text.title}
+          <h2 className="font-reading text-headline font-medium text-balance">
+            {t.alice.title}
           </h2>
-          <p lang={lang}>{text.author}</p>
+          <p className="mt-1.5">{t.alice.author}</p>
           <LinkButton href={place ?? featured.href} className="mt-5">
             {place ? t.resume : t.start}
           </LinkButton>
           {/* Always present, so that screen readers announce the message when it appears. */}
           <p className="mt-3 text-label text-muted empty:mt-0" role="status">
-            {lang !== wanted && t.onlyIn(t.alice, wanted, lang)}
+            {!featured.ready.includes(wanted) && t.onlyIn(t.alice.title, wanted, featured.ready[0]!)}
           </p>
         </section>
 

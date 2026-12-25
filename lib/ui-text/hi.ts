@@ -1,8 +1,8 @@
 import { LANGUAGES, type LanguageCode } from "../config/languages";
 
 export const hi = {
-  /** What to call the Alice book in a sentence. */
-  alice: "ऐलिस इन वंडरलैंड",
+  /** The Alice book, whose names are shown in every language even before it is made in it. */
+  alice: { title: "ऐलिस इन वंडरलैंड", author: "लुइस कैरल", chapters: ["ख़रगोश के बिल में"] },
   language: "भाषा",
   ready: "तैयार",
   notReady: "अभी तैयार नहीं",

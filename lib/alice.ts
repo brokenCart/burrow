@@ -3,6 +3,7 @@ import c1HindiTimings from "@/public/books/alice/c1.hi.timings.json";
 import { ALICE, ALICE_PICTURES } from "./alice-book";
 import type { LanguageCode } from "./config/languages";
 import type { Card, Chapter, Translation } from "./types";
+import { hi } from "./ui-text/hi";
 
 export type ChapterText = {
   title: string;
@@ -49,9 +50,9 @@ export const ALICE_CHAPTERS: Record<string, ReadyChapter> = {
         audio: Object.fromEntries(c1Hindi.cards.map(({ id }) => [id, `/books/alice/audio/${id}.hi.mp3`])),
         timings: c1HindiTimings,
         meanings: "/books/alice/c1.hi.meanings.json",
-        title: "ऐलिस इन वंडरलैंड",
-        author: "लुइस कैरल",
-        chapterTitle: "ख़रगोश के बिल में",
+        title: hi.alice.title,
+        author: hi.alice.author,
+        chapterTitle: hi.alice.chapters[0]!,
       },
     },
   },

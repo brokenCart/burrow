@@ -2,7 +2,7 @@ import { LANGUAGES } from "../config/languages";
 import type { UiText } from "./hi";
 
 export const pa: UiText = {
-  alice: "ਐਲਿਸ ਇਨ ਵੰਡਰਲੈਂਡ",
+  alice: { title: "ਐਲਿਸ ਇਨ ਵੰਡਰਲੈਂਡ", author: "ਲੁਈਸ ਕੈਰੋਲ", chapters: ["ਖਰਗੋਸ਼ ਦੀ ਖੁੱਡ ਵਿੱਚ"] },
   language: "ਭਾਸ਼ਾ",
   ready: "ਤਿਆਰ",
   notReady: "ਅਜੇ ਤਿਆਰ ਨਹੀਂ",

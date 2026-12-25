@@ -2,7 +2,7 @@ import { LANGUAGES } from "../config/languages";
 import type { UiText } from "./hi";
 
 export const kn: UiText = {
-  alice: "ಆಲಿಸ್ ಇನ್ ವಂಡರ್‌ಲ್ಯಾಂಡ್",
+  alice: { title: "ಆಲಿಸ್ ಇನ್ ವಂಡರ್‌ಲ್ಯಾಂಡ್", author: "ಲೂಯಿಸ್ ಕ್ಯಾರಲ್", chapters: ["ಮೊಲದ ಬಿಲದೊಳಗೆ"] },
   language: "ಭಾಷೆ",
   ready: "ಸಿದ್ಧವಾಗಿವೆ",
   notReady: "ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ",

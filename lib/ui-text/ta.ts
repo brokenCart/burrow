@@ -2,7 +2,7 @@ import { LANGUAGES } from "../config/languages";
 import type { UiText } from "./hi";
 
 export const ta: UiText = {
-  alice: "ஆலிஸின் அற்புத உலகம்",
+  alice: { title: "அற்புத உலகில் ஆலிஸ்", author: "லூயிஸ் கரோல்", chapters: ["முயல் வளைக்குள்"] },
   language: "மொழி",
   ready: "தயார்",
   notReady: "இன்னும் தயாராகவில்லை",

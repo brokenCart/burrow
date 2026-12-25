@@ -2,7 +2,7 @@ import { LANGUAGES } from "../config/languages";
 import type { UiText } from "./hi";
 
 export const bn: UiText = {
-  alice: "অ্যালিস ইন ওয়ান্ডারল্যান্ড",
+  alice: { title: "অ্যালিস ইন ওয়ান্ডারল্যান্ড", author: "লুইস ক্যারল", chapters: ["খরগোশের গর্তে"] },
   language: "ভাষা",
   ready: "তৈরি আছে",
   notReady: "এখনও তৈরি নয়",

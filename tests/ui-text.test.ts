@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ALICE } from "@/lib/alice-book";
 import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { SITE } from "@/lib/config/site";
 import { uiText } from "@/lib/ui-text";
@@ -31,6 +32,10 @@ describe.each(Object.keys(LANGUAGES) as LanguageCode[])("the interface in %s", (
         if (name !== own && name !== "Latin") expect(text).not.toMatch(script);
       }
     }
+  });
+
+  it("names every chapter of Alice that can be opened", () => {
+    expect(uiText(lang).t.alice.chapters).toHaveLength(ALICE.chapters.length);
   });
 
   it("keeps the product names in Latin script", () => {

@@ -2,7 +2,7 @@ import { LANGUAGES } from "../config/languages";
 import type { UiText } from "./hi";
 
 export const en: UiText = {
-  alice: "Alice",
+  alice: { title: "Alice’s Adventures in Wonderland", author: "Lewis Carroll", chapters: ["Down the Rabbit-Hole"] },
   language: "Language",
   ready: "Ready",
   notReady: "Not ready yet",

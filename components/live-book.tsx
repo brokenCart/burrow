@@ -49,6 +49,15 @@ function Opening() {
   return <Message>{uiText(useLanguage()).t.opening}</Message>;
 }
 
+/**
+ * What to call a book on screen. Alice's names are translated. A reader's own
+ * book keeps the names it came with.
+ */
+function namesOf(book: Book, lang: LanguageCode) {
+  if (book.id === ALICE.id) return { ...uiText(lang).t.alice, lang };
+  return { title: book.title, author: book.author, chapters: book.chapters.map((c) => c.title), lang: book.sourceLang };
+}
+
 /** The chapters of a book. */
 export function BookPage({ bookId }: { bookId: string }) {
   const book = useBook(bookId);
@@ -56,6 +65,7 @@ export function BookPage({ bookId }: { bookId: string }) {
   const { lang: ui, t } = uiText(wanted);
   if (book === undefined) return <Opening />;
   if (book === null) return <Missing />;
+  const names = namesOf(book, wanted);
   return (
     <main lang={ui} className="mx-auto max-w-2xl pb-[calc(env(safe-area-inset-bottom)+2.5rem)]">
       <header className="flex flex-wrap items-start justify-between pr-gutter pl-2.5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
@@ -66,10 +76,10 @@ export function BookPage({ bookId }: { bookId: string }) {
         <LanguagePicker value={wanted} ui={ui} />
       </header>
       <div className="px-gutter pt-4">
-        <h1 lang={book.sourceLang} className="font-reading text-headline font-medium text-balance">
-          {book.title}
+        <h1 lang={names.lang} className="font-reading text-headline font-medium text-balance">
+          {names.title}
         </h1>
-        {book.author && <p lang={book.sourceLang}>{book.author}</p>}
+        {names.author && <p lang={names.lang} className="mt-1.5">{names.author}</p>}
         <h2 className="mt-8 text-title font-semibold">{t.chapterList}</h2>
         <p className="text-label text-muted">{t.chapterNote(LIMITS.perDay.chapters)}</p>
         <ol className="mt-3 divide-y divide-rule border-y border-rule">
@@ -77,9 +87,9 @@ export function BookPage({ bookId }: { bookId: string }) {
             <li key={chapter.id}>
               <Link href={`/book/${bookId}/${chapter.id}`} className="flex min-h-14 flex-col justify-center py-3 hover:bg-ink/5">
                 <span className="text-label text-muted">{t.chapter(index + 1)}</span>
-                {chapter.title && (
-                  <span lang={book.sourceLang} className="font-semibold">
-                    {chapter.title}
+                {names.chapters[index] && (
+                  <span lang={names.lang} className="font-semibold">
+                    {names.chapters[index]}
                   </span>
                 )}
               </Link>
@@ -129,10 +139,11 @@ function LiveFeed({ book, chapter, index }: { book: Book; chapter: Chapter; inde
   }, [hasCards]);
 
   const next = book.chapters[index + 1];
+  const names = namesOf(book, lang);
   const header = {
-    title: book.title,
-    author: book.author,
-    titleLang: book.sourceLang,
+    title: names.title,
+    author: names.author,
+    titleLang: names.lang,
     number: index + 1,
     lang,
     back: isAlice ? "/" : `/book/${book.id}`,
@@ -246,6 +257,7 @@ function LivePassage({
   const { find, load } = useLiveMeanings({ ...book, sourceLang }, lang, textOf);
   const feed = `/book/${book.id}/${chapter.id}`;
   const next = book.chapters[index + 1];
+  const names = namesOf(book, lang);
 
   return (
     <Passage
@@ -253,8 +265,8 @@ function LivePassage({
       feed={feed}
       href={`${feed}/${card.id}?in=${lang}`}
       number={index + 1}
-      chapterTitle={chapter.title}
-      titleLang={sourceLang}
+      chapterTitle={names.chapters[index] ?? ""}
+      titleLang={names.lang}
       card={card}
       nextCardId={nextCardId}
       sourceLang={sourceLang}
