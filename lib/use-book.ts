@@ -47,6 +47,15 @@ export function useMadeChapter(book: Book, chapter: Chapter, lang: LanguageCode,
     return () => void (current = false);
   }, [book.id, chapter.id, lang]);
 
+  // Goes on by itself when the connection comes back.
+  const offline = problem?.problem === "offline";
+  useEffect(() => {
+    if (!offline) return;
+    const again = () => setProblem(undefined);
+    addEventListener("online", again);
+    return () => removeEventListener("online", again);
+  }, [offline]);
+
   const complete = result !== undefined && isComplete(chapter, result);
   const at = result?.cards.findIndex((card) => card.id === reading) ?? -1;
   const needsMore = result !== undefined && !complete && !problem && result.cards.length - Math.max(at, 0) <= AHEAD;

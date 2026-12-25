@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getClip } from "@/lib/clips";
 import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { LIMITS } from "@/lib/config/limits";
@@ -23,32 +23,9 @@ import { ChapterEnd } from "./chapter-end";
 import { COLORS, Feed, FeedHeader } from "./feed";
 import { BackIcon } from "./icons";
 import { LanguagePicker } from "./language-picker";
+import { Missing, Opening } from "./message";
 import { Passage } from "./passage";
 import { ProblemNote } from "./problem-note";
-
-/** A page with only a message: while something opens, or when it isn't here. */
-function Message({ children, action }: { children: ReactNode; action?: ReactNode }) {
-  const { lang: ui } = uiText(useLanguage());
-  return (
-    <main lang={ui} className="flex min-h-svh flex-col items-start justify-center gap-5 px-gutter md:px-12">
-      <p role="status" className="text-title">
-        {children}
-      </p>
-      {action}
-    </main>
-  );
-}
-
-function Missing({ href = "/" }: { href?: string }) {
-  const { t } = uiText(useLanguage());
-  return (
-    <Message action={<LinkButton href={href}>{href === "/" ? t.toLibrary : t.toChapters}</LinkButton>}>{t.notHere}</Message>
-  );
-}
-
-function Opening() {
-  return <Message>{uiText(useLanguage()).t.opening}</Message>;
-}
 
 /**
  * What to call a book on screen. Alice's names are translated. A reader's own

@@ -1,6 +1,8 @@
 export const SITE = {
   /** Always in Latin script, whatever the interface language. */
   name: "Burrow",
+  /** The red of the icon and the first card. */
+  color: "#e2583e",
   tagline: {
     en: "Fall into any book, in your language.",
     hi: "किसी भी किताब में खो जाइए, अपनी भाषा में।",
@@ -15,3 +17,6 @@ export const SITE = {
     or: "ଯେକୌଣସି ବହିରେ ହଜିଯାଆନ୍ତୁ, ନିଜ ଭାଷାରେ।",
   },
 } as const;
+
+/** Where the service worker keeps fonts. */
+export const FONT_CACHE = "burrow-fonts";

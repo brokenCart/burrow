@@ -1,3 +1,4 @@
+import { withSerwist } from "@serwist/turbopack";
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
@@ -7,4 +8,4 @@ const config: NextConfig = {
   turbopack: { root: import.meta.dirname },
 };
 
-export default config;
+export default withSerwist(config);

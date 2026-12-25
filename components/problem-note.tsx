@@ -5,6 +5,7 @@ import type { LanguageCode } from "@/lib/config/languages";
 import type { Problem } from "@/lib/live";
 import { signIn, useInAppBrowser } from "@/lib/sign-in";
 import { uiText } from "@/lib/ui-text";
+import { useOnline } from "@/lib/use-online";
 import { OutlineButton } from "./button";
 
 /** Why something live didn't happen, and what the reader can do about it. */
@@ -21,6 +22,7 @@ export function ProblemNote({
 }) {
   const { t } = uiText(ui);
   const inApp = useInAppBrowser();
+  const online = useOnline();
   const [state, setState] = useState<"ready" | "leaving" | "failed">("ready");
   const time = why.resetsAt
     ? new Intl.DateTimeFormat(ui, { hour: "numeric", minute: "2-digit", numberingSystem: "latn" }).format(new Date(why.resetsAt))
@@ -52,7 +54,7 @@ export function ProblemNote({
           </OutlineButton>
         ))}
       {state === "failed" && <p>{t.signInFailed}</p>}
-      {canRetry && <OutlineButton onClick={onRetry}>{t.tryAgain}</OutlineButton>}
+      {canRetry && <OutlineButton onClick={onRetry} disabled={!online}>{t.tryAgain}</OutlineButton>}
     </div>
   );
 }

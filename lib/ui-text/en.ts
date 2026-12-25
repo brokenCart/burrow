@@ -30,6 +30,9 @@ export const en: UiText = {
   firstCards: "Making the first cards…",
   moreCards: "Making the next cards…",
   notHere: "This isn’t on this device.",
+  noPage: "This page doesn’t exist.",
+  offlineNote:
+    "You’re offline. You can read Alice in Hindi and anything already made. New cards, meanings and audio need the internet.",
   signIn: "Sign in with Google",
   signInFailed: "Sign-in didn’t start. Check your connection and try again.",
   account: "Your account",
