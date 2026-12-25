@@ -97,17 +97,37 @@ export function selectedText(root: HTMLElement): SelectedText | undefined {
   return { side, sentenceIds, text, barAt: barPosition(range, root) };
 }
 
+const BAR_HEIGHT = 44;
+
 /**
- * Above the selection for a mouse. Below it for a finger, because phones put their
- * own menu above and drag handles underneath.
+ * Where the top of the bar goes on the screen, between the sticky header and the
+ * bottom edge. Above the selection for a mouse, or below it if the header is in the
+ * way. Below it for a finger, because phones put their own menu above and drag
+ * handles underneath.
  */
+export function barTop(
+  selection: { top: number; bottom: number },
+  screen: { top: number; bottom: number },
+  touch: boolean,
+): number {
+  const highest = screen.top + 8;
+  const lowest = screen.bottom - BAR_HEIGHT - 16;
+  const above = selection.top - BAR_HEIGHT - 12;
+  const below = selection.bottom + (touch ? 32 : 12);
+  const wanted = touch || above < highest ? below : above;
+  // A selection that fills the screen has the bar over it.
+  return Math.max(highest, Math.min(wanted, lowest));
+}
+
 function barPosition(range: Range, root: HTMLElement) {
   const page = root.getBoundingClientRect();
   const boxes = [...range.getClientRects()].filter((box) => box.width > 0);
+  const first = boxes[0] ?? range.getBoundingClientRect();
+  const last = boxes.at(-1) ?? first;
   const touch = matchMedia("(pointer: coarse)").matches;
-  const box = (touch ? boxes.at(-1) : boxes[0]) ?? range.getBoundingClientRect();
-  return {
-    middle: (box.left + box.right) / 2 - page.left,
-    top: (touch ? box.bottom + 32 : box.top - 56) - page.top,
-  };
+  const header = root.previousElementSibling?.getBoundingClientRect().bottom ?? 0;
+  const top = barTop({ top: first.top, bottom: last.bottom }, { top: header, bottom: innerHeight }, touch);
+  // Lined up with the end of the selection that it is next to.
+  const near = top < first.top ? first : last;
+  return { middle: (near.left + near.right) / 2 - page.left, top: top - page.top };
 }
