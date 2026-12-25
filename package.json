@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "alice-extras": "tsx --env-file=.env.local scripts/alice-extras.ts",
     "try-chapter": "tsx --env-file=.env.local scripts/try-chapter.ts"
   },
   "dependencies": {

@@ -10,7 +10,7 @@ const RUPEES_PER_OUTPUT_TOKEN = 25 / 1_000_000;
 type Totals = Usage & { calls: number; rupees: number };
 const zero = (): Totals => ({ calls: 0, inputTokens: 0, outputTokens: 0, reasoningTokens: 0, rupees: 0 });
 
-/** Keeps milestone 1 under ₹10, counted across every run through a file on disk. */
+/** Keeps the Alice demo under ₹10, counted across every run through a file on disk. */
 export async function openBudget() {
   const total: Totals = await readFile(LEDGER, "utf8").then(JSON.parse, (error) => {
     if (error.code === "ENOENT") return zero();
@@ -55,8 +55,20 @@ export async function openBudget() {
     },
   };
 
+  /** Counts a call with a known price, such as speech, before it is made. */
+  function spend(rupees: number) {
+    if (total.rupees + reserved + rupees > LIMIT_RUPEES) {
+      throw new Error(`Stopped: the next call would pass the ₹${LIMIT_RUPEES} limit.`);
+    }
+    const none = { inputTokens: 0, outputTokens: 0, reasoningTokens: 0 };
+    add(run, none, rupees);
+    add(total, none, rupees);
+    mkdirSync("scripts/output", { recursive: true });
+    writeFileSync(LEDGER, JSON.stringify(total, null, 2) + "\n");
+  }
+
   const line = (label: string, t: Totals) =>
     `${label}: ${t.calls} calls, ${t.inputTokens} input + ${t.outputTokens} output tokens (${t.reasoningTokens} reasoning), ₹${t.rupees.toFixed(2)}`;
 
-  return { hooks, run, total, report: () => `${line("This run", run)}\n${line("All runs", total)}` };
+  return { hooks, spend, run, total, report: () => `${line("This run", run)}\n${line("All runs", total)}` };
 }

@@ -140,7 +140,7 @@ async function send(
   return choice.message.content;
 }
 
-function toSarvamError(error: unknown): Error {
+export function toSarvamError(error: unknown): Error {
   if (!(error instanceof SarvamAIError)) return error instanceof Error ? error : new Error(String(error));
   switch (error.statusCode) {
     case 402:
