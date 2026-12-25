@@ -1,5 +1,6 @@
 import c1 from "@/public/books/alice/c1.json";
 import c1Hindi from "@/public/books/alice/c1.hi.json";
+import c1HindiTimings from "@/public/books/alice/c1.hi.timings.json";
 import type { LanguageCode } from "./config/languages";
 import type { Card, Chapter, Translation } from "./types";
 
@@ -9,6 +10,8 @@ export type ChapterText = {
   chapterTitle: string;
   /** The address of the prepared audio for each card, by card ID. */
   audio: Record<string, string>;
+  /** When each word of a card is spoken, in seconds, by card ID. */
+  timings: Record<string, number[]>;
   /** The address of the prepared word meanings. */
   meanings: string;
   translations: Translation[];
@@ -49,6 +52,7 @@ export const ALICE_CHAPTERS: Record<string, ReadyChapter> = {
       hi: {
         ...c1Hindi,
         audio: Object.fromEntries(c1Hindi.cards.map(({ id }) => [id, `/books/alice/audio/${id}.hi.mp3`])),
+        timings: c1HindiTimings,
         meanings: "/books/alice/c1.hi.meanings.json",
         title: "ऐलिस इन वंडरलैंड",
         author: "लुइस कैरल",

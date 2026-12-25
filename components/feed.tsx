@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import type { ReadyChapter } from "@/lib/alice";
 import type { LanguageCode } from "@/lib/config/languages";
 import { placeKey, setStored } from "@/lib/stored";
+import { spokenWords } from "@/lib/spoken";
 import { uiText } from "@/lib/ui-text";
 import { useCardAudio } from "@/lib/use-card-audio";
 import { pickReady, useLanguage } from "@/lib/use-language";
@@ -13,6 +14,7 @@ import { ChapterEnd } from "./chapter-end";
 import { BackIcon, PauseIcon, PlayIcon } from "./icons";
 import { LanguagePicker } from "./language-picker";
 import { LineArt } from "./line-art";
+import { SpokenText } from "./spoken-text";
 
 const COLORS = ["bg-card-red", "bg-card-blue"];
 /** In characters. */
@@ -23,7 +25,7 @@ export function Feed({ bookId, sourceLang, chapter, number, pictures, languages 
   const { lang: ui, t } = uiText(wanted);
   const { lang, text } = pickReady(languages, wanted);
   const feed = `/${bookId}/${chapter.id}`;
-  const { playing, failed, toggle, stop } = useCardAudio();
+  const { playing, word, failed, toggle, stop } = useCardAudio();
   const main = useRef<HTMLElement>(null);
 
   // Remember the card that fills the screen.
@@ -53,6 +55,8 @@ export function Feed({ bookId, sourceLang, chapter, number, pictures, languages 
       {text.cards.map((card, index) => {
         const picture = card.imageId ? pictures[card.imageId] : undefined;
         const image = chapter.blocks.find((block) => block.id === card.imageId);
+        const spoken = playing === card.id ? word : -1;
+        const headline = <SpokenText text={card.headline} word={spoken} />;
         return (
           <article
             key={card.id}
@@ -88,24 +92,24 @@ export function Feed({ bookId, sourceLang, chapter, number, pictures, languages 
                 </div>
               ) : (
                 <h2 lang={lang} className={`px-gutter py-5 font-reading font-medium text-balance md:my-auto md:px-12 ${card.headline.length > SHORT_HEADLINE ? "text-display" : "text-poster"}`}>
-                  {card.headline}
+                  {headline}
                 </h2>
               )}
             </div>
             <div className="flex flex-col bg-white px-gutter py-6 md:justify-center md:px-12">
               {picture && (
                 <h2 lang={lang} className="mb-2 font-reading text-headline font-medium text-balance">
-                  {card.headline}
+                  {headline}
                 </h2>
               )}
               <p lang={lang} className="max-w-prose">
-                {card.body}
+                <SpokenText text={card.body} word={spoken - spokenWords(card.headline).length} />
               </p>
               <div className="mt-6 flex max-w-md gap-2.5">
                 <LinkButton href={`${feed}/${card.id}`} className="flex-1">
                   {t.readPassage}
                 </LinkButton>
-                <OutlineButton className="min-w-27" onClick={() => toggle(card.id, text.audio[card.id]!)}>
+                <OutlineButton className="min-w-27" onClick={() => toggle(card.id, text.audio[card.id]!, text.timings[card.id]!)}>
                   {playing === card.id ? <PauseIcon /> : <PlayIcon />}
                   {playing === card.id ? t.pause : t.listen}
                 </OutlineButton>

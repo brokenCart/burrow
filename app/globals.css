@@ -115,13 +115,26 @@
     outline-offset: 2px;
   }
 
-  /* The padding is cancelled out, so that a tap never moves the text around it. */
-  mark.tapped {
+  /* The padding is cancelled out, so that marking a word never moves the text around it. */
+  mark.tapped,
+  .spoken {
     margin-inline: -3px;
     padding: 0.1em 3px;
     background: var(--color-tapped);
     color: var(--color-ink);
     box-decoration-break: clone;
+  }
+
+  /* Card lines sit close together, so the color is a flat band no taller than the word. */
+  .spoken {
+    --band: var(--color-tapped);
+    padding-block: 0;
+    background: linear-gradient(var(--band), var(--band)) 0 18% / 100% 72% no-repeat;
+  }
+
+  .bg-card-red .spoken,
+  .bg-card-blue .spoken {
+    --band: var(--color-white);
   }
 
   .sheet {

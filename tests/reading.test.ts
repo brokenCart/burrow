@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { ALICE_CHAPTERS } from "@/lib/alice";
 import { cardPassage, pieces, readingUnits } from "@/lib/reading";
+import { cardSpeech, spokenWords } from "@/lib/spoken";
 import { type Meanings, wordKey, wordsIn } from "@/lib/words";
 
 const sentence = (id: string, words: number) => ({ id, text: Array(words).fill("word").join(" ") });
@@ -52,6 +53,16 @@ describe.each(Object.values(ALICE_CHAPTERS))("Alice chapter $number", ({ chapter
       });
       const shown = passages.flat().filter((b) => b.type === "img").map((b) => b.id);
       expect(shown).toEqual(Object.keys(pictures));
+    }
+  });
+
+  it("has a start time for every spoken word, in order", () => {
+    for (const { cards, timings } of Object.values(languages)) {
+      for (const card of cards) {
+        const starts = timings[card.id]!;
+        expect(starts).toHaveLength(spokenWords(cardSpeech(card)).length);
+        expect(starts).toEqual([...new Set(starts)].sort((a, b) => a - b));
+      }
     }
   });
 
