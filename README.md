@@ -1,0 +1,75 @@
+# Burrow
+
+**Fall into any book, in your language.**
+
+Burrow turns the chapters of a book into cards you can swipe through, written in the Indian language you read best. When a card pulls you in, open the passage behind it and read the author's own words next to the translation.
+
+Made for the Sarvam Year-End Hackathon, in the "Read More Books" track.
+
+![The library, a card, and the passage behind it](docs/screens.webp)
+
+## What it does
+
+- **Reads your own books.** Add any EPUB without copy protection. The file stays on your device, and only the text being prepared is sent.
+- **Works in 11 languages:** Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, Odia and English, for both the book and the interface.
+- **Shows the original beside the translation,** matched sentence by sentence.
+- **Explains words.** Tap one, in either language, for its meaning in that sentence.
+- **Reads aloud,** highlighting each word as it is spoken.
+- **Works offline.** Install it from the browser menu. Alice in Hindi, and everything already prepared from your own books, opens without a connection.
+
+The first chapter of *Alice's Adventures in Wonderland* comes ready in Hindi, with no sign-in.
+
+## Where Sarvam is used
+
+| What | Model | Code |
+| --- | --- | --- |
+| Translating the book | `sarvam-105b-conversations` | `lib/sarvam/translate.ts` |
+| Writing the cards | `sarvam-105b` | `lib/sarvam/cards.ts` |
+| Explaining a word | `sarvam-105b-conversations` | `lib/sarvam/define.ts` |
+| Reading aloud | `bulbul:v4-flash` | `lib/sarvam/speak.ts` |
+| Finding when each word is spoken | `saaras:v4` | `lib/sarvam/listen.ts` |
+
+Sarvam is called only from the server, so the key never reaches the browser. A quotation on a card must be a line that is really in the translation. If Sarvam fails, Burrow says so and never fills the gap with made-up text.
+
+## How it is built
+
+Next.js, React, TypeScript and Tailwind CSS. EPUBs are read in the browser, and books, translations and recordings are kept there in IndexedDB. Serwist makes the service worker. Better Auth handles Google sign-in without a database.
+
+Upstash Redis only counts usage, under each reader's Google account number. It holds no names, emails or book text, and the counts are deleted after two days.
+
+## Run it
+
+You need Node 24.15 or newer, a [Sarvam API key](https://dashboard.sarvam.ai), an [Upstash Redis](https://console.upstash.com) database and a [Google sign-in client](https://console.cloud.google.com/auth/clients).
+
+```sh
+npm install
+cp .env.example .env.local   # then fill it in
+npm run dev
+```
+
+In Google's settings, add `http://localhost:3000/api/auth/callback/google` as a redirect address. Without any keys, the Alice chapter still works.
+
+Offline reading only works in a production build: `npm run build && npm start`.
+
+| Check | Command |
+| --- | --- |
+| Tests | `npm test` |
+| Types and lint | `npm run typecheck` and `npm run lint` |
+| Limits, against the real database | `npm run test:limits` |
+
+### Put it online
+
+Import the repository into Vercel and add every name from `.env.example`, with `BETTER_AUTH_URL` set to the live address. Add `<live address>/api/auth/callback/google` to the redirect addresses in Google's settings.
+
+## Known limits
+
+- Each reader gets 3 new chapters, 50 word meanings and 20 recordings a day. All readers together share ₹50 of Sarvam use a day. Both start again at midnight in India.
+- Only chapter 1 of Alice is included.
+- The translations, cards and meanings are made by a language model. They can contain mistakes, and a name may be written in more than one way.
+- The interface text in languages other than English has not been checked by native speakers.
+- PDFs and copy-protected books can't be opened.
+- Books and saved passages stay on one device. Clearing the browser's data removes them.
+
+## Credits
+
+*Alice's Adventures in Wonderland* is by Lewis Carroll, with illustrations by John Tenniel. Both are in the public domain.
