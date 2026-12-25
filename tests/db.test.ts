@@ -1,0 +1,55 @@
+import "fake-indexeddb/auto";
+import { IDBFactory } from "fake-indexeddb";
+import { beforeEach, describe, expect, it } from "vitest";
+import * as db from "@/lib/db";
+import type { Book, Card, Translation } from "@/lib/types";
+
+const book = (id: string): Book => ({ id, title: id, sourceLang: "en", chapters: [] });
+const translation = (sentenceId: string, text: string): Translation => ({ sentenceId, lang: "hi", text });
+const card: Card = { id: "k1", chapterId: "c1", sentenceIds: ["s1"], headline: "h", body: "b" };
+
+beforeEach(async () => {
+  await db.closeDb();
+  globalThis.indexedDB = new IDBFactory();
+});
+
+describe("db", () => {
+  it("keeps a book and its images after the app is closed", async () => {
+    await db.saveBook(book("b1"), new Map([["a.jpg", new Blob(["picture"])]]));
+    await db.closeDb();
+    expect((await db.getBook("b1"))?.book).toEqual(book("b1"));
+    expect(await (await db.getImage("b1", "a.jpg"))?.text()).toBe("picture");
+    expect(await db.listBooks()).toHaveLength(1);
+  });
+
+  it("adds batches to a chapter without changing what is already there", async () => {
+    await db.addToChapter(["b1", "c1", "hi"], { translations: [translation("s1", "पहला")] });
+    await db.addToChapter(["b1", "c1", "hi"], {
+      translations: [translation("s1", "बदला हुआ"), translation("s2", "दूसरा")],
+      cards: [card],
+    });
+    expect(await db.getChapter("b1", "c1", "hi")).toEqual({
+      translations: [translation("s1", "पहला"), translation("s2", "दूसरा")],
+      cards: [card],
+    });
+  });
+
+  it("does not lose batches that are saved at the same moment", async () => {
+    await Promise.all(
+      ["s1", "s2", "s3"].map((id) => db.addToChapter(["b1", "c1", "hi"], { translations: [translation(id, id)] })),
+    );
+    expect((await db.getChapter("b1", "c1", "hi"))?.translations).toHaveLength(3);
+  });
+
+  it("keeps languages apart", async () => {
+    await db.addToChapter(["b1", "c1", "hi"], { cards: [card] });
+    expect(await db.getChapter("b1", "c1", "ta")).toBeUndefined();
+  });
+
+  it("saves meanings and audio", async () => {
+    await db.saveMeaning(["b1", "s1", "hi", "वास्कट"], "बिना बाँहों की जैकेट");
+    await db.saveAudio(["hi", "हाय!"], new Blob(["sound"]));
+    expect(await db.getMeaning("b1", "s1", "hi", "वास्कट")).toBe("बिना बाँहों की जैकेट");
+    expect((await db.getAudio("hi", "हाय!"))?.size).toBe(5);
+  });
+});

@@ -1,0 +1,56 @@
+import { type SarvamAIClient, SarvamAIError } from "sarvamai";
+import { describe, expect, it, vi } from "vitest";
+import { translateSentences } from "@/lib/sarvam/translate";
+
+const input = {
+  bookTitle: "Test",
+  lang: "hi" as const,
+  sentences: [
+    { id: "s1", text: "Down, down, down." },
+    { id: "s2", text: "She fell." },
+  ],
+  before: [],
+  after: [],
+};
+
+/** A stand-in for Sarvam that gives these answers in turn. No request is made. */
+function fakeClient(...answers: (string | Error)[]) {
+  const completionsV2 = vi.fn(async () => {
+    const answer = answers.shift();
+    if (answer instanceof Error) throw answer;
+    return { choices: [{ finish_reason: "stop", message: { content: answer } }] };
+  });
+  return { client: { chat: { completionsV2 } } as unknown as SarvamAIClient, completionsV2 };
+}
+
+const good = "[s1] नीचे, नीचे, नीचे।\n[s2] वह गिर गई।";
+
+describe("translateSentences", () => {
+  it("returns one translation for each sentence", async () => {
+    const { client } = fakeClient(good);
+    expect((await translateSentences(client, input)).map((t) => t.sentenceId)).toEqual(["s1", "s2"]);
+  });
+
+  it.each([
+    ["misses a sentence", "[s1] नीचे।"],
+    ["invents a sentence", `${good}\n[s9] और।`],
+    ["repeats a sentence", `${good}\n[s2] वह गिरी।`],
+    ["leaves in English words", "[s1] नीचे।\n[s2] वह falling थी।"],
+  ])("tries again once if the answer %s", async (_, bad) => {
+    const { client, completionsV2 } = fakeClient(bad, good);
+    expect(await translateSentences(client, input)).toHaveLength(2);
+    expect(completionsV2).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives a clear error after two bad answers", async () => {
+    const { client, completionsV2 } = fakeClient("[s1] नीचे।", "[s1] नीचे।", good);
+    await expect(translateSentences(client, input)).rejects.toThrow("unusable answer twice");
+    expect(completionsV2).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not try again when the credits have run out", async () => {
+    const { client, completionsV2 } = fakeClient(new SarvamAIError({ statusCode: 402 }), good);
+    await expect(translateSentences(client, input)).rejects.toThrow("credits have run out");
+    expect(completionsV2).toHaveBeenCalledTimes(1);
+  });
+});

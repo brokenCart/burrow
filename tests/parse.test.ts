@@ -1,0 +1,120 @@
+import { readFile } from "node:fs/promises";
+import { JSDOM } from "jsdom";
+import JSZip from "jszip";
+import { beforeAll, describe, expect, it } from "vitest";
+import { type ParsedEpub, parseEpub } from "@/lib/epub/parse";
+import type { Block, Chapter } from "@/lib/types";
+
+const dom = new (new JSDOM().window.DOMParser)();
+
+const text = (chapter: Chapter) =>
+  chapter.blocks.map((b) => (b.type === "p" ? b.sentences.map((s) => s.text).join(" ") : `[${b.src}]`));
+
+async function makeEpub(pages: Record<string, string>, spine = Object.keys(pages)) {
+  const zip = new JSZip();
+  zip.file(
+    "META-INF/container.xml",
+    `<?xml version="1.0"?><container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OPS/book.opf"/></rootfiles></container>`,
+  );
+  zip.file(
+    "OPS/book.opf",
+    `<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Test</dc:title><dc:language>en</dc:language></metadata><manifest>${Object.keys(pages)
+      .map((name) => `<item id="${name}" href="text/${name}.xhtml" media-type="application/xhtml+xml"/>`)
+      .join("")}</manifest><spine>${spine.map((name) => `<itemref idref="${name}"/>`).join("")}</spine></package>`,
+  );
+  for (const [name, body] of Object.entries(pages)) zip.file(`OPS/text/${name}.xhtml`, body);
+  return zip.generateAsync({ type: "uint8array" });
+}
+
+const page = (body: string, head = "<title>t</title>") =>
+  `<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head>${head}</head><body>${body}</body></html>`;
+
+describe("Alice", () => {
+  let epub: ParsedEpub;
+  let first: Chapter;
+  beforeAll(async () => {
+    epub = await parseEpub(await readFile("books/alice.epub"), "alice", dom);
+    first = epub.book.chapters[0]!;
+  });
+
+  it("reads the details and the 12 chapters, without the front matter", () => {
+    expect(epub.book).toMatchObject({
+      title: "Alice’s Adventures in Wonderland",
+      author: "Lewis Carroll",
+      sourceLang: "en",
+    });
+    expect(epub.book.chapters.map((c) => c.title)).toHaveLength(12);
+    expect(first.title).toBe("Down the Rabbit-Hole");
+  });
+
+  it("joins the drop cap, and leaves out the chapter label and ornaments", () => {
+    const all = text(first);
+    expect(all[0]).toMatch(/^Alice was beginning to get very tired/);
+    expect(all.join(" ")).not.toMatch(/Chapter 1|\*/);
+  });
+
+  it("keeps images where they are in the text", () => {
+    const images = first.blocks.flatMap((b, i) => (b.type === "img" ? [[i, b.src]] : []));
+    expect(images).toEqual([
+      [3, "OEBPS/images/Illustration-02.jpg"],
+      [14, "OEBPS/images/Illustration-03.jpg"],
+      [17, "OEBPS/images/Illustration-04.jpg"],
+    ]);
+  });
+
+  it("can read those images", async () => {
+    const bytes = await epub.readImage("OEBPS/images/Illustration-02.jpg");
+    expect([...bytes.slice(0, 2)]).toEqual([0xff, 0xd8]); // JPEG
+  });
+
+  it("records which words are emphasised", () => {
+    const block = first.blocks[2] as Extract<Block, { type: "p" }>;
+    const emphasised = block.sentences.flatMap((s) => (s.emphasis ?? []).map(([a, b]) => s.text.slice(a, b)));
+    expect(emphasised).toEqual(["very", "very", "took a watch out of its waistcoat-pocket"]);
+  });
+
+  it("gives every sentence in the book its own ID", () => {
+    const ids = epub.book.chapters.flatMap((c) =>
+      c.blocks.flatMap((b) => (b.type === "p" ? b.sentences.map((s) => s.id) : [])),
+    );
+    expect(ids[0]).toBe("c1-p1-s1");
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("other EPUBs", () => {
+  it("copes with self-closing tags that the HTML parser would leave open", async () => {
+    const data = await makeEpub({
+      a: page(`<h1><a id="x"/>One</h1><p><span class="n"/>Some text here.</p>`, "<title/>"),
+    });
+    const { book } = await parseEpub(data, "b", dom);
+    expect(book.chapters[0]!.title).toBe("One");
+    expect(text(book.chapters[0]!)).toEqual(["Some text here."]);
+  });
+
+  it("follows the spine's order and skips pages without a chapter", async () => {
+    const data = await makeEpub(
+      { a: page("<h2>First</h2><p>Text one.</p>"), cover: page(`<img src="c.jpg"/>`), b: page("<h2>Second</h2><p>Text two.</p>") },
+      ["cover", "b", "a"],
+    );
+    const { book } = await parseEpub(data, "b", dom);
+    expect(book.chapters.map((c) => [c.id, c.title])).toEqual([["c1", "Second"], ["c2", "First"]]);
+  });
+
+  it("splits a paragraph around an image inside it, and resolves its path", async () => {
+    const data = await makeEpub({
+      a: page(`<h1>One</h1><p>Before the picture. <img src="../img/a%20b.png" alt="A cat"/> After the picture.</p>`),
+    });
+    const { book } = await parseEpub(data, "b", dom);
+    expect(text(book.chapters[0]!)).toEqual(["Before the picture.", "[OPS/img/a b.png]", "After the picture."]);
+  });
+
+  it("explains what is wrong with a broken file", async () => {
+    await expect(parseEpub(await new JSZip().generateAsync({ type: "uint8array" }), "b", dom)).rejects.toThrow(
+      "missing a file: META-INF/container.xml",
+    );
+    await expect(parseEpub(await makeEpub({ a: page("<p>No heading.</p>") }), "b", dom)).rejects.toThrow(
+      "No readable chapters",
+    );
+  });
+});
