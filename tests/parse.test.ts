@@ -128,6 +128,49 @@ describe("other EPUBs", () => {
     expect(book.chapters.map((c) => c.title)).toEqual(["Chapter I"]);
   });
 
+  it("splits pages that hold several chapters, using the list of chapters in the book", async () => {
+    const long = "This goes on for long enough to be a real paragraph, and not only a label above a heading.";
+    const data = await makeEpub({
+      a: page(
+        `<h2>Introduction</h2><p>Welcome.</p><h2>LIST OF CHAPTERS.</h2><p><a href="#one">CHAPTER I</a>.—The Storm.<br/>
+        <a href="b.xhtml#two">CHAPTER II</a>.—The Calm. 14<br/><a href="b.xhtml#three">CHAPTER III</a>.—Home.</p>
+        <div><a id="one"/><img src="1.png" alt="Chapter I"/><p>It rained.</p></div>`,
+      ),
+      // No headings at all, and the end of chapter 1 at the top.
+      b: page(`<p>${long}</p><a id="two"/><p>It stopped.</p><a id="three"/><p>We left.</p>`),
+      c: page(`<p>We arrived.</p><h2>Transcriber's Notes:</h2><p>Spelling fixed.</p>`),
+    });
+    const { book } = await parseEpub(data, "b", dom);
+    expect(book.chapters.map((c) => [c.title, ...text(c)])).toEqual([
+      ["Introduction", "Welcome."],
+      ["CHAPTER I.—The Storm", "[OPS/text/1.png]", "It rained.", long],
+      ["CHAPTER II.—The Calm", "It stopped."],
+      ["CHAPTER III.—Home", "We left.", "We arrived."],
+    ]);
+  });
+
+  it("splits at the entries of the EPUB's own contents, but not at sections inside a chapter", async () => {
+    const zip = await JSZip.loadAsync(
+      await makeEpub({ a: page(`<p id="x">First.</p><h2 id="y">Two</h2><p>Second.</p><p id="s">More.</p>`), z: page("<p>End.</p>") }),
+    );
+    const contents = {
+      nav: [
+        `<item id="n" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>`,
+        page(`<nav epub:type="toc"><ol><li><a href="text/a.xhtml#x">One</a></li><li><a href="text/a.xhtml#y">2</a><ol><li><a href="text/a.xhtml#s">Section</a></li></ol></li></ol></nav>`),
+      ],
+      ncx: [
+        `<item id="n" href="nav.xhtml" media-type="application/x-dtbncx+xml"/>`,
+        `<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/"><navMap><navPoint><navLabel><text>One</text></navLabel><content src="text/a.xhtml#x"/></navPoint><navPoint><navLabel><text>2</text></navLabel><content src="text/a.xhtml#y"/><navPoint><navLabel><text>Section</text></navLabel><content src="text/a.xhtml#s"/></navPoint></navPoint></navMap></ncx>`,
+      ],
+    };
+    const opf = await zip.file("OPS/book.opf")!.async("string");
+    for (const [item, file] of Object.values(contents)) {
+      zip.file("OPS/nav.xhtml", file!).file("OPS/book.opf", opf.replace("<manifest>", `<manifest>${item}`));
+      const { book } = await parseEpub(await zip.generateAsync({ type: "uint8array" }), "b", dom);
+      expect(book.chapters.map((c) => [c.title, ...text(c)])).toEqual([["One", "First."], ["Two", "Second.", "More.", "End."]]);
+    }
+  });
+
   it("uses the chapter's own heading when the book's title is above it", async () => {
     const data = await makeEpub({
       a: page("<h2>Test</h2><h2>The Storm</h2><p>It rained.</p>"),

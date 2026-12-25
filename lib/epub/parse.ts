@@ -1,5 +1,6 @@
 import JSZip from "jszip";
 import type { Block, Book, Chapter, Sentence, TextRange } from "../types";
+import { collapse, type Entry, isChapterLabel, isForReading, readContents, resolveLink, takeChapterList, withoutStop } from "./contents";
 import { splitSentences } from "./sentences";
 
 /** The browser's DOMParser, or jsdom's when running in Node. */
@@ -42,6 +43,7 @@ export async function parseEpub(
       {
         href: item.getAttribute("href") ?? "",
         type: item.getAttribute("media-type") ?? "",
+        isContents: item.getAttribute("properties")?.split(/\s+/).includes("nav"),
         isCover: item.getAttribute("properties")?.split(/\s+/).includes("cover-image"),
       },
     ]),
@@ -51,6 +53,15 @@ export async function parseEpub(
   // EPUB 3 marks the cover in the manifest. EPUB 2 names it in the metadata.
   const coverId = byTag(opf, "meta").find((meta) => meta.getAttribute("name") === "cover")?.getAttribute("content");
   const cover = [...manifest.values()].find((item) => item.isCover) ?? manifest.get(coverId ?? null);
+
+  // A book without its own table of contents is still split at its headings.
+  const contents = [...manifest.values()].find((item) => item.isContents || /ncx/.test(item.type));
+  const contentsPath = contents && resolvePath(opfPath, contents.href);
+  const contentsText = contentsPath && (await readText(contentsPath).catch(() => undefined));
+  const isNcx = contents && /ncx/.test(contents.type);
+  const entries = contentsText
+    ? readContents(dom.parseFromString(isNcx ? contentsText : toHtml(contentsText), isNcx ? "text/xml" : "text/html"), contentsPath!)
+    : [];
 
   const pages: { doc: Document; path: string }[] = [];
   for (const ref of byTag(opf, "itemref")) {
@@ -62,20 +73,21 @@ export async function parseEpub(
     const doc = dom.parseFromString(toHtml(await readText(path)), "text/html");
     // Project Gutenberg's notices and licence are not part of the book.
     for (const notice of doc.querySelectorAll(".pg-boilerplate, #pg-header, #pg-footer")) notice.remove();
-    if (!isContentsPage(doc)) pages.push({ path, doc });
+    const isContents = isContentsPage(doc);
+    // These come first, because they can say more than "Chapter I".
+    entries.unshift(...takeChapterList(doc, path));
+    if (!isContents) pages.push({ path, doc });
   }
 
-  const read = (needsHeading: boolean) => {
-    const found: Chapter[] = [];
-    for (const { doc, path } of pages) {
-      const chapter = readChapter(doc, path, `c${found.length + 1}`, sourceLang, title, needsHeading);
-      if (chapter) found.push(chapter);
-    }
-    return found;
-  };
-  // A heading marks a chapter. Books that have none get one chapter for each page of text.
-  let chapters = read(true);
-  if (chapters.length === 0) chapters = read(false);
+  let chapters = readChapters(
+    pages.map(({ doc, path }) => readPage(doc, path, findStarts(doc, path, title, entries))),
+    sourceLang,
+  );
+  // With nothing to say where chapters start, each page is one.
+  if (chapters.length === 0) {
+    const withText = pages.filter(({ doc }) => doc.querySelector("p"));
+    chapters = readChapters(withText.map(({ doc, path }) => readPage(doc, path, new Map([[doc.body, ""]]))), sourceLang);
+  }
   if (chapters.length === 0) throw new Error("No readable chapters were found in this EPUB.");
 
   return {
@@ -109,29 +121,59 @@ function findHeading(doc: Document, bookTitle: string): Element | null {
   return (repeats && second) || first || null;
 }
 
-/** Returns undefined for pages that are not chapters: no heading, or no paragraphs. */
-function readChapter(
-  doc: Document,
-  path: string,
-  id: string,
-  lang: string,
-  bookTitle: string,
-  needsHeading: boolean,
-): Chapter | undefined {
-  const heading = findHeading(doc, bookTitle);
-  if ((!heading && needsHeading) || !doc.querySelector("p")) return undefined;
+/** The elements of a page where chapters start, and their titles. */
+function findStarts(doc: Document, path: string, bookTitle: string, entries: Entry[]): Map<Element, string> {
+  const starts = new Map<Element, string>();
+  const titleOf = (heading: Element) =>
+    withoutStop(heading.textContent ?? "") || withoutStop(heading.querySelector("img[alt]")?.getAttribute("alt") ?? "");
 
-  const blocks: Block[] = [];
-  let paragraphs = 0;
-  let images = 0;
+  const first = findHeading(doc, bookTitle);
+  if (first) starts.set(first, titleOf(first));
+  for (const heading of doc.querySelectorAll("h1, h2, h3, h4")) {
+    // Parts that aren't for reading start here too, so that they can be left out.
+    const title = titleOf(heading);
+    if (title && (isChapterLabel(title) || !isForReading(title))) starts.set(heading, title);
+  }
+  for (const entry of entries) {
+    if (entry.path !== path) continue;
+    const target = entry.fragment
+      ? doc.getElementById(entry.fragment) ?? doc.querySelector(`[name="${quoted(entry.fragment)}"]`)
+      : first ?? doc.body;
+    if (!target) continue;
+    const heading = headingAt(doc, target);
+    const start = heading ?? target;
+    if (!starts.has(start)) starts.set(start, (heading && titleOf(heading)) || entry.label);
+  }
+  return starts;
+}
+
+const quoted = (text: string) => text.replace(/["\\]/g, "\\$&");
+
+/** The heading that a link leads to: around it, in it, or straight after it. */
+function headingAt(doc: Document, target: Element): Element | undefined {
+  const around = target.closest("h1, h2, h3, h4");
+  if (around) return around;
+  const next = [...doc.querySelectorAll("h1, h2, h3, h4")].find(
+    (heading) => target.compareDocumentPosition(heading) & 4, // comes after it, or is inside it
+  );
+  if (!next) return undefined;
+  const between = doc.createRange();
+  between.setStartBefore(target);
+  between.setEndBefore(next);
+  return between.toString().trim() === "" ? next : undefined;
+}
+
+type Run = ReturnType<typeof newRun>;
+type Item = { start: string } | { run: Run } | { src: string; alt?: string };
+type Content = Exclude<Item, { start: string }>;
+
+/** Flattens a page into its paragraphs and pictures, and the starts of chapters among them. */
+function readPage(doc: Document, path: string, starts: Map<Element, string>): Item[] {
+  const items: Item[] = [];
   let run = newRun();
-
   const endParagraph = () => {
-    const sentences = toSentences(run, `${id}-p${paragraphs + 1}`, lang);
-    if (sentences.length > 0) {
-      paragraphs++;
-      blocks.push({ type: "p", id: `${id}-p${paragraphs}`, sentences });
-    }
+    // Skips ornaments such as "* * *".
+    if (/[\p{L}\p{N}]/u.test(run.text)) items.push({ run });
     run = newRun();
   };
 
@@ -143,8 +185,14 @@ function readChapter(
     if (node.nodeType !== 1) return;
     const element = node as Element;
     const tag = element.localName;
-    if (SKIP_TAGS.has(tag) || element === heading) return;
+    if (SKIP_TAGS.has(tag)) return;
 
+    const start = starts.get(element);
+    if (start !== undefined) {
+      endParagraph();
+      items.push({ start });
+      if (/^h[1-6]$/.test(tag)) return;
+    }
     if (tag === "br") {
       run.add(" ", emphasised);
       return;
@@ -154,16 +202,11 @@ function readChapter(
         element.getAttribute("src") ??
         element.getAttribute("href") ??
         element.getAttribute("xlink:href");
-      if (!href || /^[a-z]+:/i.test(href)) return;
+      const link = href && resolveLink(path, href);
+      if (!link) return;
       endParagraph();
-      images++;
       const alt = element.getAttribute("alt")?.trim();
-      blocks.push({
-        type: "img",
-        id: `${id}-i${images}`,
-        src: resolvePath(path, href),
-        ...(alt ? { alt } : {}),
-      });
+      items.push({ src: link.path, ...(alt ? { alt } : {}) });
       return;
     }
 
@@ -174,19 +217,63 @@ function readChapter(
     }
     if (isBlock) endParagraph();
   };
-
-  // Anything above the heading, such as "Chapter 1", is a label rather than text.
-  const all = [...doc.body.querySelectorAll("*")];
-  for (const element of heading ? all.slice(0, all.indexOf(heading)) : []) {
-    if (!element.contains(heading) && !element.querySelector("img") && element.localName !== "img") {
-      element.textContent = "";
-    }
-  }
   visit(doc.body, false);
   endParagraph();
+  return items;
+}
 
-  if (paragraphs === 0) return undefined;
-  return { id, title: collapse(heading?.textContent ?? ""), blocks };
+/** Puts the pages together into chapters, which can begin and end in the middle of a page. */
+function readChapters(pages: Item[][], lang: string): Chapter[] {
+  const drafts: { title: string; content: Content[] }[] = [];
+  for (const items of pages) {
+    const isStart = (item: Item): item is { start: string } => "start" in item;
+    const firstStart = items.findIndex(isStart);
+    const before = (firstStart < 0 ? items : items.slice(0, firstStart)) as Content[];
+    // Text at the top of a page carries on the last chapter, unless it is only a label such as "Chapter 1".
+    const carriesOn = firstStart < 0 || isProse(before);
+    if (carriesOn) drafts.at(-1)?.content.push(...before);
+    if (firstStart < 0) continue;
+
+    /** A chapter's picture can come above its heading. */
+    let above = carriesOn ? [] : before.filter((item) => "src" in item);
+    /** "Chapter I" can be a heading of its own, above the one with the title. */
+    let label = "";
+    for (const item of items.slice(firstStart)) {
+      if (!isStart(item)) {
+        drafts.at(-1)!.content.push(item);
+        continue;
+      }
+      const last = drafts.at(-1);
+      if (last && last.content.length === 0 && /^\S+ \S+$/.test(last.title) && isChapterLabel(last.title) && !isChapterLabel(item.start)) {
+        label = `${last.title} `;
+      }
+      drafts.push({ title: label + item.start, content: above });
+      above = [];
+      label = "";
+    }
+  }
+
+  return drafts
+    .filter(({ title, content }) => isForReading(title) && content.some((item) => "run" in item))
+    .map(({ title, content }, index) => toChapter(`c${index + 1}`, title, content, lang));
+}
+
+/** Ends like a sentence, and is not "CHAPTER 1." or "PART ONE." */
+const isProse = (content: Content[]) => {
+  const text = content.map((item) => ("run" in item ? item.run.text : "")).join(" ").trim();
+  const allCapitals = /\p{Lu}/u.test(text) && !/\p{Ll}/u.test(text);
+  return /[.!?।…]["'”’)]*$/.test(text) && !allCapitals && !isChapterLabel(text);
+};
+
+function toChapter(id: string, title: string, content: Content[], lang: string): Chapter {
+  let paragraphs = 0;
+  let images = 0;
+  const blocks = content.map((item): Block => {
+    if ("src" in item) return { type: "img", id: `${id}-i${++images}`, ...item };
+    const paragraph = `${id}-p${++paragraphs}`;
+    return { type: "p", id: paragraph, sentences: toSentences(item.run, paragraph, lang) };
+  });
+  return { id, title, blocks };
 }
 
 /** Collects a paragraph's text, collapsing spaces and noting which parts are emphasised. */
@@ -212,9 +299,7 @@ function newRun() {
   };
 }
 
-function toSentences(run: ReturnType<typeof newRun>, paragraphId: string, lang: string): Sentence[] {
-  // Skips ornaments such as "* * *".
-  if (!/[\p{L}\p{N}]/u.test(run.text)) return [];
+function toSentences(run: Run, paragraphId: string, lang: string): Sentence[] {
   return splitSentences(run.text, lang).map(([start, end], index) => {
     const emphasis = run.emphasis
       .map(([a, b]): TextRange => [Math.max(a, start) - start, Math.min(b, end) - start])
@@ -238,14 +323,9 @@ function toHtml(xhtml: string): string {
     .replace(/<(title|script|style|a|span|div|p|em|i|b)(\s[^<>]*)?\/>/gi, "<$1$2></$1>");
 }
 
-const collapse = (text: string) => text.replace(/\s+/g, " ").trim();
-
 const byTag = (doc: Document, name: string) => [...doc.getElementsByTagNameNS("*", name)];
 
 const textOf = (doc: Document, name: string) =>
   collapse(byTag(doc, name)[0]?.textContent ?? "") || undefined;
 
-function resolvePath(from: string, href: string): string {
-  const url = new URL(href, `epub:///${from.split("/").map(encodeURIComponent).join("/")}`);
-  return decodeURIComponent(url.pathname).replace(/^\/+/, "");
-}
+const resolvePath = (from: string, href: string) => resolveLink(from, href)?.path ?? href;

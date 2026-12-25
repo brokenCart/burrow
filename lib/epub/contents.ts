@@ -1,0 +1,83 @@
+/** A place where a chapter may start: a page, or an element in it, and what the contents call it. */
+export type Entry = { path: string; fragment: string; label: string };
+
+/** Headings and links such as "Chapter IV", in the languages Burrow reads. */
+const CHAPTER = /^(chapter|अध्याय|प्रकरण|অধ্যায়|அத்தியாயம்|అధ్యాయం|ಅಧ್ಯಾಯ|അധ്യായം|પ્રકરણ|ਅਧਿਆਇ|ଅଧ୍ୟାୟ)\s+\S/i;
+export const isChapterLabel = (text: string) => text.length < 120 && CHAPTER.test(text);
+
+/** Parts of a book that are not for reading, and that nobody should spend a chapter on. */
+const NOT_READING =
+  /^((half[- ]?)?title( page)?|cover( page)?|copyright.*|colophon|imprint|dedication|also by.*|((table|list) of )?(contents|chapters|illustrations|plates)|transcriber.{0,2}s?.? notes?)\W*$/i;
+export const isForReading = (title: string) => !NOT_READING.test(title);
+
+export const collapse = (text: string) => text.replace(/\s+/g, " ").trim();
+/** Old books end their headings with a full stop. */
+export const withoutStop = (text: string) => collapse(text).replace(/(?<=\p{L}{3})\.$/u, "");
+const textOf = (node: Node | null | undefined) => collapse(node?.textContent ?? "");
+
+/** Returns undefined for links that leave the book. */
+export function resolveLink(from: string, href: string): { path: string; fragment: string } | undefined {
+  if (/^[a-z][a-z\d+.-]*:/i.test(href)) return undefined;
+  const url = new URL(href, `epub:///${from.split("/").map(encodeURIComponent).join("/")}`);
+  return { path: decodeURIComponent(url.pathname).replace(/^\/+/, ""), fragment: decodeURIComponent(url.hash.slice(1)) };
+}
+
+/**
+ * Reads the EPUB's own table of contents: nav in EPUB 3, or toc.ncx in EPUB 2.
+ * Entries inside others are often sections of a chapter, so they only count if they
+ * are chapters themselves, as when a book is divided into parts.
+ */
+export function readContents(doc: Document, path: string): Entry[] {
+  const entries: Entry[] = [];
+  const add = (href: string | null | undefined, label: string, depth: number) => {
+    const target = href && resolveLink(path, href);
+    if (target && label && (depth === 1 || isChapterLabel(label))) entries.push({ ...target, label });
+  };
+
+  const depthIn = (element: Element, name: string) => {
+    let depth = 0;
+    for (let at: Element | null = element; at; at = at.parentElement) if (at.localName === name) depth++;
+    return depth;
+  };
+  for (const point of doc.getElementsByTagNameNS("*", "navPoint")) {
+    const child = (name: string) => [...point.children].find((element) => element.localName === name);
+    add(child("content")?.getAttribute("src"), textOf(child("navLabel")), depthIn(point, "navPoint"));
+  }
+  const navs = [...doc.querySelectorAll("nav")];
+  const nav = navs.find((element) => /\btoc\b/.test(element.getAttribute("epub:type") ?? "")) ?? navs[0];
+  for (const link of nav?.querySelectorAll("a[href]") ?? []) {
+    add(link.getAttribute("href"), textOf(link), depthIn(link, "li"));
+  }
+  return entries;
+}
+
+/**
+ * Finds a list of chapters printed in the book itself, which can name chapters that the
+ * EPUB's own contents leave out. Takes the list away, because it is not text to read.
+ */
+export function takeChapterList(doc: Document, path: string): Entry[] {
+  const links = [...doc.querySelectorAll("a[href]")].filter((link) => isChapterLabel(textOf(link)));
+  // One or two are only mentions of another chapter.
+  if (links.length < 3) return [];
+  const entries = links.flatMap((link) => {
+    const target = resolveLink(path, link.getAttribute("href")!);
+    return target ? [{ ...target, label: lineOf(link) }] : [];
+  });
+  for (const link of links) {
+    const holder = link.closest("li, tr, p, div");
+    if (holder && textOf(holder).length < 200 * holder.querySelectorAll("a[href]").length) holder.remove();
+  }
+  return entries;
+}
+
+/** The whole line that a link is in, such as "CHAPTER I.—The Cyclone", without a page number. */
+function lineOf(link: Element): string {
+  let line = link.closest("li, tr")?.textContent ?? "";
+  if (!line) {
+    line = link.textContent ?? "";
+    for (let next = link.nextSibling; next && !["br", "a"].includes((next as Element).localName); next = next.nextSibling) {
+      line += next.textContent;
+    }
+  }
+  return withoutStop(collapse(line).replace(/(\S+ \S+.*?)[\s.…]+\d{1,3}$/, "$1"));
+}
