@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, type MouseEvent, useEffect, useRef, useState } from "react";
+import { Fragment, type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Picture } from "@/lib/alice";
+import { getClip, MAX_SPOKEN } from "@/lib/clips";
 import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { savePassage } from "@/lib/db";
 import { type Side, type TappedWord, wordAt } from "@/lib/page-text";
@@ -12,13 +13,12 @@ import { placeKey, setStored, useStored } from "@/lib/stored";
 import type { Block, Card, Sentence, Translation } from "@/lib/types";
 import { uiText } from "@/lib/ui-text";
 import { useLanguage } from "@/lib/use-language";
-import { useMeanings } from "@/lib/use-meanings";
+import { usePlayer } from "@/lib/use-player";
 import { useSelectedText } from "@/lib/use-selected-text";
-import { wordKey } from "@/lib/words";
 import { LinkButton } from "./button";
-import { ChapterEnd } from "./chapter-end";
 import { BackIcon } from "./icons";
 import { LineArt } from "./line-art";
+import { ListenSheet } from "./listen-sheet";
 import { type Done, SelectionBar } from "./selection-bar";
 import { type Lookup, WordSheet } from "./word-sheet";
 
@@ -29,44 +29,59 @@ const VIEW_KEY = "burrow-view";
 /** The part of the story that one card covers. */
 export function Passage({
   bookId,
-  chapterId,
+  feed,
   number,
   chapterTitle,
+  titleLang,
   card,
   nextCardId,
+  href = `${feed}/${card.id}`,
+  end,
   sourceLang,
   lang,
   blocks,
   translations,
   pictures,
-  meanings: meaningsSrc,
+  find,
+  onTapWord,
 }: {
   bookId: string;
-  chapterId: string;
+  /** The address of the cards. */
+  feed: string;
   number: number;
   chapterTitle: string;
+  titleLang: string;
   card: Card;
   /** Missing on the last card. */
   nextCardId?: string;
+  /** The address that saved sentences lead back to. */
+  href?: string;
+  /** What comes after the last card. */
+  end: ReactNode;
   sourceLang: LanguageCode;
   lang: LanguageCode;
   blocks: Block[];
   translations: Translation[];
   pictures: Record<string, Picture>;
-  meanings: string;
+  /** The meaning of a tapped word, or how far finding it has got. */
+  find: (word: TappedWord) => Lookup;
+  /** Called on every tap on a word, so that its meaning can be loaded. */
+  onTapWord: (word: TappedWord) => void;
 }) {
   const { lang: ui, t } = uiText(useLanguage());
+  /** The book is already in the reader's language, so there is only one text to show. */
+  const oneText = lang === sourceLang;
   const savedView = useStored(VIEW_KEY);
-  const view = VIEWS.find((name) => name === savedView) ?? "both";
+  const view = oneText ? "original" : (VIEWS.find((name) => name === savedView) ?? "both");
   const [tapped, setTapped] = useState<TappedWord>();
   const [done, setDone] = useState<Done>();
   const header = useRef<HTMLElement>(null);
   const article = useRef<HTMLElement>(null);
   const { selected, hold } = useSelectedText(article);
-  const { meanings, retry } = useMeanings(meaningsSrc);
+  const player = usePlayer();
+  const [tooLong, setTooLong] = useState(false);
 
   const translated = new Map(translations.map((item) => [item.sentenceId, item.text]));
-  const feed = `/${bookId}/${chapterId}`;
 
   useEffect(() => setStored(placeKey(bookId), `${feed}#${card.id}`), [bookId, feed, card.id]);
 
@@ -99,7 +114,9 @@ export function Passage({
     const word = wordAt(event.clientX, event.clientY);
     const same = word && tapped && word.sentenceId === tapped.sentenceId && word.side === tapped.side && word.start === tapped.start;
     setTapped(same ? undefined : word);
-    retry();
+    if (word && !same) onTapWord(word);
+    setTooLong(false);
+    if (!player.current?.loading) player.dismiss();
   }
 
   useEffect(() => {
@@ -121,19 +138,34 @@ export function Passage({
     setTimeout(() => setDone(undefined), 1500);
   }
 
+  const join = (ids: string[], side: Side) =>
+    ids.map((id) => (side === "translation" ? translated.get(id) : sentences.get(id)?.text)).join(" ");
+
+  function listen() {
+    if (!selected) return;
+    const { side, sentenceIds } = selected;
+    const whole = join(sentenceIds, side);
+    const exact = selected.text.replace(/\s+/g, " ");
+    // A selection across both languages also picks up text that isn't being read.
+    const text = whole.includes(exact) ? exact : whole;
+    setTapped(undefined);
+    setTooLong(text.length > MAX_SPOKEN);
+    if (text.length > MAX_SPOKEN) return player.dismiss();
+    player.toggle(text, () => getClip(text, side === "translation" ? lang : sourceLang, false));
+  }
+
   async function save() {
     if (!selected) return;
     const ids = selected.sentenceIds;
-    const join = (textOf: (id: string) => string | undefined) => ids.map(textOf).join(" ");
     try {
       await savePassage({
         bookId,
         sentenceIds: ids,
         lang,
-        text: join((id) => translated.get(id)),
+        text: join(ids, "translation"),
         sourceLang,
-        original: join((id) => sentences.get(id)?.text),
-        href: `${feed}/${card.id}#${paragraphOf(ids[0]!)}`,
+        original: join(ids, "original"),
+        href: `${href}#${paragraphOf(ids[0]!)}`,
       });
       finish("saved");
     } catch {
@@ -185,11 +217,6 @@ export function Passage({
     </p>
   );
 
-  function find(word: TappedWord): Lookup {
-    if (typeof meanings === "string") return meanings;
-    return meanings[word.side === "translation" ? lang : sourceLang]?.[wordKey(word.text)];
-  }
-
   const views: { value: View; label: string; lang: string }[] = [
     { value: "translation", label: LANGUAGES[lang].name, lang },
     { value: "both", label: t.both, lang: ui },
@@ -199,7 +226,7 @@ export function Passage({
   return (
     <main lang={ui} className="mx-auto max-w-2xl">
       <header ref={header} className="sticky top-0 z-10 bg-white px-gutter pt-[calc(env(safe-area-inset-top)+0.75rem)]">
-        <div className="-ml-3.5 flex items-center">
+        <div className={`-ml-3.5 flex items-center ${oneText ? "border-b-[1.5px] border-rule" : ""}`}>
           <Link
             href={`${feed}#${card.id}`}
             replace
@@ -209,10 +236,15 @@ export function Passage({
             <BackIcon />
           </Link>
           <h1 className="truncate pt-1 text-title font-semibold">
-            {t.chapter(number)}: <span lang={lang}>{chapterTitle}</span>
+            {t.chapter(number)}
+            {chapterTitle && (
+              <>
+                : <span lang={titleLang}>{chapterTitle}</span>
+              </>
+            )}
           </h1>
         </div>
-        <fieldset className="flex gap-6 border-b-[1.5px] border-rule">
+        <fieldset hidden={oneText} className="flex gap-6 border-b-[1.5px] border-rule">
           <legend className="sr-only">{t.view}</legend>
           {views.map((option) => (
             <label
@@ -264,7 +296,7 @@ export function Passage({
           );
         })}
         {selected && (
-          <SelectionBar ui={ui} style={selected.barAt} done={done} onSave={save} onCopy={copy} />
+          <SelectionBar ui={ui} style={selected.barAt} done={done} onListen={listen} onSave={save} onCopy={copy} />
         )}
       </article>
       <footer className={`px-gutter pb-[calc(env(safe-area-inset-bottom)+2.5rem)] ${tapped ? "mb-40" : ""}`}>
@@ -273,7 +305,7 @@ export function Passage({
             {t.nextCard}
           </LinkButton>
         ) : (
-          <ChapterEnd ui={ui} number={number} />
+          end
         )}
       </footer>
       {tapped && !selected && (
@@ -286,6 +318,7 @@ export function Passage({
           ui={ui}
         />
       )}
+      <ListenSheet player={player} tooLong={tooLong} ui={ui} />
     </main>
   );
 }

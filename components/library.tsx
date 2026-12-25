@@ -6,10 +6,11 @@ import { SITE } from "@/lib/config/site";
 import { placeKey, useStored } from "@/lib/stored";
 import { uiText } from "@/lib/ui-text";
 import { pickReady, useLanguage } from "@/lib/use-language";
-import { LinkButton, OutlineButton } from "./button";
+import { LinkButton } from "./button";
 import { LanguagePicker } from "./language-picker";
 import { LineArt } from "./line-art";
 import { SavedPassages } from "./saved-passages";
+import { YourBooks } from "./your-books";
 
 export type FeaturedBook = {
   id: string;
@@ -58,15 +59,7 @@ export function Library({ featured }: { featured: FeaturedBook }) {
 
         <SavedPassages ui={ui} />
 
-        <section className="flex max-w-md flex-col">
-          <h2 className="text-title font-semibold">{t.yourBooks}</h2>
-          <OutlineButton disabled aria-describedby="add-later" className="mt-3">
-            {t.addBook}
-          </OutlineButton>
-          <p id="add-later" className="mt-2 text-label text-muted">
-            {t.addBookLater}
-          </p>
-        </section>
+        <YourBooks ui={ui} />
       </div>
     </main>
   );

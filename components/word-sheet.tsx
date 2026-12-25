@@ -4,9 +4,11 @@ import { useEffect, useRef } from "react";
 import type { LanguageCode } from "@/lib/config/languages";
 import type { TappedWord } from "@/lib/page-text";
 import { uiText } from "@/lib/ui-text";
+import type { Problem } from "@/lib/live";
 import type { Meaning } from "@/lib/words";
+import { ProblemNote } from "./problem-note";
 
-export type Lookup = Meaning | "loading" | "failed" | undefined;
+export type Lookup = Meaning | "loading" | "failed" | Problem | undefined;
 
 /** The meaning of the tapped word, along the bottom of the screen. */
 export function WordSheet({
@@ -35,7 +37,7 @@ export function WordSheet({
     if (covered > 0) window.scrollBy({ top: covered, behavior: "smooth" });
   }, [word, found]);
 
-  const meaning = typeof found === "object" ? found : undefined;
+  const meaning = typeof found === "object" && "text" in found ? found : undefined;
   return (
     <div
       ref={sheet}
@@ -47,7 +49,7 @@ export function WordSheet({
           <p lang={wordLang} className="font-reading text-word font-medium">
             {word.text}
           </p>
-          {meaning?.match && (
+          {meaning?.match && matchLang !== wordLang && (
             <p lang={matchLang} className="text-label text-rule">
               {meaning.match}
             </p>
@@ -57,8 +59,14 @@ export function WordSheet({
           <p lang={meaningLang} className="mt-1">
             {meaning.text}
           </p>
+        ) : typeof found === "object" && "problem" in found ? (
+          <div className="mt-1">
+            <ProblemNote why={found} what="meaning" ui={ui} />
+          </div>
         ) : (
-          found !== "loading" && <p className="mt-1">{found === "failed" ? t.meaningFailed : t.noMeaning}</p>
+          <p className="mt-1">
+            {found === "loading" ? t.loadingMeaning : found === "failed" ? t.meaningFailed : t.noMeaning}
+          </p>
         )}
       </div>
     </div>

@@ -43,17 +43,27 @@ export async function parseEpub(
     ]),
   );
 
-  const chapters: Chapter[] = [];
+  const pages: { doc: Document; path: string }[] = [];
   for (const ref of byTag(opf, "itemref")) {
     if (ref.getAttribute("linear") === "no") continue;
     const item = manifest.get(ref.getAttribute("idref"));
     if (!item || !/html/.test(item.type)) continue;
 
     const path = resolvePath(opfPath, item.href);
-    const doc = dom.parseFromString(toHtml(await readText(path)), "text/html");
-    const chapter = readChapter(doc, path, `c${chapters.length + 1}`, sourceLang);
-    if (chapter) chapters.push(chapter);
+    pages.push({ path, doc: dom.parseFromString(toHtml(await readText(path)), "text/html") });
   }
+
+  const read = (needsHeading: boolean) => {
+    const found: Chapter[] = [];
+    for (const { doc, path } of pages) {
+      const chapter = readChapter(doc, path, `c${found.length + 1}`, sourceLang, needsHeading);
+      if (chapter) found.push(chapter);
+    }
+    return found;
+  };
+  // A heading marks a chapter. Books that have none get one chapter for each page of text.
+  let chapters = read(true);
+  if (chapters.length === 0) chapters = read(false);
   if (chapters.length === 0) throw new Error("No readable chapters were found in this EPUB.");
 
   return {
@@ -73,9 +83,15 @@ export async function parseEpub(
 }
 
 /** Returns undefined for pages that are not chapters: no heading, or no paragraphs. */
-function readChapter(doc: Document, path: string, id: string, lang: string): Chapter | undefined {
+function readChapter(
+  doc: Document,
+  path: string,
+  id: string,
+  lang: string,
+  needsHeading: boolean,
+): Chapter | undefined {
   const heading = doc.querySelector("h1, h2, h3");
-  if (!heading || !doc.querySelector("p")) return undefined;
+  if ((!heading && needsHeading) || !doc.querySelector("p")) return undefined;
 
   const blocks: Block[] = [];
   let paragraphs = 0;
@@ -133,7 +149,7 @@ function readChapter(doc: Document, path: string, id: string, lang: string): Cha
 
   // Anything above the heading, such as "Chapter 1", is a label rather than text.
   const all = [...doc.body.querySelectorAll("*")];
-  for (const element of all.slice(0, all.indexOf(heading))) {
+  for (const element of heading ? all.slice(0, all.indexOf(heading)) : []) {
     if (!element.contains(heading) && !element.querySelector("img") && element.localName !== "img") {
       element.textContent = "";
     }
@@ -142,7 +158,7 @@ function readChapter(doc: Document, path: string, id: string, lang: string): Cha
   endParagraph();
 
   if (paragraphs === 0) return undefined;
-  return { id, title: collapse(heading.textContent ?? ""), blocks };
+  return { id, title: collapse(heading?.textContent ?? ""), blocks };
 }
 
 /** Collects a paragraph's text, collapsing spaces and noting which parts are emphasised. */

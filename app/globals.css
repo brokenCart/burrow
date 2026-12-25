@@ -47,7 +47,7 @@
   --font-*: initial;
   --font-ui: var(--ui);
   --font-reading: var(--reading);
-  --font-original: var(--tiro), serif;
+  --font-original: var(--tiro), var(--reading);
 }
 
 @layer base {

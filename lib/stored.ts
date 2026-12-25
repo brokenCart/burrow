@@ -5,7 +5,8 @@ import { useSyncExternalStore } from "react";
 const listeners = new Set<() => void>();
 const values = new Map<string, string | undefined>();
 
-function read(key: string) {
+/** Reads a remembered choice. In components, use useStored. */
+export function getStored(key: string) {
   if (!values.has(key)) {
     let saved: string | null = null;
     try {
@@ -20,10 +21,20 @@ function read(key: string) {
 
 /** Remembers a small choice on this device. */
 export function setStored(key: string, value: string) {
-  if (read(key) === value) return;
+  if (getStored(key) === value) return;
   values.set(key, value);
   try {
     localStorage.setItem(key, value);
+  } catch {
+    // As above.
+  }
+  listeners.forEach((notify) => notify());
+}
+
+export function forget(key: string) {
+  values.set(key, undefined);
+  try {
+    localStorage.removeItem(key);
   } catch {
     // As above.
   }
@@ -39,7 +50,7 @@ const subscribe = (notify: () => void) => {
 export const useStored = (key: string) =>
   useSyncExternalStore(
     subscribe,
-    () => read(key),
+    () => getStored(key),
     () => undefined,
   );
 

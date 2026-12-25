@@ -1,8 +1,8 @@
 import type { Picture } from "@/lib/alice";
 
-/** Black line art. Its white paper takes on whatever color is behind it. */
+/** A book illustration. The white paper of black line art takes on whatever color is behind it. */
 export const LineArt = ({
-  picture,
+  picture: { inColor, ...image },
   className = "",
   ...props
 }: {
@@ -15,5 +15,5 @@ export const LineArt = ({
 }) => (
   // Files are already the right size, and must stay cacheable for offline reading.
   // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
-  <img {...picture} {...props} className={`mix-blend-multiply ${className}`} />
+  <img {...image} {...props} className={`${inColor ? "" : "mix-blend-multiply"} ${className}`} />
 );

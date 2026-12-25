@@ -3,15 +3,25 @@ import type { LanguageCode } from "@/lib/config/languages";
 import { LinkButton } from "./button";
 
 /** What comes after the last card. */
-export function ChapterEnd({ ui, number }: { ui: LanguageCode; number: number }) {
+export function ChapterEnd({
+  ui,
+  number,
+  next = "later",
+}: {
+  ui: LanguageCode;
+  number: number;
+  /** The address of the next chapter, or why there is none. */
+  next?: "later" | "none" | (string & {});
+}) {
   const { t } = uiText(ui);
+  const missing = next === "later" || next === "none";
   return (
     <div className="flex flex-col items-start gap-5">
       <div>
         <p className="text-title font-semibold">{t.chapterEnd(number)}</p>
-        <p className="text-muted">{t.nextLater}</p>
+        {missing && <p className="text-muted">{next === "later" ? t.nextLater : t.bookEnd}</p>}
       </div>
-      <LinkButton href="/">{t.toLibrary}</LinkButton>
+      <LinkButton href={missing ? "/" : next}>{missing ? t.toLibrary : t.nextChapter}</LinkButton>
     </div>
   );
 }

@@ -109,11 +109,17 @@ describe("other EPUBs", () => {
     expect(text(book.chapters[0]!)).toEqual(["Before the picture.", "[OPS/img/a b.png]", "After the picture."]);
   });
 
+  it("gives each page its own chapter when the book has no headings at all", async () => {
+    const data = await makeEpub({ a: page("<p>First page.</p>"), b: page("<p>Second page.</p>") });
+    const { book } = await parseEpub(data, "b", dom);
+    expect(book.chapters.map((c) => [c.id, c.title])).toEqual([["c1", ""], ["c2", ""]]);
+  });
+
   it("explains what is wrong with a broken file", async () => {
     await expect(parseEpub(await new JSZip().generateAsync({ type: "uint8array" }), "b", dom)).rejects.toThrow(
       "missing a file: META-INF/container.xml",
     );
-    await expect(parseEpub(await makeEpub({ a: page("<p>No heading.</p>") }), "b", dom)).rejects.toThrow(
+    await expect(parseEpub(await makeEpub({ a: page("<h1>Only a heading</h1>") }), "b", dom)).rejects.toThrow(
       "No readable chapters",
     );
   });

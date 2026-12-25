@@ -15,6 +15,10 @@ export const LinkButton = ({ className = "", ...props }: ComponentProps<typeof L
   <Link className={`${base} ${looks.solid} ${className}`} {...props} />
 );
 
+export const SolidButton = ({ className = "", ...props }: ComponentProps<"button">) => (
+  <button type="button" className={`${base} ${looks.solid} ${className}`} {...props} />
+);
+
 export const OutlineButton = ({ className = "", ...props }: ComponentProps<"button">) => (
   <button type="button" className={`${base} ${looks.outline} ${className}`} {...props} />
 );

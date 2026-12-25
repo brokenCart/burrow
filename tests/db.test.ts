@@ -48,12 +48,25 @@ describe("db", () => {
 
   it("saves meanings and audio", async () => {
     await db.saveMeaning(["b1", "s1", "hi", "वास्कट"], { match: "waistcoat", text: "बिना बाँहों की जैकेट" });
-    await db.saveAudio(["hi", "हाय!"], new Blob(["sound"]));
+    await db.saveAudio(["hi", "हाय!"], { audio: new Blob(["sound"]), starts: [0.1] });
     expect(await db.getMeaning("b1", "s1", "hi", "वास्कट")).toEqual({
       match: "waistcoat",
       text: "बिना बाँहों की जैकेट",
     });
-    expect((await db.getAudio("hi", "हाय!"))?.size).toBe(5);
+    expect((await db.getAudio("hi", "हाय!"))?.audio.size).toBe(5);
+  });
+
+  it("removes a book with everything made for it, and nothing else", async () => {
+    for (const id of ["b1", "b2"]) {
+      await db.saveBook(book(id), new Map([["a.jpg", new Blob(["picture"])]]));
+      await db.addToChapter([id, "c1", "hi"], { cards: [card] });
+      await db.saveMeaning([id, "s1", "hi", "word"], { text: "meaning" });
+    }
+    await db.deleteBook("b1");
+    expect([await db.getBook("b1"), await db.getImage("b1", "a.jpg")]).toEqual([undefined, undefined]);
+    expect([await db.getChapter("b1", "c1", "hi"), await db.getMeaning("b1", "s1", "hi", "word")]).toEqual([undefined, undefined]);
+    expect(await db.getChapter("b2", "c1", "hi")).toBeDefined();
+    expect(await db.getImage("b2", "a.jpg")).toBeDefined();
   });
 
   it("keeps saved sentences once, newest first, until they are removed", async () => {

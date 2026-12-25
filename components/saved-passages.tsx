@@ -34,9 +34,11 @@ export function SavedPassages({ ui }: { ui: LanguageCode }) {
               <span lang={item.lang} className="line-clamp-3 font-reading text-passage">
                 {item.text}
               </span>
-              <span lang={item.sourceLang} className="mt-1 line-clamp-2 font-original text-original text-muted">
-                {item.original}
-              </span>
+              {item.sourceLang !== item.lang && (
+                <span lang={item.sourceLang} className="mt-1 line-clamp-2 font-original text-original text-muted">
+                  {item.original}
+                </span>
+              )}
             </Link>
             <button
               type="button"

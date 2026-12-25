@@ -1,0 +1,36 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import type { ReadyChapter } from "@/lib/alice";
+import { currentLanguage, pickReady, useLanguage } from "@/lib/use-language";
+import { uiText } from "@/lib/ui-text";
+import { ChapterEnd } from "./chapter-end";
+import { Feed } from "./feed";
+
+/** Alice in a language that ships with the app. Any other language is made live, on its own page. */
+export function AliceFeed({ languages, ...rest }: ReadyChapter) {
+  const { bookId, chapter, number } = rest;
+  const wanted = useLanguage();
+  const router = useRouter();
+  const { lang, text } = pickReady(languages, wanted);
+
+  useEffect(() => {
+    if (!languages[currentLanguage()]) router.replace(`/book/${bookId}/${chapter.id}`);
+  }, [wanted, languages, bookId, chapter.id, router]);
+
+  return (
+    <Feed
+      {...rest}
+      feed={`/${bookId}/${chapter.id}`}
+      back="/"
+      lang={lang}
+      title={text.title}
+      author={text.author}
+      titleLang={lang}
+      cards={text.cards}
+      clipOf={({ id }) => ({ audio: text.audio[id]!, starts: text.timings[id]! })}
+      end={<ChapterEnd ui={uiText(lang).lang} number={number} />}
+    />
+  );
+}

@@ -1,6 +1,6 @@
-import c1 from "@/public/books/alice/c1.json";
 import c1Hindi from "@/public/books/alice/c1.hi.json";
 import c1HindiTimings from "@/public/books/alice/c1.hi.timings.json";
+import { ALICE, ALICE_PICTURES } from "./alice-book";
 import type { LanguageCode } from "./config/languages";
 import type { Card, Chapter, Translation } from "./types";
 
@@ -17,7 +17,13 @@ export type ChapterText = {
   translations: Translation[];
   cards: Card[];
 };
-export type Picture = { src: string; width: number; height: number };
+export type Picture = {
+  src: string;
+  width: number;
+  height: number;
+  /** Set for pictures that are not black line art. */
+  inColor?: boolean;
+};
 
 /** A chapter with everything its screens need. */
 export type ReadyChapter = {
@@ -30,24 +36,13 @@ export type ReadyChapter = {
   languages: Partial<Record<LanguageCode, ChapterText>>;
 };
 
-/** Tenniel's illustrations, enlarged from the EPUB and cleaned to black on white. */
-const picture = (name: string, width: number, height: number): Picture => ({
-  src: `/books/alice/${name}.webp`,
-  width,
-  height,
-});
-
 export const ALICE_CHAPTERS: Record<string, ReadyChapter> = {
   c1: {
     bookId: "alice",
     sourceLang: "en",
     number: 1,
-    chapter: c1 as Chapter,
-    pictures: {
-      "c1-i1": picture("c1-i1", 784, 1162),
-      "c1-i2": picture("c1-i2", 924, 902),
-      "c1-i3": picture("c1-i3", 786, 1132),
-    },
+    chapter: ALICE.chapters[0]!,
+    pictures: ALICE_PICTURES,
     languages: {
       hi: {
         ...c1Hindi,

@@ -11,12 +11,14 @@ export function SelectionBar({
   ui,
   style,
   done,
+  onListen,
   onSave,
   onCopy,
 }: {
   ui: LanguageCode;
   style: CSSProperties;
   done: Done;
+  onListen: () => void;
   onSave: () => void;
   onCopy: () => void;
 }) {
@@ -24,7 +26,7 @@ export function SelectionBar({
   const save = done === "saved" ? t.savedNow : done === "saveFailed" ? t.saveFailed : t.save;
   const copy = done === "copied" ? t.copiedNow : done === "copyFailed" ? t.copyFailed : t.copy;
   const button =
-    "min-h-tap px-3.5 pt-1 text-label font-semibold not-first:border-l not-first:border-muted enabled:hover:bg-white/15 disabled:text-rule/60";
+    "min-h-tap px-3.5 pt-1 text-label font-semibold not-first:border-l not-first:border-muted enabled:hover:bg-white/15";
   return (
     <div
       role="toolbar"
@@ -34,8 +36,7 @@ export function SelectionBar({
       onPointerDown={(event) => event.preventDefault()}
       className="absolute z-5 flex overflow-hidden rounded-control bg-ink whitespace-nowrap text-white select-none [&_:focus-visible]:-outline-offset-4 [&_:focus-visible]:outline-white"
     >
-      {/* Nothing is prepared for a free choice of text. Milestone 5 makes it live. */}
-      <button type="button" disabled className={button}>
+      <button type="button" onClick={onListen} className={button}>
         {t.listen}
       </button>
       <button type="button" onClick={onSave} className={button}>

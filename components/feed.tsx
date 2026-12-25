@@ -1,31 +1,91 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
-import type { ReadyChapter } from "@/lib/alice";
+import { type ReactNode, useEffect, useRef } from "react";
+import type { Picture } from "@/lib/alice";
 import type { LanguageCode } from "@/lib/config/languages";
 import { placeKey, setStored } from "@/lib/stored";
 import { spokenWords } from "@/lib/spoken";
 import { uiText } from "@/lib/ui-text";
-import { useCardAudio } from "@/lib/use-card-audio";
-import { pickReady, useLanguage } from "@/lib/use-language";
+import type { Card, Chapter } from "@/lib/types";
+import { type Clip, usePlayer } from "@/lib/use-player";
 import { LinkButton, OutlineButton } from "./button";
-import { ChapterEnd } from "./chapter-end";
 import { BackIcon, PauseIcon, PlayIcon } from "./icons";
 import { LanguagePicker } from "./language-picker";
 import { LineArt } from "./line-art";
+import { ProblemNote } from "./problem-note";
 import { SpokenText } from "./spoken-text";
 
-const COLORS = ["bg-card-red", "bg-card-blue"];
+export const COLORS = ["bg-card-red", "bg-card-blue"];
 /** In characters. */
 const SHORT_HEADLINE = 30;
 
-export function Feed({ bookId, sourceLang, chapter, number, pictures, languages }: ReadyChapter) {
-  const wanted = useLanguage();
-  const { lang: ui, t } = uiText(wanted);
-  const { lang, text } = pickReady(languages, wanted);
-  const feed = `/${bookId}/${chapter.id}`;
-  const { playing, word, failed, toggle, stop } = useCardAudio();
+type HeaderProps = {
+  title: string;
+  author?: string;
+  /** The language the title and author are written in. */
+  titleLang: string;
+  number: number;
+  /** The reader's language. */
+  lang: LanguageCode;
+  back: string;
+};
+
+export function FeedHeader({ title, author, titleLang, number, lang, back }: HeaderProps) {
+  const { lang: ui, t } = uiText(lang);
+  return (
+    <header className="flex flex-wrap items-start justify-between pr-gutter pl-2.5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+      <Link
+        href={back}
+        aria-label={back === "/" ? t.toLibrary : t.toChapters}
+        className="flex size-tap shrink-0 items-center justify-center"
+      >
+        <BackIcon />
+      </Link>
+      <div className="min-w-0 flex-1 basis-28 pt-2.5 pr-3">
+        <h1 lang={titleLang} className="line-clamp-2 text-title font-semibold">
+          {title}
+        </h1>
+        <p className="text-label">
+          {author && <span lang={titleLang}>{author}, </span>}
+          {t.chapter(number)}
+        </p>
+      </div>
+      <LanguagePicker value={lang} ui={ui} />
+    </header>
+  );
+}
+
+/** One chapter as cards to swipe through. */
+export function Feed({
+  bookId,
+  feed,
+  sourceLang,
+  chapter,
+  cards,
+  pictures,
+  clipOf,
+  onReading,
+  end,
+  ...header
+}: HeaderProps & {
+  bookId: string;
+  /** The address of this feed. */
+  feed: string;
+  sourceLang: string;
+  chapter: Chapter;
+  cards: Card[];
+  /** Keyed by image block ID. */
+  pictures: Record<string, Picture>;
+  clipOf: (card: Card) => Clip | Promise<Clip>;
+  onReading?: (cardId: string) => void;
+  /** What comes after the cards. */
+  end: ReactNode;
+}) {
+  const { lang } = header;
+  const { lang: ui, t } = uiText(lang);
+  const { current, word, failed, toggle, stop } = usePlayer();
+  const playing = current?.id;
   const main = useRef<HTMLElement>(null);
 
   // Remember the card that fills the screen.
@@ -33,13 +93,15 @@ export function Feed({ bookId, sourceLang, chapter, number, pictures, languages 
     const observer = new IntersectionObserver(
       (entries) => {
         const shown = entries.find((entry) => entry.isIntersecting);
-        if (shown) setStored(placeKey(bookId), `${feed}#${shown.target.id}`);
+        if (!shown) return;
+        setStored(placeKey(bookId), `${feed}#${shown.target.id}`);
+        onReading?.(shown.target.id);
       },
       { threshold: 0.6 },
     );
     main.current!.querySelectorAll("article").forEach((card) => observer.observe(card));
     return () => observer.disconnect();
-  }, [bookId, feed, lang]);
+  }, [bookId, feed, lang, cards.length, onReading]);
 
   // A card stops talking when the reader swipes past it.
   useEffect(() => {
@@ -52,10 +114,12 @@ export function Feed({ bookId, sourceLang, chapter, number, pictures, languages 
 
   return (
     <main ref={main} data-feed lang={ui}>
-      {text.cards.map((card, index) => {
+      {cards.map((card, index) => {
         const picture = card.imageId ? pictures[card.imageId] : undefined;
         const image = chapter.blocks.find((block) => block.id === card.imageId);
-        const spoken = playing === card.id ? word : -1;
+        const isCurrent = playing === card.id;
+        const spoken = isCurrent ? word : -1;
+        const problem = failed?.id === card.id ? failed.problem : undefined;
         const headline = <SpokenText text={card.headline} word={spoken} />;
         return (
           <article
@@ -64,22 +128,7 @@ export function Feed({ bookId, sourceLang, chapter, number, pictures, languages 
             className="flex min-h-[calc(100svh-4.75rem)] snap-start flex-col md:grid md:grid-cols-2"
           >
             <div className={`flex flex-1 flex-col ${COLORS[index % COLORS.length]}`}>
-              {index === 0 && (
-                <header className="flex flex-wrap items-start justify-between pr-gutter pl-2.5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
-                  <Link href="/" aria-label={t.toLibrary} className="flex size-tap shrink-0 items-center justify-center">
-                    <BackIcon />
-                  </Link>
-                  <div className="min-w-0 flex-1 basis-28 pt-2.5 pr-3">
-                    <h1 lang={lang} className="text-title font-semibold">
-                      {text.title}
-                    </h1>
-                    <p className="text-label">
-                      <span lang={lang}>{text.author}</span>, {t.chapter(number)}
-                    </p>
-                  </div>
-                  <LanguagePicker value={lang} ui={ui} ready={Object.keys(languages) as LanguageCode[]} />
-                </header>
-              )}
+              {index === 0 && <FeedHeader {...header} />}
               {picture ? (
                 <div className="relative mx-gutter my-3 min-h-64 flex-1">
                   <LineArt
@@ -109,20 +158,22 @@ export function Feed({ bookId, sourceLang, chapter, number, pictures, languages 
                 <LinkButton href={`${feed}/${card.id}`} className="flex-1">
                   {t.readPassage}
                 </LinkButton>
-                <OutlineButton className="min-w-27" onClick={() => toggle(card.id, text.audio[card.id]!, text.timings[card.id]!)}>
-                  {playing === card.id ? <PauseIcon /> : <PlayIcon />}
-                  {playing === card.id ? t.pause : t.listen}
+                <OutlineButton className="min-w-27" onClick={() => toggle(card.id, () => clipOf(card))}>
+                  {isCurrent ? <PauseIcon /> : <PlayIcon />}
+                  {isCurrent ? t.pause : t.listen}
                 </OutlineButton>
               </div>
-              <p role="status" className="mt-2 text-label empty:mt-0">
-                {failed === card.id && t.audioFailed}
-              </p>
+              <div role="status" className="mt-3 text-label empty:mt-0">
+                {isCurrent && current?.loading && t.preparingAudio}
+                {problem === "playback" && t.audioFailed}
+                {problem && problem !== "playback" && <ProblemNote why={problem} what="audio" ui={ui} />}
+              </div>
             </div>
           </article>
         );
       })}
       <footer className="snap-end px-gutter pt-8 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] md:px-12">
-        <ChapterEnd ui={ui} number={number} />
+        {end}
       </footer>
     </main>
   );

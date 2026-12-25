@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Passage } from "@/components/passage";
+import { AlicePassage } from "@/components/alice-passage";
 import { ALICE_CHAPTERS } from "@/lib/alice";
 import { cardPassage } from "@/lib/reading";
 
@@ -21,7 +21,7 @@ async function load({ params }: Props) {
   return {
     ...rest,
     lang: "hi" as const,
-    chapterId,
+    feed: `/alice/${chapterId}`,
     chapterTitle: text.chapterTitle,
     meanings: text.meanings,
     card,
@@ -36,5 +36,5 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function PassagePage(props: Props) {
-  return <Passage {...await load(props)} />;
+  return <AlicePassage {...await load(props)} />;
 }

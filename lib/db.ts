@@ -24,6 +24,8 @@ export type SavedPassage = {
 type ChapterKey = [bookId: string, chapterId: string, lang: LanguageCode];
 type ImageKey = [bookId: string, src: string];
 type MeaningKey = [bookId: string, sentenceId: string, lang: LanguageCode, word: string];
+/** A recording, and when each of its words starts. No times means they could not be found. */
+export type StoredClip = { audio: Blob; starts: number[] };
 type AudioKey = [lang: LanguageCode, text: string];
 type SavedKey = [bookId: string, lang: LanguageCode, ...sentenceIds: string[]];
 
@@ -32,7 +34,7 @@ interface BurrowDB extends DBSchema {
   images: { key: ImageKey; value: Blob };
   chapters: { key: ChapterKey; value: ChapterResult };
   meanings: { key: MeaningKey; value: Meaning };
-  audio: { key: AudioKey; value: Blob };
+  audio: { key: AudioKey; value: StoredClip };
   saved: { key: SavedKey; value: SavedPassage };
 }
 
@@ -75,6 +77,15 @@ export async function saveBook(book: Book, images: Map<string, Blob>) {
   ]);
 }
 
+/** Removes a book and everything made for it. */
+export async function deleteBook(id: string) {
+  const stores = ["images", "chapters", "meanings", "saved"] as const;
+  const tx = (await db()).transaction(["books", ...stores], "readwrite");
+  // Every key in these stores is a list that starts with the book's ID, and lists sort after text.
+  const all = IDBKeyRange.bound([id], [id, []]);
+  await Promise.all([tx.objectStore("books").delete(id), ...stores.map((name) => tx.objectStore(name).delete(all)), tx.done]);
+}
+
 export const getBook = async (id: string) => (await db()).get("books", id);
 
 /** Newest first. */
@@ -113,7 +124,7 @@ export const saveMeaning = async (key: MeaningKey, meaning: Meaning) =>
   (await db()).put("meanings", meaning, key);
 
 export const getAudio = async (...key: AudioKey) => (await db()).get("audio", key);
-export const saveAudio = async (key: AudioKey, audio: Blob) => (await db()).put("audio", audio, key);
+export const saveAudio = async (key: AudioKey, clip: StoredClip) => (await db()).put("audio", clip, key);
 
 type NewPassage = Omit<SavedPassage, "savedAt">;
 const savedKey = (item: NewPassage): SavedKey => [item.bookId, item.lang, ...item.sentenceIds];
