@@ -13,29 +13,38 @@ import { uiText } from "@/lib/ui-text";
 import { OutlineButton } from "./button";
 import { CloseIcon } from "./icons";
 
-/** The space is kept for a book without a cover, so that the titles line up. */
-function Cover({ bookId, src }: { bookId: string; src?: string }) {
-  const [url, setUrl] = useState<string>();
+/** The first letter with its vowel signs, such as "कि", after any opening quotation mark. */
+const firstLetter = (title: string) => {
+  const start = title.slice(Math.max(0, title.search(/[\p{L}\p{N}]/u)));
+  return [...new Intl.Segmenter().segment(start)][0]?.segment;
+};
+
+/** The book's cover, or the first letter of its title if it has none. */
+function Cover({ book }: { book: Book }) {
+  const { id, cover, title } = book;
+  /** Undefined while it loads, null if there is no picture. */
+  const [url, setUrl] = useState<string | null | undefined>(cover ? undefined : null);
   useEffect(() => {
-    if (!src) return;
+    if (!cover) return;
     let current: string | undefined;
     let gone = false;
-    getImage(bookId, src).then(
+    getImage(id, cover).then(
       (blob) => {
-        if (blob && !gone) setUrl((current = URL.createObjectURL(blob)));
+        if (!gone) setUrl(blob ? (current = URL.createObjectURL(blob)) : null);
       },
-      () => {},
+      () => setUrl(null),
     );
     return () => {
       gone = true;
       if (current) URL.revokeObjectURL(current);
     };
-  }, [bookId, src]);
+  }, [id, cover]);
   return (
-    <span className="block h-16 w-12 shrink-0 overflow-hidden bg-ink/5">
+    <span aria-hidden className="flex h-16 w-12 shrink-0 items-center justify-center overflow-hidden bg-card-blue">
+      {url === null && <span className="font-reading text-title font-medium">{firstLetter(title)}</span>}
       {/* A picture from this device's storage, which next/image can't resize. The title is beside it. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {url && <img src={url} alt="" className="size-full object-cover" />}
+      {url && <img src={url} alt="" onError={() => setUrl(null)} className="size-full object-cover" />}
     </span>
   );
 }
@@ -81,7 +90,7 @@ export function YourBooks({ ui }: { ui: LanguageCode }) {
           {books.map(({ book }) => (
             <li key={book.id} className="flex items-start">
               <Link href={getStored(placeKey(book.id)) ?? `/book/${book.id}`} lang={book.sourceLang} className="flex min-w-0 flex-1 items-center gap-4 py-4">
-                <Cover bookId={book.id} src={book.cover} />
+                <Cover book={book} />
                 <span className="min-w-0">
                   <span className="line-clamp-2 font-semibold">{book.title}</span>
                   {book.author && <span className="block truncate text-label text-muted">{book.author}</span>}
