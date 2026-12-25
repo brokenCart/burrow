@@ -6,6 +6,7 @@ import { SITE } from "@/lib/config/site";
 import { placeKey, useStored } from "@/lib/stored";
 import { uiText } from "@/lib/ui-text";
 import { pickReady, useLanguage } from "@/lib/use-language";
+import { Account } from "./account";
 import { LinkButton } from "./button";
 import { LanguagePicker } from "./language-picker";
 import { LineArt } from "./line-art";
@@ -60,6 +61,8 @@ export function Library({ featured }: { featured: FeaturedBook }) {
         <SavedPassages ui={ui} />
 
         <YourBooks ui={ui} />
+
+        <Account ui={ui} />
       </div>
     </main>
   );

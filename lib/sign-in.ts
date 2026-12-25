@@ -13,6 +13,24 @@ export async function signIn() {
   location.assign(url);
 }
 
+/** The Google account in use, or null if nobody is signed in. */
+export async function signedInEmail(): Promise<string | null> {
+  const response = await fetch("/api/auth/get-session", { cache: "no-store" });
+  if (!response.ok) throw new Error("The session couldn't be read.");
+  const session = (await response.json()) as { user: { email: string } } | null;
+  return session?.user.email ?? null;
+}
+
+/** Books and everything made for them stay on the device. */
+export async function signOut() {
+  const response = await fetch("/api/auth/sign-out", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: "{}",
+  });
+  if (!response.ok) throw new Error("Not signed out.");
+}
+
 /** Browsers inside chat and social apps, where Google refuses to sign anyone in. */
 export const isInAppBrowser = (userAgent: string) =>
   /FBAN|FBAV|Instagram|Line\/|Snapchat|Twitter|LinkedInApp|MicroMessenger|; wv\)/.test(userAgent) ||

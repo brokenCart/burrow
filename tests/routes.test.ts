@@ -105,6 +105,28 @@ describe("sign-in", () => {
     expect(await signedInReader(new Headers({ cookie: again.cookie }))).toBe("222");
   });
 
+  it("shows a reader their account, and signs them out", async () => {
+    const { cookie } = await signIn("555");
+    const session = (headers: HeadersInit) =>
+      auth.handler(new Request("http://localhost:3000/api/auth/get-session", { headers })).then((r) => r.json());
+    expect(await session({ cookie })).toMatchObject({ user: { email: "555@example.com" } });
+    expect(await session({})).toBeNull();
+
+    const out = await auth.handler(
+      new Request("http://localhost:3000/api/auth/sign-out", {
+        method: "POST",
+        headers: { cookie, "content-type": "application/json", origin: "http://localhost:3000" },
+        body: "{}",
+      }),
+    );
+    expect(out.status).toBe(200);
+    // Every cookie that held the session is emptied.
+    const emptied = out.headers.getSetCookie().filter((c) => /^[^=]+=;/.test(c)).map((c) => c.split("=")[0]);
+    const held = cookie.split("; ").map((c) => c.split("=")[0]!).filter((name) => name.includes("session"));
+    expect(held.length).toBeGreaterThan(0);
+    expect(emptied).toEqual(expect.arrayContaining(held));
+  });
+
   it("does not let a reader change their ID", async () => {
     const { cookie } = await signIn("333");
     const response = await auth.handler(
