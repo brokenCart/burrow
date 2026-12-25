@@ -50,9 +50,13 @@ function readLines(answer: string): Map<string, string> {
   return lines;
 }
 
-/** Catches English words that slipped in. Capitalised ones may be names from the source. */
-function isSpoiled(translation: string, source: string, lang: LanguageCode): boolean {
+/**
+ * Catches English words that slipped in. Web addresses, and words with capitals such as
+ * "Alice" or "eBook", may be from the source.
+ */
+export function isSpoiled(translation: string, source: string, lang: LanguageCode): boolean {
   if (lang === "en") return false;
-  const words = translation.match(/[A-Za-z]{3,}/g) ?? [];
-  return words.some((word) => /^[a-z]/.test(word) || !source.includes(word));
+  const rest = translation.replace(/[\w-]+(?:[.@/:]+[\w-]+)+/g, (address) => (source.includes(address) ? "" : address));
+  const words = rest.match(/[A-Za-z]{3,}/g) ?? [];
+  return words.some((word) => /^[a-z]+$/.test(word) || !source.includes(word));
 }

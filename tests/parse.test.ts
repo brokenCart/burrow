@@ -115,6 +115,29 @@ describe("other EPUBs", () => {
     expect(book.chapters.map((c) => [c.id, c.title])).toEqual([["c1", ""], ["c2", ""]]);
   });
 
+  it("leaves out Project Gutenberg's notices and the list of chapters", async () => {
+    const data = await makeEpub({
+      a: page(
+        `<header class="pg-boilerplate" id="pg-header"><h2>The Project Gutenberg eBook</h2><p>You may copy it.</p></header>
+        <h1>Test</h1><p>For my wife.</p><h2>Contents</h2><table><tr><td><a href="b.xhtml">Chapter I. The Storm</a></td></tr></table>`,
+      ),
+      b: page(`<h2>Chapter I</h2><p>It rained. <a href="c.xhtml">1</a></p>`),
+      c: page(`<footer id="pg-footer"><h2>The full licence</h2><p>Section 1.</p></footer>`),
+    });
+    const { book } = await parseEpub(data, "b", dom);
+    expect(book.chapters.map((c) => c.title)).toEqual(["Chapter I"]);
+  });
+
+  it("uses the chapter's own heading when the book's title is above it", async () => {
+    const data = await makeEpub({
+      a: page("<h2>Test</h2><h2>The Storm</h2><p>It rained.</p>"),
+      b: page("<h2>The Calm</h2><h3>I</h3><p>It stopped.</p>"),
+    });
+    const { book } = await parseEpub(data, "b", dom);
+    expect(book.chapters.map((c) => c.title)).toEqual(["The Storm", "The Calm"]);
+    expect(text(book.chapters[0]!)).toEqual(["It rained."]);
+  });
+
   it("explains what is wrong with a broken file", async () => {
     await expect(parseEpub(await new JSZip().generateAsync({ type: "uint8array" }), "b", dom)).rejects.toThrow(
       "missing a file: META-INF/container.xml",

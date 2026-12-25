@@ -1,6 +1,6 @@
 import { type SarvamAIClient, SarvamAIError } from "sarvamai";
 import { describe, expect, it, vi } from "vitest";
-import { translateSentences } from "@/lib/sarvam/translate";
+import { isSpoiled, translateSentences } from "@/lib/sarvam/translate";
 
 const input = {
   bookTitle: "Test",
@@ -24,6 +24,18 @@ function fakeClient(...answers: (string | Error)[]) {
 }
 
 const good = "[s1] नीचे, नीचे, नीचे।\n[s2] वह गिर गई।";
+
+describe("isSpoiled", () => {
+  it("allows web addresses and names that are in the source", () => {
+    const source = "Alice read the eBook online at www.gutenberg.org/ebooks/55.";
+    expect(isSpoiled("Alice ने eBook को www.gutenberg.org/ebooks/55 पर पढ़ा।", source, "hi")).toBe(false);
+  });
+
+  it("catches stray English, and addresses that are not in the source", () => {
+    expect(isSpoiled("ऐलिस ने online पढ़ा।", "Alice read it online.", "hi")).toBe(true);
+    expect(isSpoiled("ऐलिस ने www.example.com पढ़ा।", "Alice read it.", "hi")).toBe(true);
+  });
+});
 
 describe("translateSentences", () => {
   it("returns one translation for each sentence", async () => {

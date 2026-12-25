@@ -43,6 +43,8 @@ export async function parseEpub(
     ]),
   );
 
+  const title = textOf(opf, "title") ?? "Untitled";
+
   const pages: { doc: Document; path: string }[] = [];
   for (const ref of byTag(opf, "itemref")) {
     if (ref.getAttribute("linear") === "no") continue;
@@ -50,13 +52,16 @@ export async function parseEpub(
     if (!item || !/html/.test(item.type)) continue;
 
     const path = resolvePath(opfPath, item.href);
-    pages.push({ path, doc: dom.parseFromString(toHtml(await readText(path)), "text/html") });
+    const doc = dom.parseFromString(toHtml(await readText(path)), "text/html");
+    // Project Gutenberg's notices and licence are not part of the book.
+    for (const notice of doc.querySelectorAll(".pg-boilerplate, #pg-header, #pg-footer")) notice.remove();
+    if (!isContentsPage(doc)) pages.push({ path, doc });
   }
 
   const read = (needsHeading: boolean) => {
     const found: Chapter[] = [];
     for (const { doc, path } of pages) {
-      const chapter = readChapter(doc, path, `c${found.length + 1}`, sourceLang, needsHeading);
+      const chapter = readChapter(doc, path, `c${found.length + 1}`, sourceLang, title, needsHeading);
       if (chapter) found.push(chapter);
     }
     return found;
@@ -69,7 +74,7 @@ export async function parseEpub(
   return {
     book: {
       id: bookId,
-      title: textOf(opf, "title") ?? "Untitled",
+      title,
       author: textOf(opf, "creator"),
       sourceLang,
       chapters,
@@ -82,15 +87,30 @@ export async function parseEpub(
   };
 }
 
+/** A page that is mostly links, apart from its headings, lists the chapters rather than being one. */
+function isContentsPage(doc: Document): boolean {
+  const lengthOf = (selector: string) =>
+    [...doc.querySelectorAll(selector)].reduce((sum, el) => sum + collapse(el.textContent ?? "").length, 0);
+  return lengthOf("a[href]") > (lengthOf("body") - lengthOf("h1, h2, h3")) / 2;
+}
+
+/** The first chapter's page may repeat the book's title above the chapter's own heading. */
+function findHeading(doc: Document, bookTitle: string): Element | null {
+  const [first, second] = doc.querySelectorAll("h1, h2, h3");
+  const repeats = first && collapse(first.textContent ?? "").toLowerCase() === bookTitle.toLowerCase();
+  return (repeats && second) || first || null;
+}
+
 /** Returns undefined for pages that are not chapters: no heading, or no paragraphs. */
 function readChapter(
   doc: Document,
   path: string,
   id: string,
   lang: string,
+  bookTitle: string,
   needsHeading: boolean,
 ): Chapter | undefined {
-  const heading = doc.querySelector("h1, h2, h3");
+  const heading = findHeading(doc, bookTitle);
   if ((!heading && needsHeading) || !doc.querySelector("p")) return undefined;
 
   const blocks: Block[] = [];
