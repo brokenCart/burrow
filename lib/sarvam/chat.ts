@@ -58,7 +58,8 @@ export function askJson<Schema extends z.ZodType, Result>(
   schema: Schema,
   check: (answer: z.output<Schema>) => Result,
 ): Promise<Result> {
-  const { $schema: _, ...jsonSchema } = z.toJSONSchema(schema);
+  const jsonSchema: Record<string, unknown> = z.toJSONSchema(schema);
+  delete jsonSchema.$schema;
   return withRetry(async () => {
     const content = await send(request, "sarvam-105b", {
       type: "json_schema",

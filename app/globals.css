@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+/* Values come from docs/design.png, whose phones are 390px wide. */
+@theme {
+  --color-*: initial;
+  --color-ink: #161414;
+  --color-white: #ffffff;
+  --color-card-red: #e2583e;
+  --color-card-blue: #8db6c9;
+  --color-selection: #a9d2e6;
+  --color-handle: #17607f;
+  --color-tapped: #f7c9bf;
+  --color-original: #5a5f63;
+  --color-rule: #d5d7d9;
+
+  --text-*: initial;
+  --text-headline: 2rem;
+  --text-headline--line-height: 1.3;
+  --text-passage: 1.25rem;
+  --text-passage--line-height: 1.55;
+  --text-title: 1.0625rem;
+  --text-title--line-height: 1.4;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.5;
+  --text-original: 1rem;
+  --text-original--line-height: 1.4;
+  --text-label: 0.9375rem;
+  --text-label--line-height: 1.4;
+
+  --radius-*: initial;
+  --radius-control: 0.5rem;
+
+  /* Every control is at least this tall and wide: h-tap, min-w-tap. */
+  --spacing-tap: 2.75rem;
+  --spacing-gutter: 1.5rem;
+}
+
+@theme inline {
+  --font-*: initial;
+  --font-ui: var(--ui);
+  --font-reading: var(--reading);
+  --font-original: var(--tiro), serif;
+}
+
+@layer base {
+  /* Fonts follow the lang attribute, so text only has to be labelled correctly. */
+  :root,
+  :lang(en),
+  :lang(hi),
+  :lang(mr) {
+    --ui: var(--anek-devanagari), sans-serif;
+    --reading: var(--eczar), serif;
+  }
+  :lang(bn) {
+    --ui: var(--anek-bangla), sans-serif;
+    --reading: var(--serif-bengali), serif;
+  }
+  :lang(gu) {
+    --ui: var(--anek-gujarati), sans-serif;
+    --reading: var(--serif-gujarati), serif;
+  }
+  :lang(kn) {
+    --ui: var(--anek-kannada), sans-serif;
+    --reading: var(--serif-kannada), serif;
+  }
+  :lang(ml) {
+    --ui: var(--anek-malayalam), sans-serif;
+    --reading: var(--serif-malayalam), serif;
+  }
+  :lang(or) {
+    --ui: var(--anek-odia), sans-serif;
+    --reading: var(--serif-odia), serif;
+  }
+  :lang(pa) {
+    --ui: var(--anek-gurmukhi), sans-serif;
+    --reading: var(--serif-gurmukhi), serif;
+  }
+  :lang(ta) {
+    --ui: var(--anek-tamil), sans-serif;
+    --reading: var(--serif-tamil), serif;
+  }
+  :lang(te) {
+    --ui: var(--anek-telugu), sans-serif;
+    --reading: var(--serif-telugu), serif;
+  }
+
+  body {
+    background: var(--color-white);
+    color: var(--color-ink);
+    font-family: var(--ui);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
+  ::selection {
+    background: var(--color-selection);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-handle);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
