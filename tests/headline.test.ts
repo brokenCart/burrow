@@ -13,3 +13,8 @@ it("knows that Tamil words need more room than Hindi or English ones", () => {
   expect(longestWord("a wonderful day")).toBeCloseTo(9 * 0.6);
   expect(longestWord("")).toBe(1);
 });
+
+it("leaves enough room for words as wide as they were measured on screen", () => {
+  const measured = { "தொலைநோக்கியைப்": 12.17, "வௌவால்களைச்": 10.39, "சுருங்கிக்கொண்டிருக்கிறேன்": 16.34, "పడిపోయానో": 4.94, "ముడుచుకుపోతే": 6.26, "వెళ్ళిపోతానో": 4.78, "ಸಂಭಾಷಣೆಗಳಾಗಲಿ": 7.4 };
+  for (const [word, ems] of Object.entries(measured)) expect(longestWord(word)).toBeGreaterThanOrEqual(ems);
+});
