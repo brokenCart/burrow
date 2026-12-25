@@ -139,7 +139,7 @@ export function Feed({
             <div className={`flex flex-1 flex-col ${COLORS[index % COLORS.length]}`}>
               {index === 0 && <FeedHeader {...header} />}
               {picture ? (
-                <div className="relative mx-gutter my-3 min-h-64 flex-1">
+                <div className="relative mx-gutter my-3 min-h-48 flex-1">
                   <LineArt
                     picture={picture}
                     alt={(image?.type === "img" && image.alt) || ""}
