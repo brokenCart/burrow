@@ -1,0 +1,70 @@
+import type { SarvamAIClient } from "sarvamai";
+import { z } from "zod";
+import { cutScenes, spokenLines } from "../cards";
+import { cardsPrompt, type CardsInput } from "../prompts/cards";
+import { tidyQuotes } from "../punctuation";
+import type { Card, Sentence, Translation } from "../types";
+import { askJson, BadAnswerError, type ChatHooks } from "./chat";
+
+type Input = Omit<CardsInput, "scene" | "lines"> & {
+  chapterId: string;
+  sentences: Sentence[];
+  /** Translations of the sentences, in the same order. */
+  translations: Translation[];
+};
+
+/**
+ * Makes one card for each scene in a batch of about 40 sentences: 4 for a full
+ * batch, fewer for a short one. They come back in story order, without images.
+ *
+ * Each scene is a separate request, so a card cannot borrow from another scene.
+ */
+export function makeCards(
+  client: SarvamAIClient,
+  { sentences, translations, chapterId, ...input }: Input,
+  hooks?: ChatHooks,
+): Promise<Card[]> {
+  const textOf = new Map(translations.map((t) => [t.sentenceId, t.text]));
+
+  const makeCard = (sceneSentences: Sentence[]): Promise<Card> => {
+    const scene = sceneSentences.map(({ id, text }) => ({ text, translation: textOf.get(id) ?? "" }));
+    const lines = spokenLines(scene.map((s) => s.translation).join(" "));
+
+    const request = {
+      client,
+      prompt: cardsPrompt({ ...input, scene, lines }),
+      temperature: 0.3,
+      maxTokens: 600,
+      hooks,
+    };
+    return askJson(
+      request,
+      "card",
+      z.object({
+        // Only real lines from the translation can be chosen, so no quotation is made up.
+        line: z.enum([...lines, "none"]),
+        headline: z.string(),
+        body1: z.string(),
+        body2: z.string(),
+      }),
+      (card) => {
+        const [title, body1, body2] = [card.headline, card.body1, card.body2].map((text) =>
+          (input.lang === "en" ? text : tidyQuotes(text)).trim(),
+        ) as [string, string, string];
+        const headline = card.line === "none" ? title.replace(/[“”।]/g, "") : `“${card.line}”`;
+        if (!headline || !body1 || !body2) {
+          throw new BadAnswerError("A card has no headline or no body.");
+        }
+        return {
+          id: `${sceneSentences[0]!.id}-card`,
+          chapterId,
+          sentenceIds: sceneSentences.map((s) => s.id),
+          headline,
+          body: `${body1} ${body2}`,
+        };
+      },
+    );
+  };
+
+  return Promise.all(cutScenes(sentences).map(makeCard));
+}
