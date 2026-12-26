@@ -77,7 +77,7 @@ export const mr: UiText = {
   meaningFailed: "अर्थ मिळाला नाही. इंटरनेट तपासून पुन्हा प्रयत्न करा.",
   savedPassages: "सेव्ह केलेले उतारे",
   remove: "काढून टाका",
-  nextCard: "पुढचं कार्ड",
+  nextPassage: "पुढचा उतारा",
   toLibrary: "पुस्तकांकडे परत जा",
   toCard: "कार्डकडे परत जा",
   view: "कोणत्या भाषेत वाचायचं",

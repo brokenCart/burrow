@@ -77,7 +77,7 @@ export const or: UiText = {
   meaningFailed: "ଅର୍ଥ ମିଳିଲା ନାହିଁ। ଇଣ୍ଟରନେଟ୍ ଦେଖି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
   savedPassages: "ସେଭ୍ କରିଥିବା ଅଂଶ",
   remove: "ହଟାନ୍ତୁ",
-  nextCard: "ପରବର୍ତ୍ତୀ କାର୍ଡ",
+  nextPassage: "ପରବର୍ତ୍ତୀ ଅଂଶ",
   toLibrary: "ବହି ତାଲିକାକୁ ଫେରନ୍ତୁ",
   toCard: "କାର୍ଡକୁ ଫେରନ୍ତୁ",
   view: "କେଉଁ ଭାଷାରେ ପଢ଼ିବେ",

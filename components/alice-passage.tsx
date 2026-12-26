@@ -38,7 +38,7 @@ export function AlicePassage({
 }: Shared & { languages: Partial<Record<LanguageCode, PassageText>> }) {
   const wanted = useLanguage();
   const { lang, text } = pickReady(languages, useSavedLanguage() ?? wanted);
-  return <ReadyPassage key={lang} {...shared} {...text} lang={lang} />;
+  return <ReadyPassage key={`${lang} ${text.card.id}`} {...shared} {...text} lang={lang} />;
 }
 
 function ReadyPassage({ meanings: src, ...props }: Shared & PassageText & { lang: LanguageCode }) {

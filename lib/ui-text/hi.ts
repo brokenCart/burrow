@@ -78,7 +78,7 @@ export const hi = {
   meaningFailed: "अर्थ नहीं मिल पाया। इंटरनेट देखकर फिर कोशिश करें।",
   savedPassages: "सहेजे हुए अंश",
   remove: "हटाएँ",
-  nextCard: "अगला कार्ड",
+  nextPassage: "अगला अंश",
   toLibrary: "किताबों पर लौटें",
   toCard: "कार्ड पर लौटें",
   view: "किस भाषा में पढ़ना है",

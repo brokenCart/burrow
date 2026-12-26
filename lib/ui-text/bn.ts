@@ -77,7 +77,7 @@ export const bn: UiText = {
   meaningFailed: "অর্থ পাওয়া যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।",
   savedPassages: "সেভ করা অংশ",
   remove: "মুছুন",
-  nextCard: "পরের কার্ড",
+  nextPassage: "পরের অংশ",
   toLibrary: "বইয়ের তালিকায় ফিরুন",
   toCard: "কার্ডে ফিরুন",
   view: "কোন ভাষায় পড়বেন",

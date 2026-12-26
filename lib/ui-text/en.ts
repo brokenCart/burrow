@@ -78,7 +78,7 @@ export const en: UiText = {
   meaningFailed: "The meaning didn’t load. Check your connection and try again.",
   savedPassages: "Saved passages",
   remove: "Remove",
-  nextCard: "Next card",
+  nextPassage: "Next passage",
   toLibrary: "Back to books",
   toCard: "Back to the card",
   view: "Languages to show",

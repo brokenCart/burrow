@@ -69,7 +69,8 @@ export function Passage({
   /** Called on every tap on a word, so that its meaning can be loaded. */
   onTapWord: (word: TappedWord) => void;
 }) {
-  const { lang: ui, t } = uiText(useLanguage());
+  const wanted = useLanguage();
+  const { lang: ui, t } = uiText(wanted);
   /** The book is already in the reader's language, so there is only one text to show. */
   const oneText = lang === sourceLang;
   const savedView = useStored(VIEW_KEY);
@@ -320,8 +321,9 @@ export function Passage({
       </article>
       <footer className={`px-gutter pb-[calc(env(safe-area-inset-bottom)+2.5rem)] ${tapped ? "mb-40" : ""}`}>
         {nextCardId ? (
-          <LinkButton href={`${feed}#${nextCardId}`} replace className="w-full">
-            {t.nextCard}
+          // A saved passage can be in another language than the one in use, and reading goes on in it.
+          <LinkButton href={`${feed}/${nextCardId}${lang === wanted ? "" : `?in=${lang}`}`} replace className="w-full">
+            {t.nextPassage}
           </LinkButton>
         ) : (
           end

@@ -77,7 +77,7 @@ export const te: UiText = {
   meaningFailed: "అర్థం దొరకలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.",
   savedPassages: "సేవ్ చేసిన భాగాలు",
   remove: "తీసేయండి",
-  nextCard: "తర్వాతి కార్డు",
+  nextPassage: "తర్వాతి భాగం",
   toLibrary: "పుస్తకాలకు తిరిగి వెళ్లండి",
   toCard: "కార్డుకు తిరిగి వెళ్లండి",
   view: "ఏ భాషలో చదవాలి",

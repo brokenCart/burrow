@@ -77,7 +77,7 @@ export const gu: UiText = {
   meaningFailed: "અર્થ મળ્યો નહીં. ઇન્ટરનેટ તપાસીને ફરી પ્રયત્ન કરો.",
   savedPassages: "સાચવેલા અંશો",
   remove: "કાઢી નાખો",
-  nextCard: "આગલું કાર્ડ",
+  nextPassage: "આગલો અંશ",
   toLibrary: "પુસ્તકો પર પાછા જાઓ",
   toCard: "કાર્ડ પર પાછા જાઓ",
   view: "કઈ ભાષામાં વાંચવું છે",

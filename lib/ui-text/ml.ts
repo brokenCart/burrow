@@ -77,7 +77,7 @@ export const ml: UiText = {
   meaningFailed: "അർത്ഥം കിട്ടിയില്ല. ഇന്റർനെറ്റ് നോക്കി വീണ്ടും ശ്രമിക്കൂ.",
   savedPassages: "സേവ് ചെയ്ത ഭാഗങ്ങൾ",
   remove: "നീക്കൂ",
-  nextCard: "അടുത്ത കാർഡ്",
+  nextPassage: "അടുത്ത ഭാഗം",
   toLibrary: "പുസ്തകങ്ങളിലേക്ക് മടങ്ങൂ",
   toCard: "കാർഡിലേക്ക് മടങ്ങൂ",
   view: "ഏതു ഭാഷയിൽ വായിക്കണം",

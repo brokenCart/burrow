@@ -77,7 +77,7 @@ export const kn: UiText = {
   meaningFailed: "ಅರ್ಥ ಸಿಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   savedPassages: "ಉಳಿಸಿದ ಭಾಗಗಳು",
   remove: "ತೆಗೆದುಹಾಕಿ",
-  nextCard: "ಮುಂದಿನ ಕಾರ್ಡ್",
+  nextPassage: "ಮುಂದಿನ ಭಾಗ",
   toLibrary: "ಪುಸ್ತಕಗಳಿಗೆ ಹಿಂತಿರುಗಿ",
   toCard: "ಕಾರ್ಡ್‌ಗೆ ಹಿಂತಿರುಗಿ",
   view: "ಯಾವ ಭಾಷೆಯಲ್ಲಿ ಓದಬೇಕು",
