@@ -1,9 +1,10 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef } from "react";
 import type { Picture } from "@/lib/alice";
 import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
-import { SITE } from "@/lib/config/site";
+import { LEGAL_PAGES, SITE } from "@/lib/config/site";
 import { uiText } from "@/lib/ui-text";
 import { currentLanguage, setLanguage, useHasChosen, useLanguage, useShowPage } from "@/lib/use-language";
 import { LineArt } from "./line-art";
@@ -14,7 +15,8 @@ import { LineArt } from "./line-art";
  * the language their browser suggests. Laid out like the library, which usually comes next.
  */
 export function ChooseLanguage({ picture }: { picture: Picture }) {
-  const chosen = useHasChosen();
+  const isLegal = LEGAL_PAGES.includes(usePathname());
+  const asking = !useHasChosen() && !isLegal;
   const { lang: ui, t } = uiText(useLanguage());
   const dialog = useRef<HTMLDialogElement>(null);
   const question = useRef<HTMLHeadingElement>(null);
@@ -22,13 +24,13 @@ export function ChooseLanguage({ picture }: { picture: Picture }) {
   // Before the question opens, because nothing hidden can take the focus.
   useShowPage();
   useLayoutEffect(() => {
-    if (chosen) return;
+    if (!asking) return;
     dialog.current!.showModal();
     // Or the first language would look as if it were already picked.
     question.current!.focus();
-  }, [chosen]);
+  }, [asking]);
 
-  if (chosen) return null;
+  if (!asking) return null;
   return (
     <dialog
       ref={dialog}

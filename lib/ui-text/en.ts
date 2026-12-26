@@ -46,6 +46,8 @@ export const en: UiText = {
   signedInAs: (email) => `You’re signed in as ${email}.`,
   signOut: "Sign out",
   signOutFailed: "You weren’t signed out. Check your connection and try again.",
+  privacy: "Privacy policy",
+  terms: "Terms",
   openInBrowser: "Google sign-in doesn’t work here. Open this page in Chrome or Safari.",
   tryAgain: "Try again",
   preparingAudio: "Preparing the audio…",

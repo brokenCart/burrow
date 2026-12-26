@@ -46,6 +46,8 @@ export const hi = {
   signedInAs: (email: string) => `आप ${email} से साइन इन हैं।`,
   signOut: "साइन आउट करें",
   signOutFailed: "साइन आउट नहीं हुआ। इंटरनेट देखकर फिर कोशिश करें।",
+  privacy: "निजता नीति",
+  terms: "शर्तें",
   openInBrowser: "यहाँ Google से साइन इन नहीं हो सकता। यह पेज Chrome या Safari में खोलें।",
   tryAgain: "फिर कोशिश करें",
   preparingAudio: "आवाज़ तैयार हो रही है…",

@@ -7,6 +7,7 @@ import { signIn, useInAppBrowser } from "@/lib/sign-in";
 import { uiText } from "@/lib/ui-text";
 import { useOnline } from "@/lib/use-online";
 import { OutlineButton } from "./button";
+import { LegalLinks } from "./legal";
 
 /** Why something live didn't happen, and what the reader can do about it. */
 export function ProblemNote({
@@ -49,9 +50,12 @@ export function ProblemNote({
         (inApp ? (
           <p className="font-semibold">{t.openInBrowser}</p>
         ) : (
-          <OutlineButton onClick={start} disabled={state === "leaving"}>
-            {t.signIn}
-          </OutlineButton>
+          <>
+            <OutlineButton onClick={start} disabled={state === "leaving"}>
+              {t.signIn}
+            </OutlineButton>
+            <LegalLinks ui={ui} />
+          </>
         ))}
       {state === "failed" && <p>{t.signInFailed}</p>}
       {canRetry && <OutlineButton onClick={onRetry} disabled={!online}>{t.tryAgain}</OutlineButton>}

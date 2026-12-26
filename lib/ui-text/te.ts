@@ -45,6 +45,8 @@ export const te: UiText = {
   signedInAs: (email) => `మీరు ${email}తో సైన్ ఇన్ అయ్యారు.`,
   signOut: "సైన్ అవుట్ చేయండి",
   signOutFailed: "సైన్ అవుట్ కాలేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.",
+  privacy: "గోప్యతా విధానం",
+  terms: "నిబంధనలు",
   openInBrowser: "ఇక్కడ Google‌తో సైన్ ఇన్ చేయలేరు. ఈ పేజీని Chrome లేదా Safari‌లో తెరవండి.",
   tryAgain: "మళ్లీ ప్రయత్నించండి",
   preparingAudio: "ఆడియో సిద్ధమవుతోంది…",

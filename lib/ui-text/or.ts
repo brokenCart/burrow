@@ -45,6 +45,8 @@ export const or: UiText = {
   signedInAs: (email) => `ଆପଣ ${email} ସହ ସାଇନ୍ ଇନ୍ ଅଛନ୍ତି।`,
   signOut: "ସାଇନ୍ ଆଉଟ୍ କରନ୍ତୁ",
   signOutFailed: "ସାଇନ୍ ଆଉଟ୍ ହେଲା ନାହିଁ। ଇଣ୍ଟରନେଟ୍ ଦେଖି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
+  privacy: "ଗୋପନୀୟତା ନୀତି",
+  terms: "ସର୍ତ୍ତାବଳୀ",
   openInBrowser: "ଏଠାରେ Google ସହ ସାଇନ୍ ଇନ୍ ହୋଇପାରିବ ନାହିଁ। ଏହି ପୃଷ୍ଠାକୁ Chrome କିମ୍ବା Safari ରେ ଖୋଲନ୍ତୁ।",
   tryAgain: "ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ",
   preparingAudio: "ଅଡିଓ ପ୍ରସ୍ତୁତ ହେଉଛି…",

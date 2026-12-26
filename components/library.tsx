@@ -10,6 +10,7 @@ import { Account } from "./account";
 import { type Demo, DemoBook } from "./demo-book";
 import { LanguagePicker } from "./language-picker";
 import { LastBook } from "./last-book";
+import { LegalLinks } from "./legal";
 import { LineArt } from "./line-art";
 import { ReadingSettings } from "./reading-settings";
 import { SavedPassages } from "./saved-passages";
@@ -75,7 +76,10 @@ export function Library({ picture, demo }: { picture: Picture; demo: Demo }) {
 
         {last && <DemoBook demo={demo} />}
 
-        <Account ui={ui} />
+        <div>
+          <Account ui={ui} />
+          <LegalLinks ui={ui} />
+        </div>
       </div>
     </main>
   );

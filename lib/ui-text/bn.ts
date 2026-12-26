@@ -45,6 +45,8 @@ export const bn: UiText = {
   signedInAs: (email) => `আপনি ${email} দিয়ে সাইন ইন করেছেন।`,
   signOut: "সাইন আউট করুন",
   signOutFailed: "সাইন আউট হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।",
+  privacy: "গোপনীয়তা নীতি",
+  terms: "শর্তাবলি",
   openInBrowser: "এখানে Google দিয়ে সাইন ইন করা যায় না। পেজটি Chrome বা Safari-তে খুলুন।",
   tryAgain: "আবার চেষ্টা করুন",
   preparingAudio: "অডিও তৈরি হচ্ছে…",

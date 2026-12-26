@@ -27,10 +27,11 @@ const Opening = () => (
   </p>
 );
 
-function Back() {
-  const { t } = uiText(useLanguage());
+/** The arrow at the top of a page, back to the library. */
+export function Back() {
+  const { lang: ui, t } = uiText(useLanguage());
   return (
-    <Link href="/" aria-label={t.toLibrary} className="flex size-tap shrink-0 items-center justify-center">
+    <Link href="/" lang={ui} aria-label={t.toLibrary} className="flex size-tap shrink-0 items-center justify-center">
       <BackIcon />
     </Link>
   );

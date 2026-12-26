@@ -45,6 +45,8 @@ export const pa: UiText = {
   signedInAs: (email) => `ਤੁਸੀਂ ${email} ਨਾਲ ਸਾਈਨ ਇਨ ਹੋ।`,
   signOut: "ਸਾਈਨ ਆਊਟ ਕਰੋ",
   signOutFailed: "ਸਾਈਨ ਆਊਟ ਨਹੀਂ ਹੋਇਆ। ਇੰਟਰਨੈੱਟ ਦੇਖ ਕੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+  privacy: "ਪਰਦੇਦਾਰੀ ਨੀਤੀ",
+  terms: "ਸ਼ਰਤਾਂ",
   openInBrowser: "ਇੱਥੇ Google ਨਾਲ ਸਾਈਨ ਇਨ ਨਹੀਂ ਹੋ ਸਕਦਾ। ਇਹ ਪੰਨਾ Chrome ਜਾਂ Safari ਵਿੱਚ ਖੋਲ੍ਹੋ।",
   tryAgain: "ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
   preparingAudio: "ਆਵਾਜ਼ ਤਿਆਰ ਹੋ ਰਹੀ ਹੈ…",

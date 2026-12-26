@@ -45,6 +45,8 @@ export const kn: UiText = {
   signedInAs: (email) => `ನೀವು ${email} ಮೂಲಕ ಸೈನ್ ಇನ್ ಆಗಿದ್ದೀರಿ.`,
   signOut: "ಸೈನ್ ಔಟ್ ಮಾಡಿ",
   signOutFailed: "ಸೈನ್ ಔಟ್ ಆಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  privacy: "ಗೌಪ್ಯತಾ ನೀತಿ",
+  terms: "ನಿಯಮಗಳು",
   openInBrowser: "ಇಲ್ಲಿ Google ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಈ ಪುಟವನ್ನು Chrome ಅಥವಾ Safari ಯಲ್ಲಿ ತೆರೆಯಿರಿ.",
   tryAgain: "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
   preparingAudio: "ಆಡಿಯೊ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…",

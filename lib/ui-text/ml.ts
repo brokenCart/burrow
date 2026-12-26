@@ -45,6 +45,8 @@ export const ml: UiText = {
   signedInAs: (email) => `നിങ്ങൾ ${email} വഴി സൈൻ ഇൻ ചെയ്തിരിക്കുന്നു.`,
   signOut: "സൈൻ ഔട്ട് ചെയ്യൂ",
   signOutFailed: "സൈൻ ഔട്ട് ആയില്ല. ഇന്റർനെറ്റ് നോക്കി വീണ്ടും ശ്രമിക്കൂ.",
+  privacy: "സ്വകാര്യതാ നയം",
+  terms: "നിബന്ധനകൾ",
   openInBrowser: "ഇവിടെ Google വഴി സൈൻ ഇൻ ചെയ്യാനാവില്ല. ഈ പേജ് Chrome-ലോ Safari-യിലോ തുറക്കൂ.",
   tryAgain: "വീണ്ടും ശ്രമിക്കൂ",
   preparingAudio: "ഓഡിയോ തയ്യാറാകുന്നു…",

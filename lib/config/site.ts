@@ -18,6 +18,12 @@ export const SITE = {
   },
 } as const;
 
+/** Where readers can write to whoever runs Burrow. */
+export const ISSUES = "https://github.com/brokenCart/burrow/issues";
+
+/** Pages to be read before agreeing to anything, so the language question doesn't cover them. */
+export const LEGAL_PAGES: readonly string[] = ["/privacy", "/terms"];
+
 /** Where the reader's language is remembered on their device. */
 export const LANGUAGE_KEY = "burrow-language";
 

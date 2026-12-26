@@ -45,6 +45,8 @@ export const ta: UiText = {
   signedInAs: (email) => `${email} மூலம் உள்நுழைந்துள்ளீர்கள்.`,
   signOut: "வெளியேறு",
   signOutFailed: "வெளியேற முடியவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயலுங்கள்.",
+  privacy: "தனியுரிமைக் கொள்கை",
+  terms: "விதிமுறைகள்",
   openInBrowser: "இங்கே Google மூலம் உள்நுழைய முடியாது. இந்தப் பக்கத்தை Chrome அல்லது Safari-இல் திறக்கவும்.",
   tryAgain: "மீண்டும் முயலுங்கள்",
   preparingAudio: "ஒலி தயாராகிறது…",

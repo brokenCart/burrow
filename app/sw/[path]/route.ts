@@ -1,11 +1,13 @@
 import { createSerwistRoute } from "@serwist/turbopack";
 import { ALICE_CHAPTERS } from "@/lib/alice";
+import { LEGAL_PAGES } from "@/lib/config/site";
 
 /** The pages that open without a connection. Their text changes with each build. */
 const pages = [
   "/",
   "/offline",
   "/words",
+  ...LEGAL_PAGES,
   ...Object.entries(ALICE_CHAPTERS).flatMap(([chapterId, { languages }]) => [
     `/alice/${chapterId}`,
     `/alice/${chapterId}/read`,
