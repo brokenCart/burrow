@@ -13,7 +13,7 @@ Made for the Sarvam Year-End Hackathon, in the "Read More Books" track.
 - **Reads your own books.** Add any EPUB without copy protection. The file stays on your device, and only the text being prepared is sent.
 - **Works in 11 languages:** Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, Odia and English, for both the book and the interface.
 - **Shows the original beside the translation.** Select text in either one to listen to it, save it or copy it.
-- **Explains words.** Tap one, in either language, for its meaning in that sentence. With a keyboard, use the arrow keys and Enter.
+- **Explains words.** Tap one, in either language, for its meaning in that sentence. With a keyboard, use the arrow keys and Enter. Every word you look up is kept in a list with its sentence, and you can hide the meanings to test yourself.
 - **Reads aloud.** On a card each word is highlighted as it is spoken. A whole chapter can be listened to from any sentence, at five speeds, with the buttons on the lock screen.
 - **Suits your eyes.** Change the text size or read on a dark page.
 - **Works offline.** Install it from the browser menu. Alice in the languages you have picked, and everything already prepared from your own books, opens without a connection.
@@ -74,7 +74,7 @@ Import the repository into Vercel and add every name from `.env.example`, with `
 - The interface text in languages other than English, and Alice in languages other than Hindi and English, have not been checked by native speakers.
 - The lines of a poem are kept in the original, but not in its translation.
 - PDFs and copy-protected books can't be opened.
-- Books and saved passages stay on one device. Clearing the browser's data removes them.
+- Books, saved passages and your words stay on one device. Clearing the browser's data removes them.
 
 ## Credits
 

@@ -12,6 +12,12 @@ export const BackIcon = () => (
   </svg>
 );
 
+export const NextIcon = () => (
+  <svg {...line} className="size-5">
+    <path d="m9 5 7 7-7 7" />
+  </svg>
+);
+
 export const DownIcon = () => (
   <svg {...line} className="size-4">
     <path d="m5 9 7 7 7-7" />

@@ -12,6 +12,7 @@ import { LinkButton } from "./button";
 import { LanguagePicker } from "./language-picker";
 import { LineArt } from "./line-art";
 import { SavedPassages } from "./saved-passages";
+import { MyWords } from "./word-list";
 import { YourBooks } from "./your-books";
 
 export type FeaturedBook = {
@@ -25,7 +26,7 @@ export type FeaturedBook = {
 export function Library({ featured }: { featured: FeaturedBook }) {
   const wanted = useLanguage();
   const { lang: ui, t } = uiText(wanted);
-  /** Removing a book also removes what was saved from it, so that list is read again. */
+  /** Removing a book also removes what was saved from it, so those lists are read again. */
   const [removed, setRemoved] = useState(0);
   const place = useStored(placeKey(featured.id));
 
@@ -62,6 +63,8 @@ export function Library({ featured }: { featured: FeaturedBook }) {
         </section>
 
         <SavedPassages ui={ui} removed={removed} />
+
+        <MyWords ui={ui} removed={removed} />
 
         <YourBooks ui={ui} onRemove={() => setRemoved((n) => n + 1)} />
 

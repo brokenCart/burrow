@@ -2,7 +2,7 @@ import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 import type { LanguageCode } from "./config/languages";
 import { cardSpeech } from "./spoken";
 import type { Book, Card, Translation } from "./types";
-import type { Meaning } from "./words";
+import { type Meaning, wordKey } from "./words";
 
 export type StoredBook = { book: Book; addedAt: number };
 
@@ -22,6 +22,22 @@ export type SavedPassage = {
   savedAt: number;
 };
 
+/** A word the reader looked up, with the sentence it was in. */
+export type SavedWord = {
+  bookId: string;
+  word: string;
+  wordLang: LanguageCode;
+  /** The reader's language, which the meaning is in. */
+  lang: LanguageCode;
+  meaning: Meaning;
+  /** The language of the matching word. */
+  matchLang: LanguageCode;
+  sentence: string;
+  /** The page it came from. */
+  href: string;
+  savedAt: number;
+};
+
 type ChapterKey = [bookId: string, chapterId: string, lang: LanguageCode];
 type ImageKey = [bookId: string, src: string];
 type MeaningKey = [bookId: string, sentenceId: string, lang: LanguageCode, word: string];
@@ -29,6 +45,7 @@ type MeaningKey = [bookId: string, sentenceId: string, lang: LanguageCode, word:
 export type StoredClip = { audio: Blob; starts: number[] };
 type AudioKey = [lang: LanguageCode, text: string];
 type SavedKey = [bookId: string, lang: LanguageCode, ...sentenceIds: string[]];
+type WordKey = [bookId: string, lang: LanguageCode, wordLang: LanguageCode, word: string];
 
 interface BurrowDB extends DBSchema {
   books: { key: string; value: StoredBook };
@@ -37,14 +54,16 @@ interface BurrowDB extends DBSchema {
   meanings: { key: MeaningKey; value: Meaning };
   audio: { key: AudioKey; value: StoredClip };
   saved: { key: SavedKey; value: SavedPassage };
+  words: { key: WordKey; value: SavedWord };
 }
 
 let connection: Promise<IDBPDatabase<BurrowDB>> | undefined;
 
 function db() {
-  // Version 3 was only used in development. Going back to 2 would shut those browsers out.
-  connection ??= openDB<BurrowDB>("burrow", 3, {
+  connection ??= openDB<BurrowDB>("burrow", 4, {
+    // Version 3 was only used in development, and is the same as 2.
     upgrade(database, oldVersion) {
+      if (oldVersion < 4) database.createObjectStore("words");
       if (oldVersion < 2) database.createObjectStore("saved");
       if (oldVersion >= 1) return;
       database.createObjectStore("books");
@@ -81,7 +100,7 @@ export async function saveBook(book: Book, images: Map<string, Blob>) {
 
 /** Removes a book and everything made for it. */
 export async function deleteBook(id: string) {
-  const stores = ["images", "chapters", "meanings", "saved"] as const;
+  const stores = ["images", "chapters", "meanings", "saved", "words"] as const;
   const tx = (await db()).transaction(["books", "audio", ...stores], "readwrite");
   // Every key in these stores is a list that starts with the book's ID, and lists sort after text.
   const all = IDBKeyRange.bound([id], [id, []]);
@@ -170,5 +189,19 @@ export const deletePassage = async (item: NewPassage) => (await db()).delete("sa
 /** Newest first. */
 export async function listPassages(): Promise<SavedPassage[]> {
   const items = await (await db()).getAll("saved");
+  return items.sort((a, b) => b.savedAt - a.savedAt);
+}
+
+type NewWord = Omit<SavedWord, "savedAt">;
+const wordPlace = ({ bookId, lang, wordLang, word }: NewWord): WordKey => [bookId, lang, wordLang, wordKey(word)];
+
+/** A word that is looked up again moves to the top, with the sentence it was in this time. */
+export const saveWord = async (item: NewWord, savedAt = Date.now()) =>
+  (await db()).put("words", { ...item, savedAt }, wordPlace(item));
+export const deleteWord = async (item: NewWord) => (await db()).delete("words", wordPlace(item));
+
+/** Newest first. */
+export async function listWords(): Promise<SavedWord[]> {
+  const items = await (await db()).getAll("words");
   return items.sort((a, b) => b.savedAt - a.savedAt);
 }

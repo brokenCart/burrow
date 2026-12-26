@@ -101,3 +101,43 @@ describe("db", () => {
     expect((await db.listPassages()).map((p) => p.text)).toEqual(["s2"]);
   });
 });
+
+describe("the reader's words", () => {
+  const word = (text: string, more: Partial<db.SavedWord> = {}) => ({
+    bookId: "b1", word: text, wordLang: "en" as const, lang: "hi" as const, matchLang: "hi" as const,
+    meaning: { text: `the meaning of ${text}` }, sentence: `A ${text}.`, href: "/book/b1/c1/read?in=hi#s1", ...more,
+  });
+
+  it("are listed once each, the last one looked up first", async () => {
+    await db.saveWord(word("Rabbit"), 1);
+    await db.saveWord(word("hole"), 2);
+    await db.saveWord(word("rabbit", { sentence: "Another rabbit." }), 3);
+    expect((await db.listWords()).map((item) => item.sentence)).toEqual(["Another rabbit.", "A hole."]);
+    await db.deleteWord(word("rabbit"));
+    expect((await db.listWords()).map((item) => item.word)).toEqual(["hole"]);
+  });
+
+  it("go when their book is removed, and the others stay", async () => {
+    await db.saveWord(word("one"));
+    await db.saveWord(word("two", { bookId: "alice" }));
+    await db.deleteBook("b1");
+    expect((await db.listWords()).map((item) => item.word)).toEqual(["two"]);
+  });
+
+  it("can be kept on a device that had the app before there was a list", async () => {
+    await new Promise<void>((done) => {
+      const old = indexedDB.open("burrow", 3);
+      old.onupgradeneeded = () => {
+        for (const name of ["saved", "books", "images", "chapters", "meanings", "audio"]) old.result.createObjectStore(name);
+        old.transaction!.objectStore("books").put({ book: book("b1"), addedAt: 1 }, "b1");
+      };
+      old.onsuccess = () => {
+        old.result.close();
+        done();
+      };
+    });
+    await db.saveWord(word("one"));
+    expect(await db.listWords()).toHaveLength(1);
+    expect(await db.listBooks()).toHaveLength(1);
+  });
+});

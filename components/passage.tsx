@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 import type { Picture } from "@/lib/alice";
 import { getClip, MAX_SPOKEN } from "@/lib/clips";
 import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
-import { savePassage } from "@/lib/db";
+import { savePassage, saveWord } from "@/lib/db";
 import { speechParts } from "@/lib/chapter-speech";
 import { isSameWord, sentenceAt, type Side, type TappedWord, wordAt } from "@/lib/page-text";
 import { pieces, readingUnits } from "@/lib/reading";
@@ -25,7 +25,7 @@ import { ListenSheet } from "./listen-sheet";
 import { ReadingSettings } from "./reading-settings";
 import { type Done, SelectionBar } from "./selection-bar";
 import { SelectionLayer } from "./selection-layer";
-import { type Lookup, WordSheet } from "./word-sheet";
+import { type Lookup, meaningIn, WordSheet } from "./word-sheet";
 
 const VIEWS = ["translation", "both", "original"] as const;
 type View = (typeof VIEWS)[number];
@@ -206,6 +206,21 @@ export function Passage({
   const textOf = (id: string, side: Side) =>
     (side === "translation" ? translated.get(id) : sentences.get(id)?.text) ?? "";
   const join = (ids: string[], side: Side) => ids.map((id) => textOf(id, side)).join(" ");
+
+  const wordLang = tapped?.side === "original" ? sourceLang : lang;
+  const matchLang = tapped?.side === "original" ? lang : sourceLang;
+
+  /** Every word that is looked up goes into the reader's list, once its meaning is there. */
+  const meaning = tapped && meaningIn(find(tapped));
+  const keepWord = useEffectEvent(() => {
+    if (!tapped || !meaning) return;
+    const { sentenceId, side, text: word } = tapped;
+    const sentence = textOf(sentenceId, side);
+    const href = `${feed}/read?in=${lang}#${sentenceId}`;
+    // Without storage the reader still sees the meaning. It just isn't kept.
+    saveWord({ bookId, word, wordLang, lang, meaning, matchLang, sentence, href }).catch(() => {});
+  });
+  useEffect(() => keepWord(), [tapped, meaning]);
 
   /** The side that is read aloud, and the recordings it is cut into. The last one waits until it can't grow any more. */
   const spokenSide: Side = view === "original" ? "original" : "translation";
@@ -479,8 +494,8 @@ export function Passage({
       {tapped && !selected && (
         <WordSheet
           word={tapped}
-          wordLang={tapped.side === "translation" ? lang : sourceLang}
-          matchLang={tapped.side === "translation" ? sourceLang : lang}
+          wordLang={wordLang}
+          matchLang={matchLang}
           meaningLang={lang}
           found={find(tapped)}
           ui={ui}

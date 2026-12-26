@@ -12,6 +12,10 @@ import { ProblemNote } from "./problem-note";
 
 export type Lookup = Meaning | "loading" | "failed" | Problem | undefined;
 
+/** The meaning, if it has been found. */
+export const meaningIn = (found: Lookup): Meaning | undefined =>
+  typeof found === "object" && "text" in found ? found : undefined;
+
 /** The meaning of the tapped word, along the bottom of the screen. */
 export function WordSheet({
   word,
@@ -43,7 +47,7 @@ export function WordSheet({
     if (covered > 0) window.scrollBy({ top: covered, behavior: "smooth" });
   }, [word, found]);
 
-  const meaning = typeof found === "object" && "text" in found ? found : undefined;
+  const meaning = meaningIn(found);
   return (
     <div
       ref={sheet}
