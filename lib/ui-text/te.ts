@@ -4,6 +4,8 @@ import type { UiText } from "./hi";
 export const te: UiText = {
   alice: { title: "ఆలిస్ ఇన్ వండర్‌ల్యాండ్", author: "లూయిస్ కరోల్", chapters: ["కుందేలు బొరియలోకి"] },
   language: "భాష",
+  chooseLanguage: "మీరు ఏ భాషలో చదవాలనుకుంటున్నారు?",
+  chooseLanguageNote: "Burrow, అందులోని పుస్తకాలు ఈ భాషలోనే కనిపిస్తాయి. భాషను ఎప్పుడైనా మార్చుకోవచ్చు.",
   ready: "సిద్ధంగా ఉన్నవి",
   notReady: "ఇంకా సిద్ధం కానివి",
   start: "చదవడం మొదలుపెట్టండి",

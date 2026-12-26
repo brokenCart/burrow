@@ -18,6 +18,15 @@ export const SITE = {
   },
 } as const;
 
+/** Where the reader's language is remembered on their device. */
+export const LANGUAGE_KEY = "burrow-language";
+
+/**
+ * Runs in the page's head, before anything is drawn. Pages are built in Hindi, so for anyone
+ * else the page stays hidden until it is in their language. ChooseLanguage then shows it.
+ */
+export const HOLD_PAGE = `var l;try{l=localStorage.getItem("${LANGUAGE_KEY}")}catch(e){}if(l!=="hi")document.documentElement.dataset.waiting=""`;
+
 /** Where the service worker keeps fonts. */
 export const FONT_CACHE = "burrow-fonts";
 

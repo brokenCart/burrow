@@ -41,7 +41,7 @@ export function forget(key: string) {
   listeners.forEach((notify) => notify());
 }
 
-const subscribe = (notify: () => void) => {
+export const subscribe = (notify: () => void) => {
   listeners.add(notify);
   return () => void listeners.delete(notify);
 };

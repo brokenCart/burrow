@@ -134,7 +134,7 @@ export function YourBooks({ ui, onRemove }: { ui: LanguageCode; onRemove: () => 
       {state === "unknownLanguage" && file && (
         <div className="mt-3 flex flex-wrap gap-2">
           {(Object.keys(LANGUAGES) as LanguageCode[]).map((lang) => (
-            <OutlineButton key={lang} lang={lang} onClick={() => add(file, lang)}>
+            <OutlineButton key={lang} lang={lang} className="font-names" onClick={() => add(file, lang)}>
               {LANGUAGES[lang].name}
             </OutlineButton>
           ))}

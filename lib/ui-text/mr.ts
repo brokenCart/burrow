@@ -4,6 +4,8 @@ import type { UiText } from "./hi";
 export const mr: UiText = {
   alice: { title: "ॲलिस इन वंडरलँड", author: "लुईस कॅरल", chapters: ["सशाच्या बिळात"] },
   language: "भाषा",
+  chooseLanguage: "तुम्हाला कोणत्या भाषेत वाचायला आवडेल?",
+  chooseLanguageNote: "Burrow आणि त्यातली पुस्तकं याच भाषेत दिसतील. भाषा कधीही बदलता येते.",
   ready: "तयार",
   notReady: "अजून तयार नाही",
   start: "वाचायला सुरुवात करा",

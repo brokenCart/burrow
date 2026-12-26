@@ -4,6 +4,8 @@ import type { UiText } from "./hi";
 export const ta: UiText = {
   alice: { title: "அற்புத உலகில் ஆலிஸ்", author: "லூயிஸ் கரோல்", chapters: ["முயல் வளைக்குள்"] },
   language: "மொழி",
+  chooseLanguage: "எந்த மொழியில் படிக்க விரும்புகிறீர்கள்?",
+  chooseLanguageNote: "Burrow-உம் அதிலுள்ள புத்தகங்களும் இந்த மொழியில் இருக்கும். மொழியை எப்போது வேண்டுமானாலும் மாற்றலாம்.",
   ready: "தயார்",
   notReady: "இன்னும் தயாராகவில்லை",
   start: "படிக்கத் தொடங்குங்கள்",

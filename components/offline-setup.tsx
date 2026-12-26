@@ -4,11 +4,12 @@ import { useEffect } from "react";
 import { aliceAudio, aliceMeanings } from "@/lib/alice-book";
 import type { LanguageCode } from "@/lib/config/languages";
 import { ALICE_CACHE, FONT_CACHE } from "@/lib/config/site";
-import { currentLanguage, useLanguage } from "@/lib/use-language";
+import { currentLanguage, useHasChosen, useLanguage } from "@/lib/use-language";
 
 /** Keeps the app and Alice on the device, so that they open without a connection. */
 export function OfflineSetup({ aliceCards }: { aliceCards: string[] }) {
   const lang = useLanguage();
+  const chosen = useHasChosen();
 
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
@@ -26,12 +27,13 @@ export function OfflineSetup({ aliceCards }: { aliceCards: string[] }) {
   }, []);
 
   useEffect(() => {
-    if (!("serviceWorker" in navigator) || process.env.NODE_ENV !== "production") return;
+    // A guess at the language is no reason to download its recordings.
+    if (!chosen || !("serviceWorker" in navigator) || process.env.NODE_ENV !== "production") return;
     navigator.serviceWorker.ready
       // The page is built in Hindi. By now the reader's own language is known.
       .then(() => (lang === currentLanguage() ? keepAlice(lang, aliceCards) : undefined))
       .catch(() => {});
-  }, [lang, aliceCards]);
+  }, [lang, chosen, aliceCards]);
   return null;
 }
 

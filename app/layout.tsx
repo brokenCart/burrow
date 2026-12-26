@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { ChooseLanguage } from "@/components/choose-language";
 import { OfflineSetup } from "@/components/offline-setup";
 import { ALICE_CHAPTERS } from "@/lib/alice";
-import { SITE } from "@/lib/config/site";
+import { HOLD_PAGE, SITE } from "@/lib/config/site";
 import { fontVariables } from "./fonts";
 import "./globals.css";
 
@@ -22,9 +23,14 @@ export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="hi" className={fontVariables}>
+    // The script below marks this element before React gets to it.
+    <html lang="hi" className={fontVariables} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: HOLD_PAGE }} />
+      </head>
       <body>
         {children}
+        <ChooseLanguage picture={ALICE_CHAPTERS.c1!.pictures["c1-i2"]!} />
         <OfflineSetup aliceCards={ALICE_CHAPTERS.c1!.languages.hi!.cards.map((card) => card.id)} />
       </body>
     </html>

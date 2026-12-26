@@ -4,6 +4,8 @@ import type { UiText } from "./hi";
 export const pa: UiText = {
   alice: { title: "ਐਲਿਸ ਇਨ ਵੰਡਰਲੈਂਡ", author: "ਲੁਈਸ ਕੈਰੋਲ", chapters: ["ਖਰਗੋਸ਼ ਦੀ ਖੁੱਡ ਵਿੱਚ"] },
   language: "ਭਾਸ਼ਾ",
+  chooseLanguage: "ਤੁਸੀਂ ਕਿਸ ਭਾਸ਼ਾ ਵਿੱਚ ਪੜ੍ਹਨਾ ਚਾਹੋਗੇ?",
+  chooseLanguageNote: "Burrow ਅਤੇ ਇਸ ਦੀਆਂ ਕਿਤਾਬਾਂ ਇਸੇ ਭਾਸ਼ਾ ਵਿੱਚ ਦਿਸਣਗੀਆਂ। ਭਾਸ਼ਾ ਕਦੇ ਵੀ ਬਦਲ ਸਕਦੇ ਹੋ।",
   ready: "ਤਿਆਰ",
   notReady: "ਅਜੇ ਤਿਆਰ ਨਹੀਂ",
   start: "ਪੜ੍ਹਨਾ ਸ਼ੁਰੂ ਕਰੋ",

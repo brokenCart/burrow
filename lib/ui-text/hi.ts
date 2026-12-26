@@ -4,6 +4,8 @@ export const hi = {
   /** The Alice book, whose names are shown in every language even before it is made in it. */
   alice: { title: "ऐलिस इन वंडरलैंड", author: "लुइस कैरल", chapters: ["ख़रगोश के बिल में"] },
   language: "भाषा",
+  chooseLanguage: "आप किस भाषा में पढ़ना चाहेंगे?",
+  chooseLanguageNote: "Burrow और इसकी किताबें इसी भाषा में दिखेंगी। भाषा कभी भी बदल सकते हैं।",
   ready: "तैयार",
   notReady: "अभी तैयार नहीं",
   start: "पढ़ना शुरू करें",

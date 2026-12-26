@@ -51,6 +51,8 @@
   --font-ui: var(--ui);
   --font-reading: var(--reading);
   --font-original: var(--tiro), var(--reading);
+  /* The device's own fonts, for a list of all the languages. Ours would be an 800 KB download. */
+  --font-names: system-ui, sans-serif;
 }
 
 @layer base {
@@ -99,6 +101,23 @@
   /* The page itself scrolls the feed, so the browser remembers the card on "back". */
   html:has([data-feed]) {
     scroll-snap-type: y mandatory;
+  }
+
+  /* The page under the language question stays still. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  /* See HOLD_PAGE. If the app never starts, the page shows anyway. */
+  html[data-waiting] body {
+    visibility: hidden;
+    animation: show-page 0s 4s forwards;
+  }
+
+  @keyframes show-page {
+    to {
+      visibility: visible;
+    }
   }
 
   body {
