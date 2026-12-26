@@ -11,6 +11,11 @@ export const metadata: Metadata = {
   description: SITE.tagline.en,
   applicationName: SITE.name,
   appleWebApp: { capable: true, title: SITE.name },
+  // Shared links need full addresses. Without this, Vercel's own address is used.
+  metadataBase: process.env.BETTER_AUTH_URL ? new URL(process.env.BETTER_AUTH_URL) : undefined,
+  // The picture is app/opengraph-image.jpg.
+  openGraph: { type: "website", siteName: SITE.name, title: SITE.name, description: SITE.tagline.en },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { viewportFit: "cover" };
