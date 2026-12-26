@@ -1,5 +1,6 @@
 import JSZip from "jszip";
 import { isSameTitle } from "../chapter-names";
+import { withHeading } from "../heading";
 import type { Block, Book, Chapter, Sentence, TextRange } from "../types";
 import { collapse, type Entry, isChapterLabel, isForReading, isOnlyLabel, readContents, resolveLink, takeChapterList, withoutStop } from "./contents";
 import { bookLanguage, checkedLanguage } from "./language";
@@ -275,7 +276,9 @@ function readChapters(pages: Item[][], lang: string, bookTitle: string): Chapter
     }
   }
 
-  return joinRepeats(drafts, bookTitle).map(({ title, content }, index) => toChapter(`c${index + 1}`, title, content, lang));
+  return joinRepeats(drafts, bookTitle).map(({ title, content }, index) =>
+    withHeading(toChapter(`c${index + 1}`, title, content, lang)),
+  );
 }
 
 /** The most text, in characters, that can stand between a title and the same title printed again. */

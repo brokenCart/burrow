@@ -144,3 +144,38 @@ describe("the reader's words", () => {
     expect(await db.addNames("b1", "hi", { One: "एक" })).toEqual({ One: "एक" });
   });
 });
+
+it("takes the asterisks out of books that were added before, and out of what was made from them", async () => {
+  const line = (text: string) => [{ type: "p", id: "c1-p1", sentences: [{ id: "c1-p1-s1", text }] }];
+  const stored = (id: string, text: string) => ({ book: { ...book(id), chapters: [{ id: "c1", title: "Part - Chapter 1", blocks: line(text) }] }, addedAt: 1 });
+  const result = { translations: [translation("c1-p1-s1", "** त्योहार"), translation("c1-p1-s2", "नगर^(*) में")], cards: [{ ...card, headline: "** त्योहार **" }] };
+  await new Promise<void>((done, failed) => {
+    const old = indexedDB.open("burrow", 5);
+    old.onerror = failed;
+    old.onupgradeneeded = () => {
+      for (const name of ["books", "images", "chapters", "meanings", "audio", "saved", "words", "names"]) old.result.createObjectStore(name);
+      const store = (name: string) => old.transaction!.objectStore(name);
+      store("books").put(stored("b1", "** Festival!**"), "b1");
+      store("books").put(stored("b2", "Plain"), "b2");
+      store("chapters").put(result, ["b1", "c1", "hi"]);
+      store("chapters").put(result, ["b2", "c1", "hi"]);
+      store("names").put({ "Festival!": "त्योहार" }, ["b1", "hi"]);
+      store("saved").put({ bookId: "b1", text: "**त्योहार**", original: "** Festival!**" }, ["b1", "hi", "c1-p1-s1"]);
+      store("words").put({ bookId: "b1", word: "Festival", sentence: "** Festival!**" }, ["b1", "hi", "en", "festival"]);
+    };
+    old.onsuccess = () => {
+      old.result.close();
+      done();
+    };
+  });
+  expect((await db.getBook("b1"))!.book.chapters[0]).toMatchObject({ heading: "Festival!", blocks: line("Festival!") });
+  const tidied = (await db.getChapter("b1", "c1", "hi"))!;
+  expect(tidied.translations.map(({ text }) => text)).toEqual(["त्योहार", "नगर^(*) में"]);
+  expect(tidied.cards[0]!.headline).toBe("त्योहार");
+  expect((await db.listPassages())[0]).toMatchObject({ text: "त्योहार", original: "Festival!" });
+  expect((await db.listWords())[0]!.sentence).toBe("Festival!");
+  expect(await db.getNames("b1", "hi")).toEqual({ "Festival!": "त्योहार" });
+  // The other book is as it was.
+  expect((await db.getBook("b2"))!).toEqual(stored("b2", "Plain"));
+  expect(await db.getChapter("b2", "c1", "hi")).toEqual(result);
+});

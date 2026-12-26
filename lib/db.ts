@@ -1,5 +1,6 @@
-import { type DBSchema, type IDBPDatabase, openDB } from "idb";
+import { type DBSchema, type IDBPDatabase, type IDBPTransaction, openDB, type StoreNames } from "idb";
 import type { LanguageCode } from "./config/languages";
+import { withHeading, withoutMarks, withoutMarksAround } from "./heading";
 import { cardSpeech } from "./spoken";
 import type { Book, Card, Translation } from "./types";
 import { type Meaning, wordKey } from "./words";
@@ -65,13 +66,17 @@ interface BurrowDB extends DBSchema {
 let connection: Promise<IDBPDatabase<BurrowDB>> | undefined;
 
 function db() {
-  connection ??= openDB<BurrowDB>("burrow", 5, {
+  connection ??= openDB<BurrowDB>("burrow", 6, {
     // Version 3 was only used in development, and is the same as 2.
-    upgrade(database, oldVersion) {
+    upgrade(database, oldVersion, _, tx) {
       if (oldVersion < 5) database.createObjectStore("names");
       if (oldVersion < 4) database.createObjectStore("words");
       if (oldVersion < 2) database.createObjectStore("saved");
-      if (oldVersion >= 1) return;
+      if (oldVersion >= 1) {
+        // Anything that can't be tidied stays as it was.
+        if (oldVersion < 6) tidyHeadings(tx).catch(() => {});
+        return;
+      }
       database.createObjectStore("books");
       database.createObjectStore("images");
       database.createObjectStore("chapters");
@@ -86,6 +91,45 @@ function db() {
     throw error;
   });
   return connection;
+}
+
+/** Books added before version 6 can have asterisks around the line a chapter opens with, and so can what was made from it. */
+async function tidyHeadings(tx: IDBPTransaction<BurrowDB, StoreNames<BurrowDB>[], "versionchange">) {
+  const books = tx.objectStore("books");
+  const results = tx.objectStore("chapters");
+  for (const stored of await books.getAll()) {
+    const { book } = stored;
+    const chapters = book.chapters.map(withHeading);
+    const changed = chapters.filter((chapter, i) => chapter !== book.chapters[i]);
+    const tidied = new Set(changed.map(({ id }) => id));
+    const headings = new Set(
+      changed.flatMap(({ blocks }) => blocks.find((block) => block.type === "p")!.sentences.map(({ id }) => id)),
+    );
+    if (!tidied.size) continue;
+    await books.put({ ...stored, book: { ...book, chapters } }, book.id);
+
+    const all = IDBKeyRange.bound([book.id], [book.id, []]);
+    for (const key of await results.getAllKeys(all)) {
+      const result = tidied.has(key[1]) && (await results.get(key));
+      if (!result) continue;
+      const translations = result.translations.map((item) => ({
+        ...item,
+        text: headings.has(item.sentenceId) ? withoutMarksAround(item.text) : withoutMarks(item.text),
+      }));
+      const cards = result.cards.map((card) => ({ ...card, headline: withoutMarks(card.headline), body: withoutMarks(card.body) }));
+      await results.put({ translations, cards }, key);
+    }
+    const saved = tx.objectStore("saved");
+    for (const key of await saved.getAllKeys(all)) {
+      const item = (await saved.get(key))!;
+      await saved.put({ ...item, text: withoutMarks(item.text), original: withoutMarks(item.original) }, key);
+    }
+    const words = tx.objectStore("words");
+    for (const key of await words.getAllKeys(all)) {
+      const item = (await words.get(key))!;
+      await words.put({ ...item, sentence: withoutMarks(item.sentence) }, key);
+    }
+  }
 }
 
 export async function closeDb() {

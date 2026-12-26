@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { chapterNames, isSameTitle, namesOfChapters } from "@/lib/chapter-names";
+import { withHeading } from "@/lib/heading";
 import type { Chapter } from "@/lib/types";
 
 it("sees through capitals and punctuation when it compares titles", () => {
@@ -58,8 +59,8 @@ describe("namesOfChapters", () => {
     expect(
       namesOfChapters([
         chapter("Measures", "A short line"),
-        chapter("The Flood - Chapter 1", "** The Festival**", "It rained."),
-        chapter("The Flood - Chapter 2", "**The Ferry!**", "It rained."),
+        withHeading(chapter("The Flood - Chapter 1", "** The Festival**", "It rained.")),
+        withHeading(chapter("The Flood - Chapter 2", "**“The Ferry!”**", "It rained.")),
         chapter("The Storm - Chapter 1", "The Boat Girl", "It blew."),
         chapter("The Storm - Chapter 2", "A Marsh", "It blew."),
         chapter("Afterword", "Thank you."),
@@ -67,7 +68,7 @@ describe("namesOfChapters", () => {
     ).toEqual([
       { title: "Measures" },
       { number: 1, title: "The Festival", part: "The Flood" },
-      { number: 2, title: "The Ferry!", part: "The Flood" },
+      { number: 2, title: "“The Ferry!”", part: "The Flood" },
       { number: 1, title: "The Boat Girl", part: "The Storm" },
       { number: 2, title: "A Marsh", part: "The Storm" },
       { title: "Afterword" },

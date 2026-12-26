@@ -14,7 +14,14 @@ export type Block =
   | { type: "p"; id: string; sentences: Sentence[] }
   | { type: "img"; id: string; src: string; alt?: string };
 
-export type Chapter = { id: string; title: string; blocks: Block[] };
+export type Chapter = {
+  id: string;
+  /** What the book's contents call it. */
+  title: string;
+  /** The line it opens with, if the book marks that as a heading. */
+  heading?: string;
+  blocks: Block[];
+};
 
 export type Book = {
   id: string;

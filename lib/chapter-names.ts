@@ -48,12 +48,11 @@ export function namesOfChapters(chapters: Chapter[]): ChapterName[] {
   return result;
 }
 
-/** The first line of a chapter, if it looks like a heading: marked with asterisks, or short and without a full stop. */
-function headingOf({ blocks }: Chapter): string | undefined {
+/** The line a chapter opens with, if the book marks it as a heading, or if it is short and has no full stop. */
+function headingOf({ heading, blocks }: Chapter): string | undefined {
+  if (heading) return heading.length <= 120 ? heading : undefined;
   const first = blocks.find((block) => block.type === "p");
-  const line = first?.type === "p" ? first.sentences.map(({ text }) => text).join(" ") : "";
-  const marked = line.match(/^\*\*\s*([^*]+?)\s*\*\*$/)?.[1];
-  if (marked) return marked.length <= 120 ? marked : undefined;
+  const line = first?.sentences.map(({ text }) => text).join(" ") ?? "";
   return line.length <= 60 && /[\p{L}\p{M}\p{N}]$/u.test(line) ? line : undefined;
 }
 
