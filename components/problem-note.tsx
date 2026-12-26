@@ -7,7 +7,7 @@ import { signIn, useInAppBrowser } from "@/lib/sign-in";
 import { uiText } from "@/lib/ui-text";
 import { useOnline } from "@/lib/use-online";
 import { OutlineButton } from "./button";
-import { LegalLinks } from "./legal";
+import { LegalLinks } from "./legal-links";
 
 /** Why something live didn't happen, and what the reader can do about it. */
 export function ProblemNote({

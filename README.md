@@ -73,7 +73,7 @@ Import the repository into Vercel and add every name from `.env.example`, with `
 - While a chapter is read aloud, the highlighted sentence is worked out from the length of the text. It can be a second or two off.
 - Only chapter 1 of Alice is included. Its cards come with audio, but listening to the chapter itself needs sign-in.
 - The translations, cards and meanings are made by a language model. They can contain mistakes, and a name may be written in more than one way.
-- The interface text in languages other than English, and Alice in languages other than Hindi and English, have not been checked by native speakers.
+- The interface text, privacy policy and terms in languages other than English, and Alice in languages other than Hindi and English, have not been checked by native speakers.
 - The lines of a poem are kept in the original, but not in its translation.
 - PDFs and copy-protected books can't be opened.
 - Books, saved passages and your words stay on one device. Clearing the browser's data removes them.

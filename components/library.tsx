@@ -11,7 +11,7 @@ import { type Demo, DemoBook } from "./demo-book";
 import { InstallButton } from "./install";
 import { LanguagePicker } from "./language-picker";
 import { LastBook } from "./last-book";
-import { LegalLinks } from "./legal";
+import { LegalLinks } from "./legal-links";
 import { LineArt } from "./line-art";
 import { ReadingSettings } from "./reading-settings";
 import { SavedPassages } from "./saved-passages";
