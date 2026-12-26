@@ -147,6 +147,16 @@ describe("sign-in", () => {
     expect(await reader("owner")).toEqual({ id: "owner", unlimited: false });
   });
 
+  it("tells the app who has no limits, and nothing else about them", async () => {
+    vi.stubEnv("UNLIMITED_EMAILS", "owner@example.com");
+    const { GET } = await import("@/app/api/limits/route");
+    const ask = async (cookie: string) => (await GET(new Request("http://localhost:3000/api/limits", { headers: { cookie } }))).json();
+    expect(await ask((await signIn("owner")).cookie)).toEqual({ unlimited: true });
+    expect(await ask((await signIn("1")).cookie)).toEqual({ unlimited: false });
+    expect(await ask("")).toEqual({ unlimited: false });
+    vi.stubEnv("UNLIMITED_EMAILS", "");
+  });
+
   it("does not let a reader change their ID", async () => {
     const { cookie } = await signIn("333");
     const response = await auth.handler(

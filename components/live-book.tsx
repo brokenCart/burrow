@@ -17,6 +17,7 @@ import { useLiveMeanings } from "@/lib/use-live-meanings";
 import { isOneStory, type Names, useNames } from "@/lib/use-names";
 import { placeKey, useStored } from "@/lib/stored";
 import { useTitle } from "@/lib/use-title";
+import { useUnlimited } from "@/lib/use-unlimited";
 import { LinkButton } from "./button";
 import { ChapterEnd } from "./chapter-end";
 import { COLORS, Feed, FeedHeader } from "./feed";
@@ -48,6 +49,7 @@ export function BookPage({ bookId }: { bookId: string }) {
   const progress = useProgress(book, wanted);
   const place = useStored(placeKey(bookId));
   const names = useNames(book, wanted);
+  const unlimited = useUnlimited();
   useTitle(names?.title.text);
   const router = useRouter();
   const only = book && isOneStory(book) ? (place ?? `/book/${bookId}/${book.chapters[0]!.id}`) : undefined;
@@ -79,7 +81,7 @@ export function BookPage({ bookId }: { bookId: string }) {
           </LinkButton>
         )}
         <h2 className="mt-8 text-title font-semibold">{t.chapterList}</h2>
-        <p className="mt-1 text-label text-muted">{t.chapterNote(LIMITS.perDay.chapters)}</p>
+        {!unlimited && <p className="mt-1 text-label text-muted">{t.chapterNote(LIMITS.perDay.chapters)}</p>}
         {partsOf(names.chapters).map(({ part, chapters }) => (
           <Fragment key={chapters[0]!.index}>
             {part && (
