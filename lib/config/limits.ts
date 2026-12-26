@@ -1,4 +1,4 @@
-/** Everything that keeps the Sarvam bill down. All of it resets at midnight in India. */
+/** Everything that keeps the Sarvam bill down. All of it resets at midnight in India. Accounts in UNLIMITED_EMAILS have no limits. */
 export const LIMITS = {
   /** For each signed-in reader. */
   perDay: {
@@ -19,7 +19,7 @@ export const LIMITS = {
    * to be translated and once for the cards.
    */
   charactersPerChapter: 40_000,
-  /** Across all readers. Every Sarvam call stops here. */
+  /** Across all readers with limits. Every call of theirs stops here. */
   siteRupeesPerDay: 50,
 } as const;
 

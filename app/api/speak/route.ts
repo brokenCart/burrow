@@ -7,7 +7,7 @@ import { VOICES } from "@/lib/config/voices";
 import { hearWords } from "@/lib/sarvam/listen";
 import { speak } from "@/lib/sarvam/speak";
 import { wordStarts } from "@/lib/spoken";
-import { reserve } from "@/lib/usage";
+import type { Spending } from "@/lib/usage";
 
 // Sarvam gets 45 seconds to speak. Finding the words comes after that.
 export const maxDuration = 120;
@@ -25,7 +25,13 @@ const input = z
   });
 
 /** Highlighting is an extra, so the reader still gets the audio when this fails. */
-async function findStarts(client: SarvamAIClient, audio: Buffer, text: string, lang: LanguageCode): Promise<number[]> {
+async function findStarts(
+  client: SarvamAIClient,
+  audio: Buffer,
+  text: string,
+  lang: LanguageCode,
+  reserve: Spending["reserve"],
+): Promise<number[]> {
   try {
     const settle = await reserve(MAX_SECONDS * RUPEES.perSecondHeard);
     const heard = await hearWords(client, audio, lang);
@@ -41,10 +47,10 @@ async function findStarts(client: SarvamAIClient, audio: Buffer, text: string, l
 export const POST = sarvamRoute(
   input,
   () => ({ kind: "clip" }),
-  async (client, { text, lang, timed }) => {
+  async (client, { text, lang, timed }, { reserve }) => {
     await reserve(text.length * RUPEES.perCharacterSpoken);
     const audio = await speak(client, text, lang, VOICES[lang]);
-    const starts = timed && text.length <= MAX_TIMED ? await findStarts(client, audio, text, lang) : [];
+    const starts = timed && text.length <= MAX_TIMED ? await findStarts(client, audio, text, lang, reserve) : [];
     return Response.json({ audio: audio.toString("base64"), starts });
   },
 );

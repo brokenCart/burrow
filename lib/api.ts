@@ -3,7 +3,7 @@ import { z } from "zod";
 import { signedInReader } from "./auth";
 import { LANGUAGES, type LanguageCode } from "./config/languages";
 import { createSarvamClient, SarvamError } from "./sarvam/chat";
-import { countUse, LimitError, resetsAt, type Use } from "./usage";
+import { countUse, LimitError, resetsAt, type Spending, spendingOf, type Use } from "./usage";
 
 /** Why a request was refused. The app has a sentence for each. */
 export type Problem = {
@@ -36,12 +36,12 @@ export const logError = (where: string, error: unknown) =>
 /**
  * Wraps a route that calls Sarvam. In order: check the session, check the input,
  * count the use, and only then run. If any step fails, Sarvam is not called.
- * A run that fails doesn't count against the reader.
+ * A run that fails doesn't count against the reader. Nothing is counted for one without limits.
  */
 export function sarvamRoute<Schema extends z.ZodType>(
   schema: Schema,
   useOf: (input: z.output<Schema>) => Use,
-  run: (client: SarvamAIClient, input: z.output<Schema>) => Promise<Response>,
+  run: (client: SarvamAIClient, input: z.output<Schema>, spending: Spending) => Promise<Response>,
 ) {
   return async (request: Request): Promise<Response> => {
     try {
@@ -55,11 +55,11 @@ export function sarvamRoute<Schema extends z.ZodType>(
 
       const apiKey = process.env.SARVAM_API_KEY;
       if (!apiKey) throw new Error("SARVAM_API_KEY is not set.");
-      const giveBack = await countUse(reader, useOf(input.data));
+      const giveBack = reader.unlimited ? undefined : await countUse(reader.id, useOf(input.data));
       try {
-        return await run(createSarvamClient(apiKey), input.data);
+        return await run(createSarvamClient(apiKey), input.data, spendingOf(reader));
       } catch (error) {
-        await giveBack();
+        await giveBack?.();
         throw error;
       }
     } catch (error) {

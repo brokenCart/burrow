@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { chapterRef, language, longText, sarvamRoute, sentence, title, uniqueIds } from "@/lib/api";
 import { translateSentences } from "@/lib/sarvam/translate";
-import { chatSpending } from "@/lib/usage";
 
 export const maxDuration = 120;
 
@@ -21,6 +20,6 @@ export const POST = sarvamRoute(
     chapter: `${bookId} ${chapterId} ${lang}`,
     characters: sentences.reduce((sum, { text }) => sum + text.length, 0),
   }),
-  async (client, request) =>
-    Response.json({ translations: await translateSentences(client, request, chatSpending) }),
+  async (client, request, { chat }) =>
+    Response.json({ translations: await translateSentences(client, request, chat) }),
 );

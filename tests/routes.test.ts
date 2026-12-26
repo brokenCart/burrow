@@ -37,6 +37,8 @@ const post = (route: Route, cookie: string, body: unknown = inputs[route]) =>
     new Request(`http://localhost:3000/api/${route}`, { method: "POST", headers: { cookie }, body: JSON.stringify(body) }),
   );
 
+/** Whether Google has checked the address. */
+let verified = true;
 /** Every address the code tried to reach. */
 const reached: string[] = [];
 /** Answers Sarvam's requests instead, given what was sent. */
@@ -49,7 +51,7 @@ function answer(url: string, googleId: string) {
     const now = Math.floor(Date.now() / 1000);
     const claims = {
       iss: "https://accounts.google.com", aud: "client", sub: googleId, iat: now, exp: now + 3600,
-      email: `${googleId}@example.com`, email_verified: true, name: "Reader", picture: "https://example.com/me.jpg",
+      email: `${googleId}@example.com`, email_verified: verified, name: "Reader", picture: "https://example.com/me.jpg",
     };
     return Response.json({
       access_token: "token", token_type: "Bearer", expires_in: 3600, scope: "openid email profile",
@@ -107,8 +109,8 @@ describe("sign-in", () => {
   it("knows a reader by their Google ID, however often they sign in", async () => {
     const first = await signIn("222");
     const again = await signIn("222");
-    expect(await signedInReader(new Headers({ cookie: first.cookie }))).toBe("222");
-    expect(await signedInReader(new Headers({ cookie: again.cookie }))).toBe("222");
+    expect(await signedInReader(new Headers({ cookie: first.cookie }))).toMatchObject({ id: "222" });
+    expect(await signedInReader(new Headers({ cookie: again.cookie }))).toMatchObject({ id: "222" });
   });
 
   it("shows a reader their account, and signs them out", async () => {
@@ -131,6 +133,18 @@ describe("sign-in", () => {
     const held = cookie.split("; ").map((c) => c.split("=")[0]!).filter((name) => name.includes("session"));
     expect(held.length).toBeGreaterThan(0);
     expect(emptied).toEqual(expect.arrayContaining(held));
+  });
+
+  it("knows the accounts without limits, by a verified address", async () => {
+    vi.stubEnv("UNLIMITED_EMAILS", "unchecked@example.com, Owner@Example.com");
+    const reader = async (googleId: string) => signedInReader(new Headers({ cookie: (await signIn(googleId)).cookie }));
+    expect(await reader("owner")).toEqual({ id: "owner", unlimited: true });
+    expect(await reader("wner")).toEqual({ id: "wner", unlimited: false });
+    verified = false;
+    expect(await reader("unchecked")).toEqual({ id: "unchecked", unlimited: false });
+    verified = true;
+    vi.stubEnv("UNLIMITED_EMAILS", "");
+    expect(await reader("owner")).toEqual({ id: "owner", unlimited: false });
   });
 
   it("does not let a reader change their ID", async () => {
@@ -198,6 +212,21 @@ describe.each(names)("/api/%s", (route) => {
     await refused(await post(route, cookie, "x".repeat(200_000)), 413, "invalid");
     expect(evaluate).not.toHaveBeenCalled();
   });
+});
+
+it("counts nothing for an account without limits, and asks nobody whether it may go on", async () => {
+  vi.stubEnv("UNLIMITED_EMAILS", "owner@example.com");
+  evaluate.mockResolvedValue("site");
+  const { cookie } = await signIn("owner");
+  expect((await post("translate", cookie)).status).toBe(200);
+  sarvam = () => Response.json({ audios: [Buffer.from("sound").toString("base64")] });
+  expect((await post("speak", cookie)).status).toBe(200);
+  sarvam = () => Response.json({ error: { message: "down" } }, { status: 500 });
+  for (const route of names) expect((await post(route, cookie)).status).toBe(502);
+  expect(evaluate).not.toHaveBeenCalled();
+  // Everyone else still has them.
+  expect((await post("translate", (await signIn("1")).cookie)).status).toBe(429);
+  vi.stubEnv("UNLIMITED_EMAILS", "");
 });
 
 it("translates for a signed-in reader within the limits", async () => {

@@ -62,7 +62,7 @@ GitHub runs the tests, types, lint and a build on every push.
 
 ### Put it online
 
-Import the repository into Vercel and add every name from `.env.example`, with `BETTER_AUTH_URL` set to the live address. Add `<live address>/api/auth/callback/google` to the redirect addresses in Google's settings.
+Import the repository into Vercel and add every name from `.env.example`, with `BETTER_AUTH_URL` set to the live address. Add `<live address>/api/auth/callback/google` to the redirect addresses in Google's settings. `UNLIMITED_EMAILS` is optional: Google accounts listed there have no limits, and what they use isn't counted.
 
 ## Known limits
 

@@ -125,8 +125,10 @@ export async function reserve(rupees: number): Promise<(spent: number) => Promis
   };
 }
 
+type Reserve = typeof reserve;
+
 /** Counts what each request to the language model costs. */
-export const chatSpending: ChatHooks = {
+const chatHooks = (reserve: Reserve): ChatHooks => ({
   async beforeCall(promptText, maxTokens = MAX_OUTPUT_TOKENS) {
     // No tokenizer here, so assume one token per character, which is far too many.
     const worst = promptText.length * RUPEES.perInputToken + maxTokens * RUPEES.perOutputToken;
@@ -135,4 +137,14 @@ export const chatSpending: ChatHooks = {
     return (usage) =>
       settle(usage ? usage.inputTokens * RUPEES.perInputToken + usage.outputTokens * RUPEES.perOutputToken : worst);
   },
-};
+});
+
+/** How a route accounts for the money it spends. */
+export type Spending = { reserve: Reserve; chat: ChatHooks };
+
+const counted: Spending = { reserve, chat: chatHooks(reserve) };
+/** For a reader without limits. Leaves the day's money to the others. */
+const uncounted: Reserve = async () => async () => {};
+const free: Spending = { reserve: uncounted, chat: chatHooks(uncounted) };
+
+export const spendingOf = ({ unlimited }: { unlimited: boolean }): Spending => (unlimited ? free : counted);

@@ -30,8 +30,20 @@ export const auth = betterAuth({
   telemetry: { enabled: false },
 });
 
-/** Google's ID for the reader, or undefined if they aren't signed in or the session has expired. */
-export async function signedInReader(headers: Headers): Promise<string | undefined> {
-  const session = await auth.api.getSession({ headers });
-  return session?.user.googleId ?? undefined;
+export type Reader = {
+  /** Google's ID for them. */
+  id: string;
+  /** Whether the limits leave them alone, as they do the site's owner. */
+  unlimited: boolean;
+};
+
+/** Undefined if they aren't signed in or the session has expired. */
+export async function signedInReader(headers: Headers): Promise<Reader | undefined> {
+  const user = (await auth.api.getSession({ headers }))?.user;
+  if (!user?.googleId) return undefined;
+  return { id: user.googleId, unlimited: user.emailVerified && isListed(user.email) };
 }
+
+/** The addresses are a setting on the server, so that they aren't in the code, which is public. */
+const isListed = (email: string) =>
+  (process.env.UNLIMITED_EMAILS ?? "").split(",").some((listed) => listed.trim().toLowerCase() === email.toLowerCase());
