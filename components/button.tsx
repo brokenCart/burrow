@@ -7,8 +7,9 @@ const base =
 
 const looks = {
   solid: "bg-ink text-white hover:bg-ink/85 active:bg-ink/75",
+  // Mixed with white, not see-through: on a dark sheet the label would vanish into what is behind it.
   outline:
-    "border-[1.5px] border-ink bg-white text-ink enabled:hover:bg-ink/5 enabled:active:bg-ink/10 disabled:border-muted disabled:text-muted",
+    "border-[1.5px] border-ink bg-white text-ink enabled:hover:bg-[color-mix(in_srgb,var(--color-ink)_8%,var(--color-white))] enabled:active:bg-[color-mix(in_srgb,var(--color-ink)_16%,var(--color-white))] disabled:border-muted disabled:text-muted",
 };
 
 export const LinkButton = ({ className = "", ...props }: ComponentProps<typeof Link>) => (

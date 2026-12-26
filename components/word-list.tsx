@@ -94,7 +94,7 @@ export function WordList() {
                 setHidden(!hidden);
                 setShown([]);
               }}
-              className="mt-4 aria-pressed:bg-ink aria-pressed:text-white aria-pressed:enabled:hover:bg-ink/85"
+              className="mt-4 aria-pressed:bg-ink aria-pressed:text-white aria-pressed:enabled:hover:bg-ink/85 aria-pressed:enabled:active:bg-ink/75"
             >
               {t.hideMeanings}
             </OutlineButton>
