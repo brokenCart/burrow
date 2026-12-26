@@ -199,7 +199,7 @@ export function Passage({
     }
   }
 
-  const sentence = ({ id, text, emphasis }: Sentence, side: Side) => {
+  const sentence = ({ id, ...rest }: Sentence, side: Side) => {
     const marked = !selected && tapped?.sentenceId === id && tapped.side === side ? tapped : undefined;
     return (
       <Fragment key={id}>
@@ -207,9 +207,14 @@ export function Passage({
           data-sentence={id}
           data-side={side}
         >
-          {pieces({ text, emphasis }, marked && [marked.start, marked.end]).map((piece, i) => {
+          {pieces(rest, marked && [marked.start, marked.end]).map((piece, i) => {
             const content = piece.marked ? <mark className="tapped">{piece.text}</mark> : piece.text;
-            return piece.emphasised ? <em key={i}>{content}</em> : <Fragment key={i}>{content}</Fragment>;
+            return (
+              <Fragment key={i}>
+                {piece.emphasised ? <em>{content}</em> : content}
+                {piece.endsLine && <br />}
+              </Fragment>
+            );
           })}
         </span>{" "}
       </Fragment>

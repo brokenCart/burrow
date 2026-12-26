@@ -2,6 +2,8 @@ import type { TextRange } from "../types";
 
 /** Sentences longer than this are also split at semicolons. */
 const LONG_SENTENCE_WORDS = 30;
+/** No sentence is longer than this, in characters. A list without full stops can fill a page, which is too much to translate at once. */
+const MOST_CHARACTERS = 1000;
 /** Pieces shorter than this join a neighbour: "Oh dear!" is not worth its own ID. */
 const MIN_WORDS = 3;
 /** A quote shorter than this, still open, keeps going into the next sentence. */
@@ -44,6 +46,7 @@ export function splitSentences(text: string, lang: string): TextRange[] {
 
   return joinShort(text, whole)
     .flatMap((range) => splitAtSemicolons(text, range))
+    .flatMap((range) => splitTooLong(text, range))
     .map((range) => trim(text, range))
     .filter(([start, end]) => end > start);
 }
@@ -61,6 +64,24 @@ function splitAtSemicolons(text: string, range: TextRange): TextRange[] {
   }
   if (from < end) pieces.push([from, end]);
   return joinShort(text, pieces);
+}
+
+/** Cuts at the last comma that fits, or else the last space, or else anywhere between two letters. */
+function splitTooLong(text: string, [start, end]: TextRange): TextRange[] {
+  const pieces: TextRange[] = [];
+  let from = start;
+  while (end - from > MOST_CHARACTERS) {
+    const part = text.slice(from, from + MOST_CHARACTERS);
+    // Not so early that a tiny piece is left.
+    const after = (pattern: RegExp) => {
+      const last = [...part.matchAll(pattern)].at(-1);
+      return last && last.index > MOST_CHARACTERS / 4 ? last.index + last[0].length : 0;
+    };
+    const cut = after(/[,;:—–][’”'")]*\s+/g) || after(/\s+/g) || [...new Intl.Segmenter().segment(part)].at(-1)!.index;
+    pieces.push([from, from + cut]);
+    from += cut;
+  }
+  return [...pieces, [from, end]];
 }
 
 /** Joins very short pieces to the piece after them, or to the one before at the end. */

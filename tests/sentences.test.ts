@@ -47,6 +47,18 @@ describe("splitSentences", () => {
     expect(split("It was late; she went home.")).toHaveLength(1);
   });
 
+  it("cuts a sentence that would be too much to translate at once, and loses nothing", () => {
+    for (const text of ["a ship, a sail and a rope, ".repeat(400).trim(), "word ".repeat(900).trim(), "क्षि".repeat(1500)]) {
+      const parts = split(text, "en");
+      expect(parts.length).toBeGreaterThan(1);
+      expect(Math.max(...parts.map((part) => part.length))).toBeLessThanOrEqual(1000);
+      expect(parts.join("").replace(/\s/g, "")).toBe(text.replace(/\s/g, ""));
+      // Never between a letter and its vowel sign.
+      expect(parts.every((part) => !/^\p{M}/u.test(part))).toBe(true);
+    }
+    expect(split("a ship, a sail and a rope, ".repeat(400))[0]).toMatch(/,$/);
+  });
+
   it("splits Hindi at the danda", () => {
     expect(split("ऐलिस बहुत थक गई थी। वह वहीं बैठ गई।", "hi")).toHaveLength(2);
   });

@@ -2,7 +2,13 @@
 export type TextRange = [start: number, end: number];
 
 /** IDs look like "c1-p4-s2": chapter 1, paragraph 4, sentence 2. */
-export type Sentence = { id: string; text: string; emphasis?: TextRange[] };
+export type Sentence = {
+  id: string;
+  text: string;
+  emphasis?: TextRange[];
+  /** Where the lines of a poem end. The text has a space there, or ends. */
+  breaks?: number[];
+};
 
 export type Block =
   | { type: "p"; id: string; sentences: Sentence[] }

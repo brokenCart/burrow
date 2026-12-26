@@ -23,17 +23,18 @@ export function readingUnits(sentences: Sentence[], maxWords = 45): Sentence[][]
   return units;
 }
 
-export type Piece = { text: string; emphasised: boolean; marked: boolean };
+export type Piece = { text: string; emphasised: boolean; marked: boolean; /** A line of a poem ends here. */ endsLine?: true };
 
-/** Splits a sentence wherever emphasis or a marked word starts or ends. */
-export function pieces({ text, emphasis = [] }: Pick<Sentence, "text" | "emphasis">, marked?: TextRange): Piece[] {
-  const cuts = [0, text.length, ...emphasis.flat(), ...(marked ?? [])];
+/** Splits a sentence wherever emphasis or a marked word starts or ends, and at the ends of lines. */
+export function pieces({ text, emphasis = [], breaks = [] }: Omit<Sentence, "id">, marked?: TextRange): Piece[] {
+  const cuts = [0, text.length, ...emphasis.flat(), ...breaks, ...(marked ?? [])];
   const points = [...new Set(cuts)].sort((a, b) => a - b);
   const within = (at: number, [start, end]: TextRange) => start <= at && at < end;
   return points.slice(0, -1).map((start, i) => ({
     text: text.slice(start, points[i + 1]),
     emphasised: emphasis.some((range) => within(start, range)),
     marked: marked !== undefined && within(start, marked),
+    ...(breaks.includes(points[i + 1]!) ? { endsLine: true as const } : {}),
   }));
 }
 

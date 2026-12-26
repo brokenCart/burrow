@@ -39,6 +39,16 @@ describe("pieces", () => {
   });
 });
 
+describe("lines of a poem", () => {
+  it("end where the book ends them, also at the end of a sentence", () => {
+    const line = (text: string) => ({ emphasised: false, marked: false, text });
+    expect(pieces({ text: "One line and two.", breaks: [9, 17] })).toEqual([
+      { ...line("One line "), endsLine: true },
+      { ...line("and two."), endsLine: true },
+    ]);
+  });
+});
+
 describe.each(Object.values(ALICE_CHAPTERS))("Alice chapter $number", ({ chapter, pictures, languages }) => {
   it("has a picture file entry for every illustration", () => {
     const ids = chapter.blocks.filter((b) => b.type === "img").map((b) => b.id);

@@ -3,6 +3,7 @@ import { isSameTitle } from "../chapter-names";
 import type { Block, Book, Chapter, Sentence, TextRange } from "../types";
 import { collapse, type Entry, isChapterLabel, isForReading, readContents, resolveLink, takeChapterList, withoutStop } from "./contents";
 import { bookLanguage } from "./language";
+import { removeNoteMarks } from "./notes";
 import { splitSentences } from "./sentences";
 
 /** The browser's DOMParser, or jsdom's when running in Node. */
@@ -80,6 +81,7 @@ export async function parseEpub(
     const doc = dom.parseFromString(toHtml(source), "text/html");
     // Project Gutenberg's notices and licence are not part of the book.
     for (const notice of doc.querySelectorAll(".pg-boilerplate, #pg-header, #pg-footer")) notice.remove();
+    removeNoteMarks(doc);
     const isContents = isContentsPage(doc);
     // These come first, because they can say more than "Chapter I".
     entries.unshift(...takeChapterList(doc, path));
@@ -204,7 +206,7 @@ function readPage(doc: Document, path: string, starts: Map<Element, string>): It
       if (/^h[1-6]$/.test(tag)) return;
     }
     if (tag === "br") {
-      run.add(" ", emphasised);
+      run.endLine(emphasised);
       return;
     }
     if (tag === "img" || tag === "image") {
@@ -331,11 +333,18 @@ function toChapter(id: string, title: string, content: Content[], lang: string):
 function newRun() {
   let text = "";
   const emphasis: TextRange[] = [];
+  /** Where new lines start. */
+  const lines: number[] = [];
   return {
     get text() {
       return text;
     },
     emphasis,
+    lines,
+    endLine(emphasised: boolean) {
+      this.add(" ", emphasised);
+      if (text && lines.at(-1) !== text.length) lines.push(text.length);
+    },
     add(raw: string, emphasised: boolean) {
       let piece = raw.replace(/\s+/g, " ");
       if (text === "" || text.endsWith(" ")) piece = piece.trimStart();
@@ -351,7 +360,11 @@ function newRun() {
 }
 
 function toSentences(run: Run, paragraphId: string, lang: string): Sentence[] {
-  return splitSentences(run.text, lang).map(([start, end], index) => {
+  const ranges = splitSentences(run.text, lang);
+  return ranges.map(([start, end], index) => {
+    // A line can end inside a sentence, or between it and the next one.
+    const next = ranges[index + 1]?.[0] ?? end - 1;
+    const breaks = run.lines.filter((at) => at > start && (at < end || at <= next)).map((at) => Math.min(at, end) - start);
     const emphasis = run.emphasis
       .map(([a, b]): TextRange => [Math.max(a, start) - start, Math.min(b, end) - start])
       .filter(([a, b]) => b > a);
@@ -359,6 +372,7 @@ function toSentences(run: Run, paragraphId: string, lang: string): Sentence[] {
       id: `${paragraphId}-s${index + 1}`,
       text: run.text.slice(start, end),
       ...(emphasis.length > 0 ? { emphasis } : {}),
+      ...(breaks.length > 0 ? { breaks } : {}),
     };
   });
 }

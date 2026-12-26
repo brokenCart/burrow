@@ -258,3 +258,41 @@ it("reads the rest of a book that is missing a page", async () => {
   const { book } = await parseEpub(await zip.generateAsync({ type: "uint8array" }), "x", dom);
   expect(book.chapters.map(({ title }) => title)).toEqual(["One", "Two"]);
 });
+
+describe("footnotes and poems", () => {
+  const read = async (body: string) =>
+    (await parseEpub(await makeEpub({ one: page(`<h1>One</h1>${body}`) }), "x", dom)).book.chapters[0]!;
+
+  it.each([
+    ["a link in a superscript", `the war<sup><a href="n.xhtml#n12">12</a></sup> ended.`],
+    ["a superscript in a link", `the war<a href="#r"><sup>12</sup></a> ended.`],
+    ["the way EPUB 3 marks it", `the war<a epub:type="noteref" href="#x">12</a> ended.`],
+    ["square brackets", `the war<a href="#x">[12]</a> ended.`],
+    ["a dagger", `the war<a href="#x">†</a> ended.`],
+    ["a plain link to a note", `the war<a href="#fn12">12</a> ended.`],
+    ["several at once", `the war<sup><a href="#a">12</a>, <a href="#b">13</a></sup> ended.`],
+  ])("leaves out a note's number: %s", async (_, sentence) => {
+    expect(text(await read(`<p>Then ${sentence}</p>`))).toEqual(["Then the war ended."]);
+  });
+
+  it("keeps powers, ordinary links, and the numbers of the notes themselves", async () => {
+    const chapter = await read(
+      `<p>It is 10<sup>2</sup> miles.</p><p>See <a href="#c2">chapter 2</a> or <a href="#p7">7</a> now.</p><p><a href="#fnref1">[1]</a> He means the first war.</p>`,
+    );
+    expect(text(chapter)).toEqual(["It is 102 miles.", "See chapter 2 or 7 now.", "[1] He means the first war."]);
+  });
+
+  it("remembers where the lines of a poem end, without changing its text", async () => {
+    const chapter = await read(`<p>How doth the little crocodile<br/>Improve his shining tail.<br/><br/>He pours the waters<br/>on every scale.<br/></p>`);
+    const sentences = chapter.blocks.flatMap((block) => (block.type === "p" ? block.sentences : []));
+    expect(sentences.map((s) => s.text)).toEqual([
+      "How doth the little crocodile Improve his shining tail.",
+      "He pours the waters on every scale.",
+    ]);
+    const lines = sentences.map((s) => [0, ...s.breaks!].map((at, i) => s.text.slice(at, s.breaks![i])));
+    expect(lines).toEqual([
+      ["How doth the little crocodile ", "Improve his shining tail.", ""],
+      ["He pours the waters ", "on every scale."],
+    ]);
+  });
+});
