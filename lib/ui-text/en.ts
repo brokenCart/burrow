@@ -76,6 +76,7 @@ export const en: UiText = {
   copiedNow: "Copied",
   copyFailed: "Not copied",
   selection: "For the selected text",
+  wordKeys: "Arrow keys move between words. Enter shows a word’s meaning.",
   noMeaning: "The meaning of this word isn’t ready yet.",
   meaningFailed: "The meaning didn’t load. Check your connection and try again.",
   savedPassages: "Saved passages",

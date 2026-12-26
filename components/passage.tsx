@@ -7,7 +7,7 @@ import type { Picture } from "@/lib/alice";
 import { getClip, MAX_SPOKEN } from "@/lib/clips";
 import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { savePassage } from "@/lib/db";
-import { type Side, type TappedWord, wordAt } from "@/lib/page-text";
+import { isSameWord, type Side, type TappedWord, wordAt } from "@/lib/page-text";
 import { paragraphOf, pieces, readingUnits } from "@/lib/reading";
 import { placeKey, setStored, useStored } from "@/lib/stored";
 import type { Block, Card, Sentence, Translation } from "@/lib/types";
@@ -15,6 +15,7 @@ import { uiText } from "@/lib/ui-text";
 import { useLanguage } from "@/lib/use-language";
 import { usePlayer } from "@/lib/use-player";
 import { useSelectedText } from "@/lib/use-selected-text";
+import { useWordCursor } from "@/lib/use-word-cursor";
 import { LinkButton } from "./button";
 import { BackIcon } from "./icons";
 import { LineArt } from "./line-art";
@@ -81,6 +82,7 @@ export function Passage({
   const article = useRef<HTMLElement>(null);
   const { selected, dragging, clear, isOurs, handles } = useSelectedText(article);
   const player = usePlayer();
+  const keyboard = useWordCursor(article, toggleMeaning, () => setTapped(undefined));
   const [tooLong, setTooLong] = useState(false);
 
   const translated = new Map(translations.map((item) => [item.sentenceId, item.text]));
@@ -102,6 +104,7 @@ export function Passage({
     flushSync(() => {
       clear();
       setTapped(undefined);
+      keyboard.clear();
       setStored(VIEW_KEY, next);
     });
     // At the very top there is no place to keep.
@@ -111,12 +114,16 @@ export function Passage({
     window.scrollBy({ top: box.top + through - place.top, behavior: "instant" });
   }
 
-  /** Opens the meaning of a tapped word, or closes the one that is open. */
   function tap(event: MouseEvent) {
     // The tap that puts a selection away does nothing else.
     if (isOurs() || getSelection()?.isCollapsed === false) return;
-    const word = wordAt(event.clientX, event.clientY);
-    const same = word && tapped && word.sentenceId === tapped.sentenceId && word.side === tapped.side && word.start === tapped.start;
+    keyboard.clear();
+    toggleMeaning(wordAt(event.clientX, event.clientY));
+  }
+
+  /** Opens the meaning of a word, or closes it if it is open. */
+  function toggleMeaning(word: TappedWord | undefined) {
+    const same = word && isSameWord(word, tapped);
     setTapped(same ? undefined : word);
     if (word && !same) onTapWord(word);
     setTooLong(false);
@@ -200,7 +207,11 @@ export function Passage({
   }
 
   const sentence = ({ id, ...rest }: Sentence, side: Side) => {
-    const marked = !selected && tapped?.sentenceId === id && tapped.side === side ? tapped : undefined;
+    const here = (word: TappedWord | undefined) => (word?.sentenceId === id && word.side === side ? word : undefined);
+    const open = selected ? undefined : here(tapped);
+    const cursor = here(keyboard.cursor);
+    // They are the same word, unless only one of them is here.
+    const marked = open ?? cursor;
     return (
       <Fragment key={id}>
         <span
@@ -208,7 +219,20 @@ export function Passage({
           data-side={side}
         >
           {pieces(rest, marked && [marked.start, marked.end]).map((piece, i) => {
-            const content = piece.marked ? <mark className="tapped">{piece.text}</mark> : piece.text;
+            let content: ReactNode = piece.marked && open ? <mark className="tapped">{piece.text}</mark> : piece.text;
+            if (piece.marked && cursor) {
+              content = (
+                <span
+                  ref={keyboard.element}
+                  data-cursor
+                  role="button"
+                  tabIndex={0}
+                  aria-expanded={!!open}
+                >
+                  {content}
+                </span>
+              );
+            }
             return (
               <Fragment key={i}>
                 {piece.emphasised ? <em>{content}</em> : content}
@@ -285,8 +309,17 @@ export function Passage({
         ref={article}
         data-passage
         onClick={tap}
-        className="relative isolate flex pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none] flex-col gap-8 px-gutter pt-5 pb-12"
+        onKeyDown={keyboard.onKeyDown}
+        className="peer relative isolate flex pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none] flex-col gap-8 px-gutter pt-5 pb-12"
       >
+        {/* Where the Tab key enters the text. It has a fixed place, so that focusing it never scrolls the page. */}
+        <span
+          role="button"
+          tabIndex={keyboard.cursor ? -1 : 0}
+          aria-label={t.wordKeys}
+          onFocus={keyboard.start}
+          className="fixed top-0 left-0 size-px opacity-0"
+        />
         {blocks.map((block) => {
           if (block.type === "img") {
             const picture = pictures[block.id];
@@ -324,6 +357,14 @@ export function Passage({
           </SelectionLayer>
         )}
       </article>
+      {keyboard.cursor && !tapped && !selected && (
+        <p
+          role="status"
+          className="fixed inset-x-0 bottom-0 z-20 hidden bg-ink px-gutter pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] text-center text-label text-white peer-has-[[data-cursor]:focus]:block"
+        >
+          {t.wordKeys}
+        </p>
+      )}
       <footer className={`px-gutter pb-[calc(env(safe-area-inset-bottom)+2.5rem)] ${tapped ? "mb-40" : ""}`}>
         {nextCardId ? (
           // A saved passage can be in another language than the one in use, and reading goes on in it.
@@ -343,7 +384,10 @@ export function Passage({
           found={find(tapped)}
           ui={ui}
           onRetry={() => onTapWord(tapped)}
-          onClose={() => setTapped(undefined)}
+          onClose={() => {
+            setTapped(undefined);
+            keyboard.focus();
+          }}
         />
       )}
       <ListenSheet

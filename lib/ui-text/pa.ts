@@ -75,6 +75,7 @@ export const pa: UiText = {
   copiedNow: "ਕਾਪੀ ਹੋਇਆ",
   copyFailed: "ਕਾਪੀ ਨਹੀਂ ਹੋਇਆ",
   selection: "ਚੁਣੇ ਹੋਏ ਹਿੱਸੇ ਲਈ",
+  wordKeys: "ਤੀਰ ਵਾਲੇ ਬਟਨਾਂ ਨਾਲ ਇੱਕ ਸ਼ਬਦ ਤੋਂ ਦੂਜੇ ’ਤੇ ਜਾਓ। Enter ਦਬਾਉਣ ’ਤੇ ਸ਼ਬਦ ਦਾ ਅਰਥ ਦਿਸੇਗਾ।",
   noMeaning: "ਇਸ ਸ਼ਬਦ ਦਾ ਅਰਥ ਅਜੇ ਤਿਆਰ ਨਹੀਂ ਹੈ।",
   meaningFailed: "ਅਰਥ ਨਹੀਂ ਮਿਲਿਆ। ਇੰਟਰਨੈੱਟ ਦੇਖ ਕੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
   savedPassages: "ਸਾਂਭੇ ਹੋਏ ਅੰਸ਼",

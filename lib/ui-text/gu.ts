@@ -75,6 +75,7 @@ export const gu: UiText = {
   copiedNow: "કૉપી થયું",
   copyFailed: "કૉપી ન થયું",
   selection: "પસંદ કરેલા ભાગ માટે",
+  wordKeys: "તીરવાળાં બટનથી એક શબ્દ પરથી બીજા પર જાઓ. Enter દબાવવાથી શબ્દનો અર્થ દેખાશે.",
   noMeaning: "આ શબ્દનો અર્થ હજી તૈયાર નથી.",
   meaningFailed: "અર્થ મળ્યો નહીં. ઇન્ટરનેટ તપાસીને ફરી પ્રયત્ન કરો.",
   savedPassages: "સાચવેલા અંશો",

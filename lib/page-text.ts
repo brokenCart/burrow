@@ -10,13 +10,16 @@ const idOf = (element: HTMLElement) => element.dataset.sentence!;
 const sentenceAround = (node: Node | null) =>
   (node instanceof Element ? node : node?.parentElement)?.closest<HTMLElement>(SENTENCE) ?? undefined;
 
-const sentencesOn = (root: HTMLElement, side: Side) =>
-  [...root.querySelectorAll<HTMLElement>(SENTENCE)].filter((element) => sideOf(element) === side);
+const sentencesOn = (root: HTMLElement, side?: Side) =>
+  [...root.querySelectorAll<HTMLElement>(SENTENCE)].filter((element) => !side || sideOf(element) === side);
 
 const wordsOf = (sentence: HTMLElement) =>
   wordsIn(sentence.textContent ?? "", sentence.closest<HTMLElement>("[lang]")!.lang);
 
 export type TappedWord = Word & { sentenceId: string; side: Side };
+
+export const isSameWord = (one: TappedWord, other: TappedWord | undefined) =>
+  one.sentenceId === other?.sentenceId && one.side === other.side && one.start === other.start;
 
 /** The word under a tap, if the tap was on one and not beside it. */
 export function wordAt(x: number, y: number): TappedWord | undefined {
@@ -130,14 +133,16 @@ export function linesBehind(root: HTMLElement, ranges: Range[]): Box[] {
   return lines;
 }
 
-/** A word and where it is, for following a finger. */
-export type PlacedWord = Part & { boxes: Box[]; /** How long its sentence is. */ sentenceLength: number };
+/** A word and where it is, for following a finger or the arrow keys. */
+export type PlacedWord = TappedWord & { boxes: Box[]; /** How long its sentence is. */ sentenceLength: number };
 
-/** Every word of one language, in order. */
-export function placedWords(root: HTMLElement, side: Side): PlacedWord[] {
+/** Every word of one language or of both, in order. */
+export function placedWords(root: HTMLElement, side?: Side): PlacedWord[] {
   const page = root.getBoundingClientRect();
   return sentencesOn(root, side).flatMap((element) =>
-    wordsOf(element).map(({ start, end }) => ({
+    wordsOf(element).map(({ text, start, end }) => ({
+      text,
+      side: sideOf(element),
       sentenceId: idOf(element),
       sentenceLength: element.textContent!.length,
       start,
@@ -153,7 +158,7 @@ export function placedWords(root: HTMLElement, side: Side): PlacedWord[] {
 }
 
 /** The number of the word nearest to a point: on the nearest line first, then along it. */
-export function nearestWord(words: PlacedWord[], x: number, y: number): number {
+export function nearestWord(words: Pick<PlacedWord, "boxes">[], x: number, y: number): number {
   const away = (at: number, from: number, to: number) => Math.max(from - at, at - to, 0);
   let nearest = -1;
   let least = Infinity;
@@ -166,8 +171,24 @@ export function nearestWord(words: PlacedWord[], x: number, y: number): number {
   return nearest;
 }
 
+export type Arrow = "left" | "right" | "up" | "down";
+
+/** Where an arrow key leads from a word: along the text, or to the closest word on the next line, in either language. */
+export function wordToward<T extends Pick<PlacedWord, "boxes">>(words: T[], from: number, arrow: Arrow): T | undefined {
+  if (arrow === "left" || arrow === "right") return words[from + (arrow === "left" ? -1 : 1)];
+  const middle = ({ top, bottom }: Box) => (top + bottom) / 2;
+  const box = arrow === "up" ? words[from]?.boxes[0] : words[from]?.boxes.at(-1);
+  if (!box) return;
+  const way = arrow === "up" ? -1 : 1;
+  const beyond = words.flatMap((word) => {
+    const boxes = word.boxes.filter((other) => (middle(other) - middle(box)) * way > (box.bottom - box.top) / 2);
+    return boxes.length ? [{ word, boxes }] : [];
+  });
+  return beyond[nearestWord(beyond, (box.left + box.right) / 2, middle(box))]?.word;
+}
+
 /** Everything from one word to another, whichever comes first. */
-export function partsBetween(words: Omit<PlacedWord, "boxes">[], one: number, other: number): Part[] {
+export function partsBetween(words: (Part & Pick<PlacedWord, "sentenceLength">)[], one: number, other: number): Part[] {
   const parts: Part[] = [];
   let length = 0;
   for (const { sentenceId, sentenceLength, start, end } of words.slice(Math.min(one, other), Math.max(one, other) + 1)) {

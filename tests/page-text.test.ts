@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barTop, nearestWord, partsBetween } from "@/lib/page-text";
+import { barTop, nearestWord, partsBetween, wordToward } from "@/lib/page-text";
 
 const screen = { top: 110, bottom: 800 };
 
@@ -35,5 +35,23 @@ describe("following a finger", () => {
     const parts = [{ sentenceId: "a", start: 4, end: 8 }, { sentenceId: "b", start: 0, end: 3 }];
     expect(partsBetween(words, 1, 2)).toEqual(parts);
     expect(partsBetween(words, 2, 1)).toEqual(parts);
+  });
+});
+
+describe("following the arrow keys", () => {
+  const word = (text: string, left: number, top: number, height = 30) => ({ text, boxes: [{ left, right: left + 30, top, bottom: top + height }] });
+  // Two lines of one language, then a line of the other in smaller letters.
+  const words = [word("a", 0, 0), word("b", 40, 0), word("c", 0, 34), word("d", 40, 34), word("e", 0, 70, 20), word("f", 38, 70, 20)];
+  const from = (text: string, arrow: "left" | "right" | "up" | "down") =>
+    wordToward(words, words.findIndex((w) => w.text === text), arrow)?.text;
+
+  it("goes along the text, and stops at its ends", () => {
+    expect([from("a", "right"), from("b", "right"), from("c", "left")]).toEqual(["b", "c", "b"]);
+    expect([from("a", "left"), from("f", "right")]).toEqual([undefined, undefined]);
+  });
+
+  it("goes to the closest word one line away, also in the other language", () => {
+    expect([from("b", "down"), from("d", "down"), from("f", "up"), from("c", "up")]).toEqual(["d", "f", "d", "a"]);
+    expect([from("a", "up"), from("e", "down")]).toEqual([undefined, undefined]);
   });
 });
