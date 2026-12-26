@@ -200,6 +200,17 @@ describe("other EPUBs", () => {
     ]);
   });
 
+  it("leaves out the title page of a book that is one story, but keeps its picture", async () => {
+    const story = "<p>Once there were four rabbits.</p><p>They were printed on a card.</p>";
+    const data = await makeEpub({
+      a: page(`<h1>TEST</h1><div>BY</div><div>B. POTTER</div><img src="p.png"/><div>First published 1902</div><div>Printed in Britain</div>${story}`),
+    });
+    const { book } = await parseEpub(data, "b", dom);
+    expect(book.chapters.map((c) => text(c))).toEqual([
+      ["[OPS/text/p.png]", "Once there were four rabbits.", "They were printed on a card."],
+    ]);
+  });
+
   it("finds the cover, whether the book marks it the new way or the old way", async () => {
     const zip = await JSZip.loadAsync(await makeEpub({ a: page("<h1>One</h1><p>Text.</p>") }));
     const opf = await zip.file("OPS/book.opf")!.async("string");

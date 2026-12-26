@@ -7,7 +7,7 @@ import { getClip } from "@/lib/clips";
 import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { LIMITS } from "@/lib/config/limits";
 import { ALICE } from "@/lib/alice-book";
-import { chapterNames } from "@/lib/chapter-names";
+import { chapterNames, isSameTitle } from "@/lib/chapter-names";
 import { getChapter } from "@/lib/db";
 import { isComplete } from "@/lib/make-chapter";
 import { cardPassage } from "@/lib/reading";
@@ -36,10 +36,15 @@ import { ProblemNote } from "./problem-note";
 function namesOf(book: Book, lang: LanguageCode) {
   const { title, author, chapters } =
     book.id === ALICE.id ? uiText(lang).t.alice : { ...book, chapters: book.chapters.map((c) => c.title) };
-  return { title, author, chapters: chapterNames(chapters), lang: book.id === ALICE.id ? lang : book.sourceLang };
+  // A story with no chapters has nothing to number.
+  const names = isOneStory(book) ? [{ title: chapters[0] || title }] : chapterNames(chapters);
+  return { title, author, chapters: names, lang: book.id === ALICE.id ? lang : book.sourceLang };
 }
 
-/** The chapters of a book. */
+/** Only the first chapter of Alice is here so far, but it is not the whole book. */
+const isOneStory = (book: Book) => book.id !== ALICE.id && book.chapters.length === 1;
+
+/** The chapters of a book. A book that is one story opens straight away. */
 export function BookPage({ bookId }: { bookId: string }) {
   const book = useBook(bookId);
   const wanted = useLanguage();
@@ -48,7 +53,12 @@ export function BookPage({ bookId }: { bookId: string }) {
   const place = useStored(placeKey(bookId));
   const names = book ? namesOf(book, wanted) : undefined;
   useTitle(names?.title);
-  if (book === undefined) return <Opening />;
+  const router = useRouter();
+  const only = book && isOneStory(book) ? (place ?? `/book/${bookId}/${book.chapters[0]!.id}`) : undefined;
+  useEffect(() => {
+    if (only) router.replace(only);
+  }, [only, router]);
+  if (book === undefined || only) return <Opening />;
   if (!book || !names) return <Missing />;
   return (
     <main lang={ui} className="mx-auto max-w-2xl pb-[calc(env(safe-area-inset-bottom)+2.5rem)]">
@@ -152,9 +162,9 @@ function LiveFeed({ book, chapter, index }: { book: Book; chapter: Chapter; inde
     author: names.author,
     titleLang: names.lang,
     number: name.number,
-    chapterTitle: name.title,
+    chapterTitle: isSameTitle(name.title, names.title) ? undefined : name.title,
     lang,
-    back: `/book/${book.id}`,
+    back: isOneStory(book) ? "/" : `/book/${book.id}`,
   };
   const note = problem && <ProblemNote why={problem} what="chapter" ui={ui} onRetry={retry} />;
 

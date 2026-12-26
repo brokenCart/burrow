@@ -48,7 +48,7 @@ export function FeedHeader({ title, author, titleLang, number, chapterTitle, lan
           {title}
         </h1>
         <p className="text-label">
-          {author && <span lang={titleLang}>{author}, </span>}
+          {author && <span lang={titleLang}>{author}{(number || chapterTitle) && ", "}</span>}
           {number ? <span className="whitespace-nowrap">{t.chapter(number)}</span> : <span lang={titleLang}>{chapterTitle}</span>}
         </p>
       </div>

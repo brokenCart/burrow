@@ -279,13 +279,28 @@ function joinRepeats(drafts: Draft[], bookTitle: string): Draft[] {
     const length = content.reduce((sum, item) => sum + ("run" in item ? item.run.text.length : 0), 0);
     const opensNext = next && length <= LONGEST_OPENING && [next.title, bookTitle].some((other) => isSameTitle(title, other));
     if (!opensNext) {
-      joined.push({ title, content: [...opening, ...content] });
+      const own = isSameTitle(title, bookTitle) ? withoutTitlePage(content) : content;
+      joined.push({ title, content: [...opening, ...own] });
       opening = [];
     } else if (draft !== titlePage) {
       opening.push(...content);
     }
   });
   return joined;
+}
+
+const PUBLISHER = /^(first )?(published|printed)\b|^copyright\b|^all rights reserved|©/i;
+
+/**
+ * A short book can be one story straight after its title page, all under one heading.
+ * Leaves out the title page's lines, from "By" to the publisher's last one, but not its pictures.
+ */
+function withoutTitlePage(content: Content[]): Content[] {
+  const firstLong = content.findIndex((item) => "run" in item && item.run.text.length > 150);
+  const top = content.slice(0, firstLong < 0 ? undefined : firstLong).slice(0, 20);
+  const last = top.findLastIndex((item) => "run" in item && PUBLISHER.test(item.run.text));
+  const rest = content.filter((item, index) => index > last || "src" in item);
+  return rest.some((item) => "run" in item) ? rest : content;
 }
 
 /** Ends like a sentence, and is not "CHAPTER 1." or "PART ONE." */
