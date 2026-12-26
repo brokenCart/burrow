@@ -95,8 +95,6 @@ export const en: UiText = {
   view: "Languages to show",
   readingSettings: "Reading settings",
   textSize: "Text size",
-  smallerText: "Smaller text",
-  largerText: "Larger text",
   pageColor: "Page color",
   light: "Light",
   dark: "Dark",

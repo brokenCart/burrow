@@ -24,7 +24,7 @@ export const LANGUAGE_KEY = "burrow-language";
 /** Where the reader's text size is remembered, and the sizes there are, as percentages. */
 export const SIZE_KEY = "burrow-text-size";
 export const SIZES: readonly number[] = [85, 100, 115, 130, 150, 175];
-/** The CSS variable that the size of the text in a chapter follows. */
+/** The CSS variable that text from books follows: in chapters, on cards and in saved passages. */
 export const SCALE = "--text-scale";
 
 /** Where the reader's choice of a light or dark page is remembered. It is light until they choose. */

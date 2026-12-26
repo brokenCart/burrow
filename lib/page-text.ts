@@ -27,7 +27,8 @@ export function sentenceAt(root: HTMLElement, top: number): string | undefined {
   // With both languages on the page, only one of them leads back here.
   for (const sentence of sentencesOn(paragraph).filter(({ id }) => id)) {
     const start = sentence.getClientRects()[0]?.top ?? 0;
-    if (start >= top) return idOf(start - top < innerHeight / 3 || !running ? sentence : running);
+    // Less than a line above still counts, because places are rounded.
+    if (start >= top - 8) return idOf(start - top < innerHeight / 3 || !running ? sentence : running);
     running = sentence;
   }
   return running && idOf(running);

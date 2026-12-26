@@ -20,9 +20,10 @@ import { useSelectedText } from "@/lib/use-selected-text";
 import { useWordCursor } from "@/lib/use-word-cursor";
 import { ChapterBar } from "./chapter-bar";
 import { BackIcon, PauseIcon, PlayIcon } from "./icons";
+import { LanguagePicker } from "./language-picker";
 import { LineArt } from "./line-art";
 import { ListenSheet } from "./listen-sheet";
-import { ReadingSettings } from "./reading-settings";
+import { ReadingSettings, Setting } from "./reading-settings";
 import { type Done, SelectionBar } from "./selection-bar";
 import { SelectionLayer } from "./selection-layer";
 import { type Lookup, meaningIn, WordSheet } from "./word-sheet";
@@ -136,7 +137,7 @@ export function Passage({
     const top = header.current!.getBoundingClientRect().bottom;
     for (const element of article.current!.querySelectorAll<HTMLElement>("section[id]")) {
       const box = element.getBoundingClientRect();
-      if (box.bottom > top) return { element, top, through: (top - box.top) / box.height };
+      if (box.bottom > top) return { element, top, through: (top - box.top) / box.height, gap: top - box.top };
     }
   }
 
@@ -147,7 +148,8 @@ export function Passage({
     // At the very top there is no place to keep.
     if (!place || window.scrollY === 0) return;
     const box = place.element.getBoundingClientRect();
-    const through = place.through > 0 ? place.through * box.height : 0;
+    // A paragraph that starts below the header stays as far below it.
+    const through = place.through > 0 ? place.through * box.height : place.gap;
     window.scrollBy({ top: box.top + through - place.top, behavior: "instant" });
   }
 
@@ -409,7 +411,11 @@ export function Passage({
           >
             {chapter.playing && !chapter.playing.paused ? <PauseIcon /> : <PlayIcon />}
           </button>
-          <ReadingSettings ui={ui} lang={lang} onLanguage={changeLanguage} keepPlace={keepingPlace} />
+          <ReadingSettings ui={ui} keepPlace={keepingPlace}>
+            <Setting label={t.language}>
+              <LanguagePicker value={lang} ui={ui} onPick={changeLanguage} />
+            </Setting>
+          </ReadingSettings>
         </div>
         <fieldset hidden={oneText} className="flex gap-6 border-b-[1.5px] border-rule">
           <legend className="sr-only">{t.view}</legend>

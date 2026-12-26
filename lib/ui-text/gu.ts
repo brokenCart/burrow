@@ -94,8 +94,6 @@ export const gu: UiText = {
   view: "કઈ ભાષામાં વાંચવું છે",
   readingSettings: "વાંચવાનાં સેટિંગ",
   textSize: "અક્ષરનું કદ",
-  smallerText: "નાના અક્ષર",
-  largerText: "મોટા અક્ષર",
   pageColor: "પાનાનો રંગ",
   light: "આછો",
   dark: "ઘેરો",

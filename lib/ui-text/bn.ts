@@ -94,8 +94,6 @@ export const bn: UiText = {
   view: "কোন ভাষায় পড়বেন",
   readingSettings: "পড়ার সেটিংস",
   textSize: "লেখার আকার",
-  smallerText: "ছোট লেখা",
-  largerText: "বড় লেখা",
   pageColor: "পাতার রং",
   light: "হালকা",
   dark: "গাঢ়",

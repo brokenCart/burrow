@@ -94,8 +94,6 @@ export const kn: UiText = {
   view: "ಯಾವ ಭಾಷೆಯಲ್ಲಿ ಓದಬೇಕು",
   readingSettings: "ಓದುವ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
   textSize: "ಅಕ್ಷರ ಗಾತ್ರ",
-  smallerText: "ಚಿಕ್ಕ ಅಕ್ಷರ",
-  largerText: "ದೊಡ್ಡ ಅಕ್ಷರ",
   pageColor: "ಪುಟದ ಬಣ್ಣ",
   light: "ತಿಳಿ",
   dark: "ಗಾಢ",

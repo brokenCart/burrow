@@ -94,8 +94,6 @@ export const ml: UiText = {
   view: "ഏതു ഭാഷയിൽ വായിക്കണം",
   readingSettings: "വായനാ ക്രമീകരണങ്ങൾ",
   textSize: "അക്ഷര വലുപ്പം",
-  smallerText: "ചെറിയ അക്ഷരം",
-  largerText: "വലിയ അക്ഷരം",
   pageColor: "പേജിന്റെ നിറം",
   light: "ഇളം",
   dark: "ഇരുണ്ട",

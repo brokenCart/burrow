@@ -94,8 +94,6 @@ export const mr: UiText = {
   view: "कोणत्या भाषेत वाचायचं",
   readingSettings: "वाचनाची सेटिंग",
   textSize: "अक्षरांचा आकार",
-  smallerText: "लहान अक्षरं",
-  largerText: "मोठी अक्षरं",
   pageColor: "पानाचा रंग",
   light: "फिकट",
   dark: "गडद",

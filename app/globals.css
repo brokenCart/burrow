@@ -21,10 +21,11 @@
   --text-poster--line-height: 1.2;
   --text-headline: 2rem;
   --text-headline--line-height: 1.3;
-  --text-passage: 1.25rem;
+  /* Text from books follows the reader's own size. See HOLD_PAGE. */
+  --text-passage: calc(1.25rem * var(--text-scale, 1));
   --text-passage--line-height: 1.7;
   /* The lines under a card's headline. */
-  --text-card: 1.125rem;
+  --text-card: calc(1.125rem * var(--text-scale, 1));
   --text-card--line-height: 1.6;
   /* The word at the top of its meaning. */
   --text-word: 1.5rem;
@@ -33,7 +34,7 @@
   --text-title--line-height: 1.4;
   --text-body: 1.0625rem;
   --text-body--line-height: 1.5;
-  --text-original: 1.0625rem;
+  --text-original: calc(1.0625rem * var(--text-scale, 1));
   --text-original--line-height: 1.55;
   --text-label: 0.9375rem;
   --text-label--line-height: 1.4;
@@ -121,7 +122,8 @@
   }
 
   /* The dark page. The names keep their light meaning: "white" is the page, and "ink" is the text on it. */
-  html[data-theme="dark"] {
+  html[data-theme="dark"],
+  html[data-theme="dark"] .page {
     color-scheme: dark;
     --color-ink: #ece7e2;
     --color-white: #171514;
@@ -130,6 +132,11 @@
     --color-tapped: #7a3526;
     --color-muted: #a9a39d;
     --color-rule: #3d3937;
+  }
+  /* Something with the page's own colors that is on top of a card. */
+  .page {
+    background: var(--color-white);
+    color: var(--color-ink);
   }
   /* The cards keep their colors, because the line art on them is black. */
   html[data-theme="dark"] :is(.bg-card-red, .bg-card-blue, .line-art) {
@@ -148,12 +155,6 @@
     --color-white: #ece7e2;
     --color-muted: #8a827b;
     --color-rule: #cfc9c3;
-  }
-
-  /* The reader's own text size. See HOLD_PAGE. */
-  [data-passage] {
-    --text-passage: calc(1.25rem * var(--text-scale, 1));
-    --text-original: calc(1.0625rem * var(--text-scale, 1));
   }
 
   body {

@@ -3,14 +3,11 @@
 import { DARK, SCALE, SIZE_KEY, SIZES, THEME_KEY } from "./config/site";
 import { setStored, useStored } from "./stored";
 
-/** The size of the text in a chapter, as a percentage. */
+/** The size of the text from books, as a percentage. */
 export function useTextSize() {
   const saved = Number(useStored(SIZE_KEY));
   return SIZES.includes(saved) ? saved : 100;
 }
-
-/** The next size up or down, if there is one. */
-export const sizeBeside = (size: number, by: 1 | -1): number | undefined => SIZES[SIZES.indexOf(size) + by];
 
 export function setTextSize(size: number) {
   setStored(SIZE_KEY, String(size));

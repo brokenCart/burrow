@@ -94,8 +94,6 @@ export const pa: UiText = {
   view: "ਕਿਸ ਭਾਸ਼ਾ ਵਿੱਚ ਪੜ੍ਹਨਾ ਹੈ",
   readingSettings: "ਪੜ੍ਹਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ",
   textSize: "ਅੱਖਰਾਂ ਦਾ ਆਕਾਰ",
-  smallerText: "ਛੋਟੇ ਅੱਖਰ",
-  largerText: "ਵੱਡੇ ਅੱਖਰ",
   pageColor: "ਪੰਨੇ ਦਾ ਰੰਗ",
   light: "ਹਲਕਾ",
   dark: "ਗੂੜ੍ਹਾ",

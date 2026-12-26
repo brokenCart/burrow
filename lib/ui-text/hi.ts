@@ -95,8 +95,6 @@ export const hi = {
   view: "किस भाषा में पढ़ना है",
   readingSettings: "पढ़ने की सेटिंग",
   textSize: "अक्षरों का आकार",
-  smallerText: "छोटे अक्षर",
-  largerText: "बड़े अक्षर",
   pageColor: "पन्ने का रंग",
   light: "हल्का",
   dark: "गहरा",

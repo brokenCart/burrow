@@ -94,8 +94,6 @@ export const ta: UiText = {
   view: "எந்த மொழியில் படிப்பது",
   readingSettings: "வாசிப்பு அமைப்புகள்",
   textSize: "எழுத்து அளவு",
-  smallerText: "சிறிய எழுத்து",
-  largerText: "பெரிய எழுத்து",
   pageColor: "பக்க நிறம்",
   light: "வெளிர்",
   dark: "இருள்",

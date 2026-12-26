@@ -159,7 +159,7 @@ export function Feed({
               {picture && (
                 <div className="@container mb-2">{headline}</div>
               )}
-              <p lang={lang} className="max-w-prose text-card">
+              <p lang={lang} className="max-w-prose text-card wrap-break-word">
                 <SpokenText text={card.body} word={spoken - spokenWords(card.headline).length} />
               </p>
               <div className="mt-6 flex max-w-md gap-2.5">

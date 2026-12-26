@@ -94,8 +94,6 @@ export const or: UiText = {
   view: "କେଉଁ ଭାଷାରେ ପଢ଼ିବେ",
   readingSettings: "ପଢ଼ିବା ସେଟିଂସ୍",
   textSize: "ଅକ୍ଷର ଆକାର",
-  smallerText: "ଛୋଟ ଅକ୍ଷର",
-  largerText: "ବଡ଼ ଅକ୍ଷର",
   pageColor: "ପୃଷ୍ଠାର ରଙ୍ଗ",
   light: "ହାଲୁକା",
   dark: "ଗାଢ଼",

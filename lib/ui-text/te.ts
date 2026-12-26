@@ -94,8 +94,6 @@ export const te: UiText = {
   view: "ఏ భాషలో చదవాలి",
   readingSettings: "చదివే సెట్టింగ్‌లు",
   textSize: "అక్షరాల పరిమాణం",
-  smallerText: "చిన్న అక్షరాలు",
-  largerText: "పెద్ద అక్షరాలు",
   pageColor: "పేజీ రంగు",
   light: "లేత",
   dark: "ముదురు",
