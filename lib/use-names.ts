@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ALICE } from "./alice-book";
-import { chapterNames, isSameTitle } from "./chapter-names";
+import { type ChapterName, chapterNames, isSameTitle, namesOfChapters } from "./chapter-names";
 import type { LanguageCode } from "./config/languages";
 import { getNames, type TranslatedNames } from "./db";
 import { namesLeft, translateNext } from "./make-names";
@@ -21,26 +21,29 @@ export type Names = ReturnType<typeof namesOf>;
  */
 function namesOf(book: Book, lang: LanguageCode, translated: TranslatedNames) {
   const isAlice = book.id === ALICE.id;
-  const { title, author, chapters } = isAlice
-    ? uiText(lang).t.alice
-    : { ...book, chapters: book.chapters.map((c) => c.title) };
+  const { alice } = uiText(lang).t;
+  const { title, author } = isAlice ? alice : book;
   const own = isAlice ? lang : book.sourceLang;
-  // A story with no chapters has nothing to number.
-  const names = isOneStory(book) ? [{ number: undefined, title: chapters[0] || title }] : chapterNames(chapters);
+  const names: ChapterName[] = isAlice
+    ? chapterNames(alice.chapters)
+    : // A story with no chapters has nothing to number.
+      isOneStory(book)
+      ? [{ title: book.chapters[0]!.title || title }]
+      : namesOfChapters(book.chapters);
+  const shown = (name: string) =>
+    Object.hasOwn(translated, name) ? { text: translated[name]!, lang } : { text: name, lang: own };
   return {
     title,
     author,
     lang: own,
-    chapters: names.map((name) => {
-      const known = Object.hasOwn(translated, name.title);
-      return {
-        number: name.number,
-        title: known ? translated[name.title]! : name.title,
-        lang: known ? lang : own,
-        /** Some books name a chapter after themselves. */
-        isBookTitle: isSameTitle(name.title, title),
-      };
-    }),
+    chapters: names.map((name) => ({
+      number: name.number,
+      title: shown(name.title).text,
+      lang: shown(name.title).lang,
+      part: name.part ? shown(name.part) : undefined,
+      /** Some books name a chapter after themselves. */
+      isBookTitle: isSameTitle(name.title, title),
+    })),
   };
 }
 

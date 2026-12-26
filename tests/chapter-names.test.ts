@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { chapterNames, isSameTitle } from "@/lib/chapter-names";
+import { chapterNames, isSameTitle, namesOfChapters } from "@/lib/chapter-names";
+import type { Chapter } from "@/lib/types";
 
 it("sees through capitals and punctuation when it compares titles", () => {
   expect(isSameTitle("THE TALE OF PETER RABBIT", "The Tale of Peter Rabbit.")).toBe(true);
@@ -45,5 +46,43 @@ describe("chapterNames", () => {
 
   it("counts the chapters of a book that has no numbers", () => {
     expect(chapterNames(["The Storm", ""])).toEqual([{ number: 1, title: "The Storm" }, { number: 2, title: "" }]);
+  });
+});
+
+describe("namesOfChapters", () => {
+  const chapter = (title: string, ...lines: string[]): Chapter => ({
+    id: "c1", title, blocks: lines.map((text, i) => ({ type: "p", id: `c1-p${i + 1}`, sentences: [{ id: `c1-p${i + 1}-s1`, text }] })),
+  });
+
+  it("names a part once, and each chapter by the line it opens with", () => {
+    expect(
+      namesOfChapters([
+        chapter("Measures", "A short line"),
+        chapter("The Flood - Chapter 1", "** The Festival**", "It rained."),
+        chapter("The Flood - Chapter 2", "**The Ferry!**", "It rained."),
+        chapter("The Storm - Chapter 1", "The Boat Girl", "It blew."),
+        chapter("The Storm - Chapter 2", "A Marsh", "It blew."),
+        chapter("Afterword", "Thank you."),
+      ]),
+    ).toEqual([
+      { title: "Measures" },
+      { number: 1, title: "The Festival", part: "The Flood" },
+      { number: 2, title: "The Ferry!", part: "The Flood" },
+      { number: 1, title: "The Boat Girl", part: "The Storm" },
+      { number: 2, title: "A Marsh", part: "The Storm" },
+      { title: "Afterword" },
+    ]);
+  });
+
+  it("shows only the numbers when the chapters open with the story itself", () => {
+    const names = namesOfChapters([
+      chapter("The Flood - Chapter 1", "It rained all night."), chapter("The Flood - Chapter 2", "“Run”"), chapter("The Flood - Chapter 3", "And then"),
+    ]);
+    expect(names.map(({ number, title, part }) => [number, title, part])).toEqual([[1, "", "The Flood"], [2, "", "The Flood"], [3, "", "The Flood"]]);
+  });
+
+  it("leaves names alone that no neighbour shares", () => {
+    const names = namesOfChapters([chapter("Anna", "A line"), chapter("Ravi", "A line"), chapter("Anna", "A line")]);
+    expect(names.map(({ title, part }) => [title, part])).toEqual([["Anna", undefined], ["Ravi", undefined], ["Anna", undefined]]);
   });
 });

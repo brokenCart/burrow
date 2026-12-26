@@ -43,6 +43,19 @@ describe("chapter names to translate", () => {
     expect(asked).toHaveLength(3);
   });
 
+  it("asks again only for a name that came back bad", async () => {
+    const book = bookOf("One", "Two", "Three", "Four");
+    vi.stubGlobal("fetch", async (_: string, init: RequestInit) => {
+      const { names } = JSON.parse(String(init.body)) as { names: string[] };
+      asked.push(names);
+      return Response.json({ names: names.map((n) => (n === "Two" && names.length > 1 ? null : `en ${n}`)) });
+    });
+    const some = await translateNext(book, "en");
+    expect(namesLeft(book, some)).toEqual(["Two"]);
+    expect(namesLeft(book, await translateNext(book, "en"))).toEqual([]);
+    expect(asked[1]).toEqual(["Two"]);
+  });
+
   it("pays once when two screens ask together, and keeps nothing when it fails", async () => {
     const book = bookOf("One", "Two");
     await Promise.all([translateNext(book, "en"), translateNext(book, "en")]);
@@ -64,6 +77,11 @@ describe("readNames", () => {
     expect(readNames("[2] “The Whirlwind”\n[1] The New Flood.", { names: ["புது வெள்ளம்", "சுழற்காற்று"], lang: "en" })).toEqual([
       "The New Flood", "The Whirlwind",
     ]);
+  });
+
+  it("leaves out one bad name in a long list, and keeps the others", () => {
+    const names = ["ஒன்று", "இரண்டு", "மூன்று", "நான்கு"];
+    expect(readNames("[1] One\n[2] இரண்டு\n[3] Three\n[4] Four", { names, lang: "en" })).toEqual(["One", null, "Three", "Four"]);
   });
 
   it.each([

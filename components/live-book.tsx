@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getClip } from "@/lib/clips";
 import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { LIMITS } from "@/lib/config/limits";
@@ -27,6 +27,18 @@ import { Passage } from "./passage";
 import { PassageEnd } from "./passage-end";
 import { ProblemNote } from "./problem-note";
 import { ReadingSettings } from "./reading-settings";
+
+type Listed = Names["chapters"][number] & { index: number };
+
+/** The chapters in the order of the book, with a new group wherever a part begins or ends. */
+function partsOf(chapters: Names["chapters"]) {
+  const groups: { part: Listed["part"]; chapters: Listed[] }[] = [];
+  chapters.forEach((chapter, index) => {
+    if (!index || chapters[index - 1]!.part?.text !== chapter.part?.text) groups.push({ part: chapter.part, chapters: [] });
+    groups.at(-1)!.chapters.push({ ...chapter, index });
+  });
+  return groups;
+}
 
 /** The chapters of a book. A book that is one story opens straight away. */
 export function BookPage({ bookId }: { bookId: string }) {
@@ -68,35 +80,44 @@ export function BookPage({ bookId }: { bookId: string }) {
         )}
         <h2 className="mt-8 text-title font-semibold">{t.chapterList}</h2>
         <p className="mt-1 text-label text-muted">{t.chapterNote(LIMITS.perDay.chapters)}</p>
-        <ol className="mt-3 divide-y divide-rule border-y border-rule">
-          {names.chapters.map(({ number, title, lang }, index) => {
-            const { id } = book.chapters[index]!;
-            const made = progress[id] ?? "none";
-            // Chapters with cards stand out from the ones that still have to be made.
-            const weight = made === "none" ? "" : "font-semibold";
-            const heading = title && (
-              <span lang={lang} className={`min-w-0 break-words ${weight}`}>
-                {title}
-              </span>
-            );
-            return (
-              <li key={id}>
-                <Link href={`/book/${bookId}/${id}`} className="flex min-h-14 flex-col justify-center py-3 hover:bg-ink/5">
-                  <span className="flex items-baseline justify-between gap-4">
-                    {number ? <span className={title ? "text-label text-muted" : weight}>{t.chapter(number)}</span> : heading}
-                    {made !== "none" && (
-                      <span className="flex shrink-0 items-baseline gap-1.5 text-label font-semibold text-handle [&>svg]:-mt-1 [&>svg]:self-center">
-                        {made === "ready" ? <ReadyIcon /> : <PartlyIcon />}
-                        {made === "ready" ? t.chapterReady : t.chapterPartly}
-                      </span>
-                    )}
+        {partsOf(names.chapters).map(({ part, chapters }) => (
+          <Fragment key={chapters[0]!.index}>
+            {part && (
+              <h3 lang={part.lang} className="mt-8 text-title font-semibold text-balance">
+                {part.text}
+              </h3>
+            )}
+            <ol className="mt-3 divide-y divide-rule border-y border-rule">
+              {chapters.map(({ index, number, title, lang }) => {
+                const { id } = book.chapters[index]!;
+                const made = progress[id] ?? "none";
+                // Chapters with cards stand out from the ones that still have to be made.
+                const weight = made === "none" ? "" : "font-semibold";
+                const heading = title && (
+                  <span lang={lang} className={`min-w-0 break-words ${weight}`}>
+                    {title}
                   </span>
-                  {number && heading}
-                </Link>
-              </li>
-            );
-          })}
-        </ol>
+                );
+                return (
+                  <li key={id}>
+                    <Link href={`/book/${bookId}/${id}`} className="flex min-h-14 flex-col justify-center py-3 hover:bg-ink/5">
+                      <span className="flex items-baseline justify-between gap-4">
+                        {number ? <span className={title ? "text-label text-muted" : weight}>{t.chapter(number)}</span> : heading}
+                        {made !== "none" && (
+                          <span className="flex shrink-0 items-baseline gap-1.5 text-label font-semibold text-handle [&>svg]:-mt-1 [&>svg]:self-center">
+                            {made === "ready" ? <ReadyIcon /> : <PartlyIcon />}
+                            {made === "ready" ? t.chapterReady : t.chapterPartly}
+                          </span>
+                        )}
+                      </span>
+                      {number && heading}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ol>
+          </Fragment>
+        ))}
       </div>
     </main>
   );

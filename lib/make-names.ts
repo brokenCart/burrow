@@ -1,4 +1,4 @@
-import { chapterNames } from "./chapter-names";
+import { namesOfChapters } from "./chapter-names";
 import type { LanguageCode } from "./config/languages";
 import { addNames, getNames, type TranslatedNames } from "./db";
 import { ask } from "./live";
@@ -10,11 +10,11 @@ const LONGEST = 300;
 
 /**
  * The chapter names that still have no translation, starting with the chapter the reader is at.
- * A name that several chapters share, such as the name of a part, is only listed once.
+ * The name of a part comes before its chapters, and is only listed once.
  */
 export function namesLeft(book: Book, known: TranslatedNames, first = 0): string[] {
-  const titles = chapterNames(book.chapters.map(({ title }) => title)).map(({ title }) => title);
-  const inOrder = [...titles.slice(first), ...titles.slice(0, first)];
+  const names = namesOfChapters(book.chapters);
+  const inOrder = [...names.slice(first), ...names.slice(0, first)].flatMap(({ part = "", title }) => [part, title]);
   return [...new Set(inOrder)].filter((title) => /\p{L}/u.test(title) && title.length <= LONGEST && !Object.hasOwn(known, title));
 }
 
@@ -41,11 +41,13 @@ async function translatePart(book: Book, lang: LanguageCode, first: number): Pro
   const known = (await getNames(book.id, lang)) ?? {};
   const names = nextBatch(namesLeft(book, known, first));
   if (!names.length) return known;
-  const { names: translated } = await ask<{ names: string[] }>("names", {
+  const { names: translated } = await ask<{ names: (string | null)[] }>("names", {
     bookTitle: book.title.slice(0, 300),
     sourceLang: book.sourceLang,
     lang,
     names,
   });
-  return addNames(book.id, lang, Object.fromEntries(names.map((name, i) => [name, translated[i]!])));
+  // One that is missing is asked for again with the next ones. The server never leaves out all of them.
+  const made = names.flatMap((name, i) => (translated[i] ? [[name, translated[i]] as const] : []));
+  return addNames(book.id, lang, Object.fromEntries(made));
 }
