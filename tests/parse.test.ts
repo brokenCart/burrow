@@ -181,6 +181,25 @@ describe("other EPUBs", () => {
     expect(text(book.chapters[0]!)).toEqual(["It rained."]);
   });
 
+  it("joins a title that is printed again after a poem, and leaves out the title page", async () => {
+    const long = `${"The wolves talked for a long time. ".repeat(40)}Then they slept.`;
+    const data = await makeEpub({
+      a: page("<h1>Test</h1><p>Copyright 1894.</p>"),
+      b: page("<h2>TEST</h2><p>A song of the night.</p>"),
+      c: page("<h2>The Wolf</h2><p>It was warm.</p>"),
+      d: page(`<h2>"The Seal!"</h2><p>Oh hush thee.</p><img src="s.png"/>`),
+      e: page(`<h2>THE SEAL</h2><p>${long}</p>`),
+      // Too much text to be only an opening, so these stay two chapters.
+      f: page("<h2>The Seal</h2><p>He was born.</p>"),
+    });
+    const { book } = await parseEpub(data, "b", dom);
+    expect(book.chapters.map((c) => [c.id, c.title, ...text(c)])).toEqual([
+      ["c1", "The Wolf", "A song of the night.", "It was warm."],
+      ["c2", "THE SEAL", "Oh hush thee.", "[OPS/text/s.png]", long],
+      ["c3", "The Seal", "He was born."],
+    ]);
+  });
+
   it("finds the cover, whether the book marks it the new way or the old way", async () => {
     const zip = await JSZip.loadAsync(await makeEpub({ a: page("<h1>One</h1><p>Text.</p>") }));
     const opf = await zip.file("OPS/book.opf")!.async("string");

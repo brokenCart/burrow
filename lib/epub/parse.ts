@@ -1,4 +1,5 @@
 import JSZip from "jszip";
+import { isSameTitle } from "../chapter-names";
 import type { Block, Book, Chapter, Sentence, TextRange } from "../types";
 import { collapse, type Entry, isChapterLabel, isForReading, readContents, resolveLink, takeChapterList, withoutStop } from "./contents";
 import { splitSentences } from "./sentences";
@@ -82,11 +83,12 @@ export async function parseEpub(
   let chapters = readChapters(
     pages.map(({ doc, path }) => readPage(doc, path, findStarts(doc, path, title, entries))),
     sourceLang,
+    title,
   );
   // With nothing to say where chapters start, each page is one.
   if (chapters.length === 0) {
     const withText = pages.filter(({ doc }) => doc.querySelector("p"));
-    chapters = readChapters(withText.map(({ doc, path }) => readPage(doc, path, new Map([[doc.body, ""]]))), sourceLang);
+    chapters = readChapters(withText.map(({ doc, path }) => readPage(doc, path, new Map([[doc.body, ""]]))), sourceLang, title);
   }
   if (chapters.length === 0) throw new Error("No readable chapters were found in this EPUB.");
 
@@ -166,6 +168,8 @@ function headingAt(doc: Document, target: Element): Element | undefined {
 type Run = ReturnType<typeof newRun>;
 type Item = { start: string } | { run: Run } | { src: string; alt?: string };
 type Content = Exclude<Item, { start: string }>;
+/** A chapter before its sentences are split and numbered. */
+type Draft = { title: string; content: Content[] };
 
 /** Flattens a page into its paragraphs and pictures, and the starts of chapters among them. */
 function readPage(doc: Document, path: string, starts: Map<Element, string>): Item[] {
@@ -223,8 +227,8 @@ function readPage(doc: Document, path: string, starts: Map<Element, string>): It
 }
 
 /** Puts the pages together into chapters, which can begin and end in the middle of a page. */
-function readChapters(pages: Item[][], lang: string): Chapter[] {
-  const drafts: { title: string; content: Content[] }[] = [];
+function readChapters(pages: Item[][], lang: string, bookTitle: string): Chapter[] {
+  const drafts: Draft[] = [];
   for (const items of pages) {
     const isStart = (item: Item): item is { start: string } => "start" in item;
     const firstStart = items.findIndex(isStart);
@@ -253,9 +257,35 @@ function readChapters(pages: Item[][], lang: string): Chapter[] {
     }
   }
 
-  return drafts
-    .filter(({ title, content }) => isForReading(title) && content.some((item) => "run" in item))
-    .map(({ title, content }, index) => toChapter(`c${index + 1}`, title, content, lang));
+  return joinRepeats(drafts, bookTitle).map(({ title, content }, index) => toChapter(`c${index + 1}`, title, content, lang));
+}
+
+/** The most text, in characters, that can stand between a title and the same title printed again. */
+const LONGEST_OPENING = 1000;
+
+/**
+ * Some books print a title twice: above a poem or picture, and again above the text.
+ * The two are one chapter. The book's own title does the same: first on its title page,
+ * which is not for reading, and then above whatever opens the first chapter.
+ */
+function joinRepeats(drafts: Draft[], bookTitle: string): Draft[] {
+  const titlePage = drafts.find(({ title }) => isSameTitle(title, bookTitle));
+  const forReading = drafts.filter(({ title, content }) => isForReading(title) && content.some((item) => "run" in item));
+  const joined: Draft[] = [];
+  let opening: Content[] = [];
+  forReading.forEach((draft, index) => {
+    const { title, content } = draft;
+    const next = forReading[index + 1];
+    const length = content.reduce((sum, item) => sum + ("run" in item ? item.run.text.length : 0), 0);
+    const opensNext = next && length <= LONGEST_OPENING && [next.title, bookTitle].some((other) => isSameTitle(title, other));
+    if (!opensNext) {
+      joined.push({ title, content: [...opening, ...content] });
+      opening = [];
+    } else if (draft !== titlePage) {
+      opening.push(...content);
+    }
+  });
+  return joined;
 }
 
 /** Ends like a sentence, and is not "CHAPTER 1." or "PART ONE." */

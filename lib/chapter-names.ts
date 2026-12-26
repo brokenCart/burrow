@@ -22,6 +22,10 @@ export function chapterNames(headings: string[]): ChapterName[] {
   });
 }
 
+const lettersOf = (title: string) => title.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+/** Whether two titles differ only in capitals, spaces and punctuation. */
+export const isSameTitle = (a: string, b: string) => lettersOf(a) !== "" && lettersOf(a) === lettersOf(b);
+
 function toNumber(text: string): number {
   if (/^\d/.test(text)) return Number(text);
   const values = [...text.toLowerCase()].map((letter) => ROMAN[letter]!);

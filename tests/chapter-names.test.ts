@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { chapterNames } from "@/lib/chapter-names";
+import { chapterNames, isSameTitle } from "@/lib/chapter-names";
+
+it("sees through capitals and punctuation when it compares titles", () => {
+  expect(isSameTitle("THE TALE OF PETER RABBIT", "The Tale of Peter Rabbit.")).toBe(true);
+  expect(isSameTitle("The Wolf", "The Wolves")).toBe(false);
+  expect(isSameTitle("", "…")).toBe(false);
+});
 
 describe("chapterNames", () => {
   it("keeps the book's own numbers, and gives the introduction none", () => {
