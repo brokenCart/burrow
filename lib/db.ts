@@ -1,5 +1,6 @@
 import { type DBSchema, type IDBPDatabase, openDB } from "idb";
 import type { LanguageCode } from "./config/languages";
+import { cardSpeech } from "./spoken";
 import type { Book, Card, Translation } from "./types";
 import type { Meaning } from "./words";
 
@@ -81,10 +82,41 @@ export async function saveBook(book: Book, images: Map<string, Blob>) {
 /** Removes a book and everything made for it. */
 export async function deleteBook(id: string) {
   const stores = ["images", "chapters", "meanings", "saved"] as const;
-  const tx = (await db()).transaction(["books", ...stores], "readwrite");
+  const tx = (await db()).transaction(["books", "audio", ...stores], "readwrite");
   // Every key in these stores is a list that starts with the book's ID, and lists sort after text.
   const all = IDBKeyRange.bound([id], [id, []]);
-  await Promise.all([tx.objectStore("books").delete(id), ...stores.map((name) => tx.objectStore(name).delete(all)), tx.done]);
+  const [stored, places, results, clips] = await Promise.all([
+    tx.objectStore("books").get(id),
+    tx.objectStore("chapters").getAllKeys(all),
+    tx.objectStore("chapters").getAll(all),
+    tx.objectStore("audio").getAllKeys(),
+  ]);
+  const isFromBook = recordingsOf(stored?.book, places, results);
+  await Promise.all([
+    tx.objectStore("books").delete(id),
+    ...stores.map((name) => tx.objectStore(name).delete(all)),
+    ...clips.filter(isFromBook).map((key) => tx.objectStore("audio").delete(key)),
+    tx.done,
+  ]);
+}
+
+/** Recordings are kept by their text alone, so a book's are the ones that read out its cards or its passages. */
+function recordingsOf(book: Book | undefined, places: ChapterKey[], results: ChapterResult[]) {
+  const cards = new Set<string>();
+  /** By language. A selection can run across sentences, which are joined as they are when it is read aloud. */
+  const passages = new Map<string, string[]>();
+  const add = (lang: string, sentences: string[]) => passages.set(lang, [...(passages.get(lang) ?? []), sentences.join(" ")]);
+
+  for (const { blocks } of book?.chapters ?? []) {
+    add(book!.sourceLang, blocks.flatMap((block) => (block.type === "p" ? block.sentences.map(({ text }) => text) : [])));
+  }
+  results.forEach(({ translations, cards: made }, index) => {
+    const lang = places[index]![2];
+    add(lang, translations.map(({ text }) => text));
+    for (const card of made) cards.add(`${lang} ${cardSpeech(card)}`);
+  });
+  return ([lang, text]: AudioKey) =>
+    cards.has(`${lang} ${text}`) || !!passages.get(lang)?.some((passage) => passage.includes(text));
 }
 
 export const getBook = async (id: string) => (await db()).get("books", id);

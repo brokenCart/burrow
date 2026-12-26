@@ -69,6 +69,26 @@ describe("db", () => {
     expect(await db.getImage("b2", "a.jpg")).toBeDefined();
   });
 
+  it("removes the recordings of a book's cards and passages, and keeps the others", async () => {
+    const paragraph = (...texts: string[]) => ({
+      type: "p" as const, id: "c1-p1", sentences: texts.map((text, i) => ({ id: `c1-p1-s${i + 1}`, text })),
+    });
+    const chapters = [{ id: "c1", title: "One", blocks: [paragraph("She fell down.", "It was dark.")] }];
+    await db.saveBook({ ...book("b1"), chapters }, new Map());
+    await db.addToChapter(["b1", "c1", "hi"], {
+      translations: [translation("c1-p1-s1", "वह गिर गई।"), translation("c1-p1-s2", "अँधेरा था।")],
+      cards: [card],
+    });
+    const clip = { audio: new Blob(["sound"]), starts: [] };
+    const own = [["hi", "h\nb"], ["en", "fell down. It was"], ["hi", "गिर गई। अँधेरा"]] as const;
+    // The same words in another language are another recording.
+    const others = [["hi", "किसी और किताब से"], ["ta", "h\nb"], ["hi", "fell down. It was"]] as const;
+    for (const [lang, text] of [...own, ...others]) await db.saveAudio([lang, text], clip);
+    await db.deleteBook("b1");
+    expect(await Promise.all(own.map(([lang, text]) => db.getAudio(lang, text)))).toEqual([undefined, undefined, undefined]);
+    for (const [lang, text] of others) expect(await db.getAudio(lang, text)).toBeDefined();
+  });
+
   it("keeps saved sentences once, newest first, until they are removed", async () => {
     const item = (id: string) => ({
       bookId: "b1", sentenceIds: [id], lang: "hi" as const, text: id, sourceLang: "en" as const, original: id, href: "/",
