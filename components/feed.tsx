@@ -15,6 +15,7 @@ import { BackIcon, PauseIcon, PlayIcon } from "./icons";
 import { LanguagePicker } from "./language-picker";
 import { LineArt } from "./line-art";
 import { ProblemNote } from "./problem-note";
+import { ReadingSettings } from "./reading-settings";
 import { SpokenText } from "./spoken-text";
 
 export const COLORS = ["bg-card-red", "bg-card-blue"];
@@ -35,7 +36,7 @@ type HeaderProps = {
 export function FeedHeader({ title, author, titleLang, number, chapterTitle, lang, back }: HeaderProps) {
   const { lang: ui, t } = uiText(lang);
   return (
-    <header className="flex flex-wrap items-start justify-between pr-gutter pl-2.5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+    <header className="relative z-10 flex flex-wrap items-start justify-between pr-gutter pl-2.5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
       <Link
         href={back}
         aria-label={back === "/" ? t.toLibrary : t.toChapters}
@@ -52,7 +53,10 @@ export function FeedHeader({ title, author, titleLang, number, chapterTitle, lan
           {number ? <span className="whitespace-nowrap">{t.chapter(number)}</span> : <span lang={titleLang}>{chapterTitle}</span>}
         </p>
       </div>
-      <LanguagePicker value={lang} ui={ui} />
+      <div className="ml-auto flex items-center gap-1">
+        <LanguagePicker value={lang} ui={ui} />
+        <ReadingSettings ui={ui} sample={<span lang={titleLang}>{title}</span>} />
+      </div>
     </header>
   );
 }

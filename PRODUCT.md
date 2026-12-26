@@ -40,7 +40,7 @@ The cards lead people into the book; they don't replace it. Every card links to 
 
 - **Library:** open Alice, upload an EPUB, choose a language.
 - **Feed:** swipe through one scene per card, with a picture, a short headline and two simple lines. Read the passage or listen.
-- **Passage:** switch between the reader's language, both, and the original. The whole chapter is one page, which opens at the card's passage and remembers the sentence the reader got to. Tap a word for its meaning. The text size, a dark page and the language can be changed there, and in the library too. The chapter can be read aloud from any sentence, within the daily limit on audio clips.
+- **Passage:** switch between the reader's language, both, and the original. The whole chapter is one page, which opens at the card's passage and remembers the sentence the reader got to. Tap a word for its meaning. The text size, a dark page and the language can be changed there, and in the library, on the cards and in the chapter list too. The chapter can be read aloud from any sentence, within the daily limit on audio clips.
 - **My words:** every word that is looked up, with its meaning and sentence. The meanings can be hidden for review.
 - **Selection:** select text in either language, then listen, save or copy.
 - Chapters are processed one at a time, when opened. Cards appear as each batch arrives.

@@ -25,6 +25,7 @@ import { LanguagePicker } from "./language-picker";
 import { Missing, Opening } from "./message";
 import { Passage } from "./passage";
 import { ProblemNote } from "./problem-note";
+import { ReadingSettings } from "./reading-settings";
 
 /**
  * What to call a book on screen. Alice's names are translated. A reader's own
@@ -59,12 +60,15 @@ export function BookPage({ bookId }: { bookId: string }) {
   if (!book || !names) return <Missing />;
   return (
     <main lang={ui} className="mx-auto max-w-2xl pb-[calc(env(safe-area-inset-bottom)+2.5rem)]">
-      <header className="flex flex-wrap items-start justify-between pr-gutter pl-2.5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+      <header className="relative z-10 flex flex-wrap items-start justify-between pr-gutter pl-2.5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
         <Link href="/" aria-label={t.toLibrary} className="flex size-tap shrink-0 items-center justify-center">
           <BackIcon />
         </Link>
         <span className="flex-1" />
-        <LanguagePicker value={wanted} ui={ui} />
+        <div className="flex items-center gap-1">
+          <LanguagePicker value={wanted} ui={ui} />
+          <ReadingSettings ui={ui} sample={<span lang={names.lang}>{names.title}</span>} />
+        </div>
       </header>
       <div className="px-gutter pt-4">
         <h1 lang={names.lang} className="font-reading text-headline font-medium text-balance">

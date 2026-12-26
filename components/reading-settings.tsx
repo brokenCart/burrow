@@ -15,7 +15,7 @@ export function ReadingSettings({
 }: {
   ui: LanguageCode;
   /** A few words from a book, where none are on the screen to show what a change does. */
-  sample?: string;
+  sample?: ReactNode;
   /** More settings. */
   children?: ReactNode;
   /** Makes a change that moves the text, without the reader losing their place. */
