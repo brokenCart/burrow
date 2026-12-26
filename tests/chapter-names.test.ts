@@ -22,6 +22,17 @@ describe("chapterNames", () => {
     expect(chapterNames(["Chapter One", "Chapter Ivy"])).toEqual([{ title: "Chapter One" }, { title: "Chapter Ivy" }]);
   });
 
+  it("reads numbers in every language, and in their own digits", () => {
+    const numbers = (headings: string[]) => chapterNames(headings).map(({ number, title }) => [number, title]);
+    // The book this comes from has no part 8.
+    expect(numbers(["भाग 7", "भाग 9", "भाग १०"])).toEqual([[7, ""], [9, ""], [10, ""]]);
+    expect(numbers(["अध्याय २: रास्ता", "অধ্যায় ১২", "பகுதி 3", "ಅಧ್ಯಾಯ ೪೫"])).toEqual([[2, "रास्ता"], [12, ""], [3, ""], [45, ""]]);
+  });
+
+  it("does not take a sentence for a numbered part", () => {
+    expect(chapterNames(["भाग 2 जीवन के"])).toEqual([{ number: 1, title: "भाग 2 जीवन के" }]);
+  });
+
   it("counts the chapters of a book that has no numbers", () => {
     expect(chapterNames(["The Storm", ""])).toEqual([{ number: 1, title: "The Storm" }, { number: 2, title: "" }]);
   });

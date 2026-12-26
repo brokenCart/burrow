@@ -1,13 +1,30 @@
 /** A place where a chapter may start: a page, or an element in it, and what the contents call it. */
 export type Entry = { path: string; fragment: string; label: string };
 
-/** Headings and links such as "Chapter IV", in the languages Burrow reads. */
-const CHAPTER = /^(chapter|अध्याय|प्रकरण|অধ্যায়|அத்தியாயம்|అధ్యాయం|ಅಧ್ಯಾಯ|അധ്യായം|પ્રકરણ|ਅਧਿਆਇ|ଅଧ୍ୟାୟ)\s+\S/i;
+/** "Chapter" in the languages Burrow reads. */
+const CHAPTER_WORDS = "chapter|अध्याय|प्रकरण|অধ্যায়|அத்தியாயம்|అధ్యాయం|ಅಧ್ಯಾಯ|അധ്യായം|પ્રકરણ|ਅਧਿਆਇ|ଅଧ୍ୟାୟ";
+/** "Part" in Indian languages, which many of their books use for a chapter. */
+const PART_WORDS = "भाग|परिच्छेद|ভাগ|পরিচ্ছেদ|பகுதி|భాగం|ಭಾಗ|ഭാഗം|ભાગ|ਭਾਗ|ଭାଗ";
+
+/** Headings and links such as "Chapter IV". */
+const CHAPTER = new RegExp(`^(${CHAPTER_WORDS})\\s+\\S`, "i");
 export const isChapterLabel = (text: string) => text.length < 120 && CHAPTER.test(text);
+
+/** "Chapter IV The Road", taken apart into its number and its title. A part has to be only a number. */
+const NUMBERED = new RegExp(
+  `^(?:(?:${CHAPTER_WORDS})\\s+(\\p{Nd}+|[ivxlc]+)(?![\\p{L}\\p{M}\\p{N}])[\\s.:–—-]*(.*)|(?:${PART_WORDS})\\s*[-–—]?\\s*(\\p{Nd}+)[\\s.:।–—-]*)$`,
+  "iu",
+);
+export function numberedLabel(text: string): { number: string; title: string } | undefined {
+  const [, chapter, title, part] = collapse(text).match(NUMBERED) ?? [];
+  return chapter ?? part ? { number: (chapter ?? part)!, title: title ?? "" } : undefined;
+}
+/** A line that is only "Chapter 4" or "भाग 4". */
+export const isOnlyLabel = (text: string) => text.length < 60 && numberedLabel(text)?.title === "";
 
 /** Parts of a book that are not for reading, and that nobody should spend a chapter on. */
 const NOT_READING =
-  /^((half[- ]?)?title( page)?|cover( page)?|copyright.*|colophon|imprint|dedication|also by.*|((table|list) of )?(contents|chapters|illustrations|plates)|transcriber.{0,2}s?.? notes?)\W*$/i;
+  /^(start|(half[- ]?)?title( page)?|cover( page)?|copyright.*|colophon|imprint|dedication|also by.*|((table|list) of )?(contents|chapters|illustrations|plates)|transcriber.{0,2}s?.? notes?)\W*$/i;
 export const isForReading = (title: string) => !NOT_READING.test(title);
 
 export const collapse = (text: string) => text.replace(/\s+/g, " ").trim();

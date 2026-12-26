@@ -326,3 +326,28 @@ describe("footnotes and poems", () => {
     ]);
   });
 });
+
+describe("chapters that are only marked by a plain line", () => {
+  const titles = async (pages: Record<string, string>) =>
+    (await parseEpub(await makeEpub(pages), "x", dom)).book.chapters.map((chapter) => [chapter.title, text(chapter).join(" ")]);
+
+  it("start at the line, which is not read as text", async () => {
+    expect(
+      await titles({
+        cover: page("<p>गोदान</p><p>प्रेमचंद</p>"),
+        one: page("<p>भाग 1</p><p>वह घर में है।</p>"),
+        two: page("<p>भाग 2</p><p>वह खेत में है।</p><div>भाग 3</div><p>वह गाँव में है।</p>"),
+      }),
+    ).toEqual([["भाग 1", "वह घर में है।"], ["भाग 2", "वह खेत में है।"], ["भाग 3", "वह गाँव में है।"]]);
+  });
+
+  it("give way to real headings", async () => {
+    expect(await titles({ one: page("<h2>रास्ता</h2><p>भाग 1</p><p>वह घर में है।</p>") })).toEqual([["रास्ता", "भाग 1 वह घर में है।"]]);
+  });
+
+  it("are not found inside a sentence", async () => {
+    expect(await titles({ one: page("<h2>रास्ता</h2><p>घर।</p>"), two: page("<p>भाग 2 में वह घर में है।</p>") })).toEqual([
+      ["रास्ता", "घर। भाग 2 में वह घर में है।"],
+    ]);
+  });
+});

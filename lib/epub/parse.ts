@@ -1,7 +1,7 @@
 import JSZip from "jszip";
 import { isSameTitle } from "../chapter-names";
 import type { Block, Book, Chapter, Sentence, TextRange } from "../types";
-import { collapse, type Entry, isChapterLabel, isForReading, readContents, resolveLink, takeChapterList, withoutStop } from "./contents";
+import { collapse, type Entry, isChapterLabel, isForReading, isOnlyLabel, readContents, resolveLink, takeChapterList, withoutStop } from "./contents";
 import { bookLanguage, checkedLanguage } from "./language";
 import { removeNoteMarks } from "./notes";
 import { splitSentences } from "./sentences";
@@ -156,6 +156,14 @@ function findStarts(doc: Document, path: string, bookTitle: string, entries: Ent
     const start = heading ?? target;
     if (!starts.has(start)) starts.set(start, (heading && titleOf(heading)) || entry.label);
   }
+  // Some books only have a plain line such as "भाग 4", and contents that don't list the chapters.
+  const isListed = entries.filter(({ label }) => isForReading(label)).length > 1;
+  if (!isListed && [...starts.values()].every((title) => !isForReading(title))) {
+    for (const line of doc.querySelectorAll("p, div")) {
+      const label = withoutStop(line.textContent ?? "");
+      if (!line.querySelector("p, div") && isOnlyLabel(label)) starts.set(line, label);
+    }
+  }
   return starts;
 }
 
@@ -205,7 +213,7 @@ function readPage(doc: Document, path: string, starts: Map<Element, string>): It
     if (start !== undefined) {
       endParagraph();
       items.push({ start });
-      if (/^h[1-6]$/.test(tag)) return;
+      if (/^h[1-6]$/.test(tag) || isOnlyLabel(element.textContent ?? "")) return;
     }
     if (tag === "br") {
       run.endLine(emphasised);
