@@ -44,6 +44,21 @@ redis.call("HINCRBY", KEYS[1], ARGV[3], amount)
 redis.call("EXPIRE", KEYS[1], ARGV[2])
 return "ok"`;
 
+/** Takes back what COUNT added. ARGV: free failures a day, field, amount, and for a chapter its ID and the characters one covers. */
+const GIVE_BACK = `
+if redis.call("HINCRBY", KEYS[1], "failures", 1) > tonumber(ARGV[1]) then return "ok" end
+local amount = tonumber(ARGV[3])
+if ARGV[4] then
+  local chapter = "chapter:" .. ARGV[4]
+  local before = tonumber(redis.call("HGET", KEYS[1], chapter) or "0")
+  local after = math.max(before - amount, 0)
+  local size = tonumber(ARGV[5])
+  redis.call("HSET", KEYS[1], chapter, after)
+  amount = math.ceil(before / size) - math.ceil(after / size)
+end
+redis.call("HINCRBY", KEYS[1], ARGV[2], -amount)
+return "ok"`;
+
 const RESERVE = `
 if tonumber(redis.call("GET", KEYS[1]) or "0") + tonumber(ARGV[2]) > tonumber(ARGV[1]) then return "site" end
 redis.call("INCRBY", KEYS[1], ARGV[2])
@@ -63,25 +78,33 @@ export type Use =
   /** Work on a chapter. The same chapter counts once a day, however many requests it takes, unless it is very long. */
   | { kind: "chapter"; chapter: string; characters: number };
 
-/** Counts something against a reader's daily limits, or throws. Call this before Sarvam. */
-export async function countUse(reader: string, use: Use): Promise<void> {
-  const { perDay, charactersPerChapter } = LIMITS;
-  const count =
+/**
+ * Counts something against a reader's daily limits, or throws. Call this before Sarvam.
+ * Call the function it returns if nothing came of it, so that it doesn't count.
+ */
+export async function countUse(reader: string, use: Use): Promise<() => Promise<void>> {
+  const { perDay, charactersPerChapter, freeFailuresPerDay } = LIMITS;
+  const [field, amount, limit, ...chapter] =
     use.kind === "meaning"
-      ? ["meanings", 1, perDay.meanings]
+      ? (["meanings", 1, perDay.meanings] as const)
       : use.kind === "clip"
-        ? ["clips", 1, perDay.clips]
-        : [
+        ? (["clips", 1, perDay.clips] as const)
+        : ([
             "chapters",
             use.characters,
             perDay.chapters,
             // Hashed, so that nothing about the book is stored.
             createHash("sha256").update(use.chapter).digest("base64url").slice(0, 16),
             charactersPerChapter,
-          ];
+          ] as const);
+  const key = `burrow:reader:${reader}:${today()}`;
   mustBeOk(
-    await redis().eval(COUNT, [`burrow:reader:${reader}:${today()}`, siteKey()], [SITE_CAP, KEEP_SECONDS, ...count]),
+    await redis().eval(COUNT, [key, siteKey()], [SITE_CAP, KEEP_SECONDS, field, amount, limit, ...chapter]),
   );
+  return async () => {
+    // If this fails, the reader's count is only too high.
+    await redis().eval(GIVE_BACK, [key], [freeFailuresPerDay, field, amount, ...chapter]).catch(() => {});
+  };
 }
 
 /**

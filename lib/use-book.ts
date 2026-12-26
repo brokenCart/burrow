@@ -7,7 +7,7 @@ import { pickImages } from "./cards";
 import type { LanguageCode } from "./config/languages";
 import { type ChapterResult, getBook, getChapter, getImage } from "./db";
 import { type Problem, problemOf } from "./live";
-import { isComplete, makeNext, type Progress, progressOf } from "./make-chapter";
+import { cardsToRead, isComplete, makeNext, type Progress, progressOf } from "./make-chapter";
 import type { Book, Chapter } from "./types";
 
 /** Alice, or a book saved on this device: undefined while it loads, null if it isn't here. */
@@ -55,6 +55,7 @@ export function useMadeChapter(book: Book, chapter: Chapter, lang: LanguageCode,
   const [made, setMade] = useState<{ lang: LanguageCode; result: ChapterResult }>();
   const [problem, setProblem] = useState<Problem>();
   const result = made?.lang === lang ? made.result : undefined;
+  const ready = result && cardsToRead(chapter, result.cards);
 
   useEffect(() => {
     let current = true;
@@ -78,15 +79,21 @@ export function useMadeChapter(book: Book, chapter: Chapter, lang: LanguageCode,
   }, [offline]);
 
   const complete = result !== undefined && isComplete(chapter, result);
-  const at = result?.cards.findIndex((card) => card.id === reading) ?? -1;
-  const needsMore = result !== undefined && !complete && !problem && result.cards.length - Math.max(at, 0) <= AHEAD;
+  const at = ready?.findIndex((card) => card.id === reading) ?? -1;
+  const needsMore = ready !== undefined && !complete && !problem && ready.length - Math.max(at, 0) <= AHEAD;
 
   useEffect(() => {
     if (!needsMore) return;
     let current = true;
     makeNext(book, chapter, lang).then(
       (next) => current && setMade({ lang, result: next }),
-      (error) => current && setProblem(problemOf(error)),
+      async (error) => {
+        // Some of it may have been made before the rest failed.
+        const saved = await getChapter(book.id, chapter.id, lang).catch(() => undefined);
+        if (!current) return;
+        if (saved) setMade({ lang, result: saved });
+        setProblem(problemOf(error));
+      },
     );
     return () => void (current = false);
     // The result is listed so that the next part starts when one arrives and more is still needed.
@@ -94,7 +101,7 @@ export function useMadeChapter(book: Book, chapter: Chapter, lang: LanguageCode,
 
   return {
     /** Undefined until this device's storage has been read. */
-    cards: result && pickImages(chapter, result.cards),
+    cards: ready && pickImages(chapter, ready),
     translations: result?.translations ?? [],
     complete,
     working: needsMore,

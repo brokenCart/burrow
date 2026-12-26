@@ -63,9 +63,9 @@ const writeJson = (name: string, value: unknown) =>
 async function generateCards(lang: LanguageCode, translations: Translation[]): Promise<Card[]> {
   const shared = { bookTitle: book.title, lang, bookNotes: ALICE_NOTES[lang] };
   const cards = await Promise.all(
-    batches(CARD_BATCH).map((batch) => {
+    batches(CARD_BATCH).map(async (batch) => {
       const ids = new Set(batch.map((s) => s.id));
-      return makeCards(
+      const { cards, error } = await makeCards(
         client,
         {
           ...shared,
@@ -76,6 +76,8 @@ async function generateCards(lang: LanguageCode, translations: Translation[]): P
         },
         budget.hooks,
       );
+      if (error) throw error;
+      return cards;
     }),
   );
   return pickImages(chapter, cards.flat());

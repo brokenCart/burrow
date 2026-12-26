@@ -1,6 +1,6 @@
 import type { SarvamAIClient } from "sarvamai";
 import { z } from "zod";
-import { language, sarvamRoute } from "@/lib/api";
+import { language, logError, sarvamRoute } from "@/lib/api";
 import { RUPEES } from "@/lib/config/limits";
 import type { LanguageCode } from "@/lib/config/languages";
 import { VOICES } from "@/lib/config/voices";
@@ -9,7 +9,8 @@ import { speak } from "@/lib/sarvam/speak";
 import { wordStarts } from "@/lib/spoken";
 import { reserve } from "@/lib/usage";
 
-export const maxDuration = 60;
+// Sarvam gets 45 seconds to speak. Finding the words comes after that.
+export const maxDuration = 120;
 
 /** Recordings that are timed must stay under 30 seconds. Speech runs at about 14 characters a second. */
 const MAX_TIMED = 300;
@@ -32,7 +33,7 @@ async function findStarts(client: SarvamAIClient, audio: Buffer, text: string, l
     await settle(Math.min(MAX_SECONDS, end + 1) * RUPEES.perSecondHeard);
     return wordStarts(text, heard, end);
   } catch (error) {
-    console.error("/api/speak timing", error instanceof Error ? error.message.slice(0, 200) : "failed");
+    logError("/api/speak timing", error);
     return [];
   }
 }

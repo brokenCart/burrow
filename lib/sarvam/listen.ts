@@ -3,6 +3,9 @@ import { LANGUAGES, type LanguageCode } from "../config/languages";
 import type { HeardWord } from "../spoken";
 import { SarvamError, toSarvamError } from "./chat";
 
+/** The reader is waiting for a recording that is already made, so this can't take long. */
+const PATIENCE = { timeoutInSeconds: 12 };
+
 /** Finds when each word of a recording is spoken. The recording can be up to 30 seconds long. */
 export async function hearWords(client: SarvamAIClient, audio: Buffer, lang: LanguageCode): Promise<HeardWord[]> {
   let words: HeardWord[] | undefined;
@@ -13,7 +16,7 @@ export async function hearWords(client: SarvamAIClient, audio: Buffer, lang: Lan
       mode: "verbatim",
       language_code: LANGUAGES[lang].speech,
       timestamp_granularity: "word",
-    });
+    }, PATIENCE);
     words = response.words;
   } catch (error) {
     throw toSarvamError(error);

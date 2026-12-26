@@ -42,6 +42,24 @@ it("counts a chapter once, stops at the limit, and lets a started chapter finish
   await expect(work("c1", LIMITS.charactersPerChapter)).rejects.toMatchObject({ limit: "reader" });
 });
 
+it("does not count what failed, until there are too many failures in a day", async () => {
+  const other = `${reader}-failed`;
+  const chapter = { kind: "chapter", chapter: "c1", characters: LIMITS.charactersPerChapter + 1 } as const;
+  const count = (field: string) => redis().hget(`burrow:reader:${other}:2001-01-01`, field);
+  try {
+    // Counted as two chapters, and both come back. The part that worked stays.
+    await countUse(other, { ...chapter, characters: 100 });
+    await (await countUse(other, chapter))();
+    expect(await count("chapters")).toBe(1);
+    for (let n = 1; n < LIMITS.freeFailuresPerDay; n++) await (await countUse(other, { kind: "clip" }))();
+    expect(await count("clips")).toBe(0);
+    await (await countUse(other, { kind: "clip" }))();
+    expect(await count("clips")).toBe(1);
+  } finally {
+    await redis().del(`burrow:reader:${other}:2001-01-01`);
+  }
+});
+
 it("counts a very long chapter as several, so a whole book can't pass as one", async () => {
   const other = `${reader}-long`;
   const part = LIMITS.charactersPerChapter / 4;

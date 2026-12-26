@@ -15,15 +15,28 @@ export type Problem = {
 /** The most a request body can hold, in bytes. */
 const MAX_BODY = 100_000;
 
-const refuse = (status: number, problem: Problem["problem"]) =>
-  Response.json(
-    { problem, ...(status === 429 && problem !== "busy" ? { resetsAt: resetsAt().toISOString() } : {}) } satisfies Problem,
-    { status },
-  );
+const refuse = (status: number, problem: Problem["problem"]) => Response.json({ problem } satisfies Problem, { status });
+
+/** What to tell the reader about something that went wrong on the way to Sarvam or back. */
+export function explain(error: unknown): { status: number; why: Problem } {
+  if (error instanceof LimitError) {
+    const problem = error.limit === "reader" ? "readerLimit" : "siteLimit";
+    return { status: 429, why: { problem, resetsAt: resetsAt().toISOString() } };
+  }
+  if (!(error instanceof SarvamError)) return { status: 503, why: { problem: "unavailable" } };
+  if (error.status === 402) return { status: 503, why: { problem: "credits" } };
+  if (error.status === 429) return { status: 503, why: { problem: "busy" } };
+  return { status: 502, why: { problem: "sarvam" } };
+}
+
+/** Only the message: the error itself can hold book text. */
+export const logError = (where: string, error: unknown) =>
+  console.error(where, error instanceof Error ? error.message.slice(0, 200) : "failed");
 
 /**
  * Wraps a route that calls Sarvam. In order: check the session, check the input,
  * count the use, and only then run. If any step fails, Sarvam is not called.
+ * A run that fails doesn't count against the reader.
  */
 export function sarvamRoute<Schema extends z.ZodType>(
   schema: Schema,
@@ -42,16 +55,17 @@ export function sarvamRoute<Schema extends z.ZodType>(
 
       const apiKey = process.env.SARVAM_API_KEY;
       if (!apiKey) throw new Error("SARVAM_API_KEY is not set.");
-      await countUse(reader, useOf(input.data));
-      return await run(createSarvamClient(apiKey), input.data);
+      const giveBack = await countUse(reader, useOf(input.data));
+      try {
+        return await run(createSarvamClient(apiKey), input.data);
+      } catch (error) {
+        await giveBack();
+        throw error;
+      }
     } catch (error) {
-      if (error instanceof LimitError) return refuse(429, error.limit === "reader" ? "readerLimit" : "siteLimit");
-      // Only the message: the error itself can hold book text.
-      console.error(new URL(request.url).pathname, error instanceof Error ? error.message.slice(0, 200) : "failed");
-      if (!(error instanceof SarvamError)) return refuse(503, "unavailable");
-      if (error.status === 402) return refuse(503, "credits");
-      if (error.status === 429) return refuse(503, "busy");
-      return refuse(502, "sarvam");
+      if (!(error instanceof LimitError)) logError(new URL(request.url).pathname, error);
+      const { status, why } = explain(error);
+      return Response.json(why, { status });
     }
   };
 }

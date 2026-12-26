@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as db from "@/lib/db";
-import { batchesOf, isComplete, makeNext, progressOf, sectionsOf } from "@/lib/make-chapter";
+import { batchesOf, cardsToRead, isComplete, makeNext, progressOf, sectionsOf } from "@/lib/make-chapter";
 import type { Book, Chapter } from "@/lib/types";
 
 /** A chapter with paragraphs of these many sentences. */
@@ -20,18 +20,28 @@ const bookOf = (chapter: Chapter): Book => ({ id: "b1", title: "Test", sourceLan
 type Sent = { sentences: { id: string }[]; before?: { translation?: string }[] };
 const calls: { route: string; body: Sent }[] = [];
 let failOn: ((route: string, count: number) => boolean) | undefined;
+/** Answers the next request for cards with one for every ten sentences, except these. */
+let loseCards: number[] | undefined;
 
 beforeEach(async () => {
   await db.closeDb();
   globalThis.indexedDB = new IDBFactory();
   calls.length = 0;
   failOn = undefined;
+  loseCards = undefined;
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     const route = url.split("/").at(-1)!;
     const body = JSON.parse(String(init.body)) as Sent;
     calls.push({ route, body });
     if (failOn?.(route, calls.length)) return Response.json({ problem: "readerLimit" }, { status: 429 });
     const ids = body.sentences.map((s) => s.id);
+    if (route === "cards" && loseCards) {
+      const lost = loseCards;
+      loseCards = undefined;
+      const scenes = Array.from({ length: Math.ceil(ids.length / 10) }, (_, i) => ids.slice(i * 10, i * 10 + 10));
+      const cards = scenes.map((scene) => ({ id: `${scene[0]}-card`, chapterId: "c1", sentenceIds: scene, headline: "h", body: "b" }));
+      return Response.json({ cards: cards.filter((_, i) => !lost.includes(i)), why: { problem: "sarvam" } });
+    }
     return Response.json(
       route === "translate"
         ? { translations: ids.map((id) => ({ sentenceId: id, lang: "hi", text: `हिन्दी ${id}` })) }
@@ -92,6 +102,24 @@ describe("makeNext", () => {
     calls.length = 0;
     await makeNext(book, chapter, "hi");
     expect(calls.map((c) => c.route)).toEqual(["cards"]);
+  });
+
+  it("keeps the cards that worked when one fails, and pays only for the missing one", async () => {
+    const chapter = chapterOf(30);
+    const book = bookOf(chapter);
+    loseCards = [1];
+    await expect(makeNext(book, chapter, "hi")).rejects.toMatchObject({ why: { problem: "sarvam" } });
+    const kept = (await db.getChapter("b1", "c1", "hi"))!;
+    expect(kept.cards.map((card) => card.id)).toEqual(["c1-p1-s1-card", "c1-p1-s21-card"]);
+    // The one after the gap waits its turn.
+    expect(cardsToRead(chapter, kept.cards).map((card) => card.id)).toEqual(["c1-p1-s1-card"]);
+    expect(progressOf(chapter, kept)).toBe("partly");
+
+    calls.length = 0;
+    const result = await makeNext(book, chapter, "hi");
+    expect(calls.map((c) => [c.route, c.body.sentences.length])).toEqual([["cards", 10]]);
+    expect(cardsToRead(chapter, result.cards).map((card) => card.id)).toEqual(["c1-p1-s1-card", "c1-p1-s11-card", "c1-p1-s21-card"]);
+    expect(isComplete(chapter, result)).toBe(true);
   });
 
   it("does not translate a book that is already in the reader's language", async () => {

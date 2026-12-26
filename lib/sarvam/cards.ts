@@ -17,13 +17,14 @@ type Input = Omit<CardsInput, "scene" | "lines"> & {
  * Makes one card for each scene in a batch of about 40 sentences: 4 for a full
  * batch, fewer for a short one. They come back in story order, without images.
  *
- * Each scene is a separate request, so a card cannot borrow from another scene.
+ * Each scene is a separate request, so a card cannot borrow from another scene. If one
+ * fails, the others are paid for already, so they still come back, with the error.
  */
-export function makeCards(
+export async function makeCards(
   client: SarvamAIClient,
   { sentences, translations, chapterId, ...input }: Input,
   hooks?: ChatHooks,
-): Promise<Card[]> {
+): Promise<{ cards: Card[]; error?: unknown }> {
   // Many English books put speech in ‘ ’. As “ ”, its lines can be found and quoted.
   const textOf = new Map(
     translations.map((t) => [t.sentenceId, input.lang === "en" ? tidyQuotes(t.text, "en") : t.text]),
@@ -69,5 +70,10 @@ export function makeCards(
     );
   };
 
-  return Promise.all(cutScenes(sentences).map(makeCard));
+  const results = await Promise.allSettled(cutScenes(sentences).map(makeCard));
+  const cards = results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
+  const failed = results.find((result) => result.status === "rejected");
+  if (!failed) return { cards };
+  if (cards.length === 0) throw failed.reason;
+  return { cards, error: failed.reason };
 }

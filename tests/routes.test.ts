@@ -37,6 +37,8 @@ const post = (route: Route, cookie: string, body: unknown = inputs[route]) =>
 
 /** Every address the code tried to reach. */
 const reached: string[] = [];
+/** Answers Sarvam's requests instead, given what was sent. */
+let sarvam: ((body: string) => Response) | undefined;
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
 
 /** Stands in for Google and Sarvam. */
@@ -60,9 +62,10 @@ const cookiesOf = (response: Response) =>
 
 /** Goes through the real sign-in, with only Google replaced. */
 async function signIn(googleId: string) {
-  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
     reached.push(url);
+    if (sarvam && url.includes("sarvam")) return sarvam(String(init?.body));
     return answer(url, googleId);
   }));
   const start = await auth.handler(
@@ -86,6 +89,7 @@ const sarvamCalls = () => reached.filter((url) => url.includes("sarvam"));
 
 beforeEach(() => {
   reached.length = 0;
+  sarvam = undefined;
   evaluate.mockReset().mockResolvedValue("ok");
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -199,4 +203,49 @@ it("translates for a signed-in reader within the limits", async () => {
   const response = await post("translate", cookie);
   expect(await response.json()).toEqual({ translations: [{ sentenceId: "c1-p1-s1", lang: "hi", text: "वह गिर गई।" }] });
   expect(sarvamCalls()).toHaveLength(1);
+});
+
+describe("when Sarvam fails", () => {
+  /** What was given back to the reader: the name of the count, and how much. */
+  const givenBack = () =>
+    evaluate.mock.calls.filter(([script]) => String(script).includes("failures")).map(([, , args]) => (args as unknown[]).slice(1, 3));
+
+  it.each([
+    ["translate", ["chapters", 9]], ["cards", ["chapters", 9]], ["define", ["meanings", 1]], ["speak", ["clips", 1]],
+  ] as const)("does not count /api/%s against the reader", async (route, use) => {
+    const { cookie } = await signIn("1");
+    sarvam = () => Response.json({ error: { message: "down" } }, { status: 500 });
+    expect((await post(route, cookie)).status).toBe(502);
+    expect(givenBack()).toEqual([use]);
+  });
+
+  it("counts what worked", async () => {
+    const { cookie } = await signIn("1");
+    expect((await post("translate", cookie)).status).toBe(200);
+    expect(givenBack()).toEqual([]);
+  });
+
+  it("still sends the cards that were made, and says why one is missing", async () => {
+    const { cookie } = await signIn("1");
+    const ids = Array.from({ length: 20 }, (_, i) => i + 1);
+    const body = {
+      ...inputs.cards,
+      sentences: ids.map((n) => s(n, `Sentence ${n}.`)),
+      translations: ids.map((n) => ({ sentenceId: `c1-p1-s${n}`, text: `वाक्य ${n}।` })),
+    };
+    const content = JSON.stringify({ line: "none", headline: "शीर्षक", body1: "एक।", body2: "दो।" });
+    sarvam = (sent) =>
+      sent.includes("Sentence 1.") ? Response.json({ choices: [{ finish_reason: "stop", message: { content } }] }) : Response.json({}, { status: 429 });
+    const response = await post("cards", cookie, body);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ cards: [{ id: "c1-p1-s1-card" }], why: { problem: "busy" } });
+    expect(givenBack()).toEqual([]);
+  });
+
+  it("still sends the recording when its words can't be found", async () => {
+    const { cookie } = await signIn("1");
+    sarvam = () => Response.json({ request_id: "1", audios: ["c291bmQ="] });
+    const response = await post("speak", cookie, { ...inputs.speak, timed: true });
+    expect(await response.json()).toEqual({ audio: "c291bmQ=", starts: [] });
+  });
 });

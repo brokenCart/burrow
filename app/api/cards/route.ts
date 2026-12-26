@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { chapterRef, language, longText, sarvamRoute, sentence, title, uniqueIds } from "@/lib/api";
+import { chapterRef, explain, language, logError, longText, sarvamRoute, sentence, title, uniqueIds } from "@/lib/api";
 import { makeCards } from "@/lib/sarvam/cards";
 import { chatSpending } from "@/lib/usage";
 
@@ -26,12 +26,14 @@ export const POST = sarvamRoute(
     chapter: `${bookId} ${chapterId} ${lang}`,
     characters: sentences.reduce((sum, { text }) => sum + text.length, 0),
   }),
-  async (client, { translations, ...request }) =>
-    Response.json({
-      cards: await makeCards(
-        client,
-        { ...request, translations: translations.map((item) => ({ ...item, lang: request.lang })) },
-        chatSpending,
-      ),
-    }),
+  async (client, { translations, ...request }) => {
+    const { cards, error } = await makeCards(
+      client,
+      { ...request, translations: translations.map((item) => ({ ...item, lang: request.lang })) },
+      chatSpending,
+    );
+    if (!error) return Response.json({ cards });
+    logError("/api/cards, some of them", error);
+    return Response.json({ cards, why: explain(error).why });
+  },
 );

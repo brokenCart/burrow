@@ -1,6 +1,6 @@
 import type { LanguageCode } from "./config/languages";
 import { addToChapter, type ChapterResult, getChapter } from "./db";
-import { ask } from "./live";
+import { ask, LiveError, type Problem } from "./live";
 import type { Book, Card, Chapter, Sentence, Translation } from "./types";
 
 /** A section gives about two cards, so the first ones appear quickly. */
@@ -44,19 +44,41 @@ export function batchesOf(sentences: Sentence[]): Sentence[][] {
   return batches;
 }
 
-const isMade = (section: Sentence[], cards: Card[]) => {
+/** The first sentences in a row that have no card yet. */
+function withoutCards(section: Sentence[], cards: Card[]): Sentence[] {
   const covered = new Set(cards.flatMap((card) => card.sentenceIds));
-  return section.every(({ id }) => covered.has(id));
-};
+  const start = section.findIndex(({ id }) => !covered.has(id));
+  if (start < 0) return [];
+  const length = section.slice(start).findIndex(({ id }) => covered.has(id));
+  return section.slice(start, length < 0 ? undefined : start + length);
+}
+
+const isMade = (section: Sentence[], cards: Card[]) => withoutCards(section, cards).length === 0;
 
 export const isComplete = (chapter: Chapter, { cards }: ChapterResult) =>
   sectionsOf(chapter).every((section) => isMade(section, cards));
+
+/**
+ * The cards in story order, up to the first one that is missing. When one card of a part
+ * fails, those after it are kept but wait, so that nobody skips a scene without knowing.
+ */
+export function cardsToRead(chapter: Chapter, cards: Card[]): Card[] {
+  const starting = new Map(cards.map((card) => [card.sentenceIds[0], card]));
+  const sentences = sentencesOf(chapter);
+  const ready: Card[] = [];
+  for (let at = 0; at < sentences.length; at += ready.at(-1)!.sentenceIds.length) {
+    const card = starting.get(sentences[at]!.id);
+    if (!card) break;
+    ready.push(card);
+  }
+  return ready;
+}
 
 /** How much of a chapter can be read already. "partly" once there is a card to open. */
 export type Progress = "none" | "partly" | "ready";
 
 export const progressOf = (chapter: Chapter, result?: ChapterResult): Progress =>
-  !result?.cards.length ? "none" : isComplete(chapter, result) ? "ready" : "partly";
+  !result || !cardsToRead(chapter, result.cards).length ? "none" : isComplete(chapter, result) ? "ready" : "partly";
 
 const nothing: ChapterResult = { translations: [], cards: [] };
 const running = new Map<string, Promise<ChapterResult>>();
@@ -104,11 +126,19 @@ async function makePart(book: Book, chapter: Chapter, lang: LanguageCode): Promi
   }
 
   const done = translated();
-  const { cards } = await ask<{ cards: Card[] }>("cards", {
-    ...shared,
-    chapterTitle: chapter.title.slice(0, 300),
-    sentences: section.map(({ id, text }) => ({ id, text })),
-    translations: section.map(({ id }) => ({ sentenceId: id, text: done.get(id) })),
-  });
-  return addToChapter(place, { cards });
+  // Only what is missing, so that cards made before a failure are not paid for again.
+  for (let missing; (missing = withoutCards(section, saved.cards)).length > 0; ) {
+    const { cards, why } = await ask<{ cards: Card[]; why?: Problem }>("cards", {
+      ...shared,
+      chapterTitle: chapter.title.slice(0, 300),
+      sentences: missing.map(({ id, text }) => ({ id, text })),
+      translations: missing.map(({ id }) => ({ sentenceId: id, text: done.get(id) })),
+    });
+    const before = saved.cards.length;
+    saved = await addToChapter(place, { cards });
+    if (why) throw new LiveError(why);
+    // An answer that adds nothing would go on for ever.
+    if (saved.cards.length === before) throw new LiveError({ problem: "sarvam" });
+  }
+  return saved;
 }

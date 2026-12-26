@@ -7,6 +7,11 @@ export const LIMITS = {
     clips: 20,
   },
   /**
+   * A request that fails doesn't count, but Sarvam may still charge for it. After this many
+   * a day they count after all, so that nobody can use up the site's money on failures.
+   */
+  freeFailuresPerDay: 20,
+  /**
    * The server can't check what a chapter is, so one that is longer than this counts as
    * two, and so on. It is about 20,000 characters of the book: each is sent twice, once
    * to be translated and once for the cards.

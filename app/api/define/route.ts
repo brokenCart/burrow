@@ -3,7 +3,8 @@ import { language, longText, sarvamRoute, title } from "@/lib/api";
 import { defineWords } from "@/lib/sarvam/define";
 import { chatSpending } from "@/lib/usage";
 
-export const maxDuration = 60;
+// Sarvam gets 45 seconds, and a second try.
+export const maxDuration = 120;
 
 const input = z
   .object({

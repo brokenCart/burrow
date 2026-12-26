@@ -9,7 +9,7 @@ import { LIMITS } from "@/lib/config/limits";
 import { ALICE } from "@/lib/alice-book";
 import { chapterNames, isSameTitle } from "@/lib/chapter-names";
 import { getChapter } from "@/lib/db";
-import { isComplete } from "@/lib/make-chapter";
+import { cardsToRead, isComplete } from "@/lib/make-chapter";
 import { cardPassage } from "@/lib/reading";
 import { cardSpeech } from "@/lib/spoken";
 import { pickImages } from "@/lib/cards";
@@ -236,7 +236,7 @@ export function LivePassagePage({ bookId, chapterId, cardId }: { bookId: string;
 
   if (opened === null) return <Missing />;
   if (!opened || made?.lang !== lang) return <Opening />;
-  const cards = pickImages(opened.chapter, made.cards);
+  const cards = pickImages(opened.chapter, cardsToRead(opened.chapter, made.cards));
   const at = cards.findIndex((card) => card.id === cardId);
   if (at < 0) return <Missing href={`/book/${bookId}`} />;
   return (
