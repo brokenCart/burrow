@@ -47,20 +47,15 @@ The cards lead people into the book; they don't replace it. Every card links to 
 
 ## Capabilities and Constraints
 
-- **Languages:** Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, Odia and English. Interface text starts with Hindi and English, and falls back to English.
+- **Languages:** Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, Odia and English. The interface is in all of them. A first visit asks which one to use.
 - **Input:** EPUB only. PDF is out of scope.
 - **Privacy:** books are parsed in the browser and stored in IndexedDB. Only the text being processed is sent to the server. The server saves usage counts only, never names, emails or book text.
 - **Sign-in:** none for opening the app or using the Alice demo. Google sign-in is required for anything that calls Sarvam live, and is requested at that moment with a one-line reason.
-- **Starting limits per user per day:** 3 chapters, 50 word meanings, 20 audio clips. A site-wide daily cap also applies. Limits reset at midnight IST; anything already generated stays readable.
+- **Starting limits per user per day:** 3 chapters, 50 word meanings, 20 audio clips. A site-wide cap of ₹50 a day also applies. Requests that fail don't count, up to 20 a day. Limits reset at midnight IST; anything already generated stays readable.
 - **Card truth:** cards say only what their source sentences say. A headline in quotation marks must translate a real line.
 - **Pictures:** the book's own illustrations only; no generated images. A scene without one gets a typographic card.
 - **Failures:** show the real error, never placeholder results.
 - **Selection:** highlights only the text the reader selected. The matching text in the other language, shown in `docs/design.png`, was dropped because it could not be made accurate enough in every language. If time runs short, saved items go first, then a second book.
-
-Undecided:
-
-- The site-wide daily cap's value.
-- Which languages the pre-processed Alice demo ships in, beyond Hindi.
 
 ## Brand Commitments
 
@@ -76,7 +71,8 @@ Undecided:
 - `books/alice.epub`: *Alice's Adventures in Wonderland* by Lewis Carroll, illustrated by John Tenniel. The brief describes it as an illustrated, public-domain edition. Credit both in the README.
 - `docs/design.png`: approved feed, passage and selection screens. The library screen has no mockup.
 - `docs/claude-code-prompt.md`: the full build brief.
-- No app code or generated translations exist yet. There are no user research findings, testimonials, usage figures or press; do not invent any.
+- The app is built, and chapter 1 of Alice ships in all 11 languages with audio and word meanings. Only the Hindi and English have been checked by a reader of the language.
+- There are no user research findings, testimonials, usage figures or press; do not invent any.
 
 ## Product Principles
 
@@ -91,6 +87,7 @@ Undecided:
 Target WCAG 2.2 AA. Also required by the brief:
 
 - 44px touch targets and visible focus.
+- Everything works from a keyboard, including word meanings.
 - Correct `lang` on every piece of text, including mixed-language passages.
 - Respect for reduced motion.
 - Enough line height for Indic scripts, whose marks sit above and below the line.

@@ -6,9 +6,10 @@ Read `docs/claude-code-prompt.md` (the full brief), `PRODUCT.md` and `docs/desig
 
 ## Status
 
-- `PRODUCT.md` is written. The repo is public at https://github.com/brokenCart/burrow, with `main` pushed.
-- No app code exists and Sarvam has not been called yet.
-- **Next: milestone 1.** The user has approved the plan and the start of milestone 1.
+This plan is kept as a record. The code for all six milestones is written, and the README describes the app as it is now.
+
+- The repo is public at https://github.com/brokenCart/burrow.
+- Still to check before submitting: the live site, with Google sign-in, on a real phone.
 
 ## Approved decisions
 
