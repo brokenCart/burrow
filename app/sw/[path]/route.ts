@@ -6,7 +6,11 @@ const pages = [
   "/",
   "/offline",
   "/words",
-  ...Object.keys(ALICE_CHAPTERS).flatMap((chapterId) => [`/alice/${chapterId}`, `/alice/${chapterId}/read`]),
+  ...Object.entries(ALICE_CHAPTERS).flatMap(([chapterId, { languages }]) => [
+    `/alice/${chapterId}`,
+    `/alice/${chapterId}/read`,
+    ...languages.hi!.cards.map((card) => `/alice/${chapterId}/${card.id}`),
+  ]),
 ];
 const revision = crypto.randomUUID();
 

@@ -34,13 +34,14 @@ const VIEW_KEY = "burrow-view";
 /** Room for the controls along the bottom while a chapter is read aloud. */
 const BAR = 104;
 
-/** A chapter to read, in the reader's language, the author's, or both. The cards lead into it. */
+/** The text behind one card, or a whole chapter, in the reader's language, the author's, or both. */
 export function Passage({
   bookId,
   feed,
   number,
   chapterTitle,
   titleLang,
+  card,
   cards,
   more = false,
   book,
@@ -60,6 +61,9 @@ export function Passage({
   number?: number;
   chapterTitle: string;
   titleLang: string;
+  /** The card whose text this is. Left out for a whole chapter. */
+  card?: Pick<Card, "id" | "sentenceIds">;
+  /** The cards that cover the text. */
   cards: Pick<Card, "id" | "sentenceIds">[];
   /** The rest of the chapter is on its way. */
   more?: boolean;
@@ -95,29 +99,32 @@ export function Passage({
 
   const translated = new Map(translations.map((item) => [item.sentenceId, item.text]));
 
-  const [cardId, setCardId] = useState<string>();
+  const [cardId, setCardId] = useState(card?.id);
+  /** The address of this page, without a place in it. */
+  const page = `${feed}/${card?.id ?? "read"}`;
 
   // The page is built in Hindi, and a reader's own book opens late, so the browser can't find the place itself.
-  useLayoutEffect(() => {
+  const goToPlace = useEffectEvent(() => {
     const id = decodeURIComponent(location.hash.slice(1));
     if (!id) return;
     const start = document.getElementById(id);
     if (start) start.scrollIntoView({ behavior: "instant" });
     // That far isn't made yet in this language. This is the nearest there is.
-    else if (/-s\d+$/.test(id)) article.current!.lastElementChild?.scrollIntoView({ block: "end", behavior: "instant" });
-  }, []);
+    else if (!card && /-s\d+$/.test(id)) article.current!.lastElementChild?.scrollIntoView({ block: "end", behavior: "instant" });
+  });
+  useLayoutEffect(() => goToPlace(), []);
 
   /** Keeps the sentence at the top of the screen as the reader's place, here and in the address. */
   const keepPlace = useEffectEvent(() => {
     const at = sentenceAt(article.current!, header.current!.getBoundingClientRect().bottom);
     if (!at) return;
-    setStored(placeKey(bookId), `${feed}/read#${at}`);
+    setStored(placeKey(bookId), `${page}#${at}`);
     // So that opening the page again leads here too. With its own state, Next.js takes no notice.
     history.replaceState(history.state, "", `#${at}`);
-    const card = cards.find(({ sentenceIds }) => sentenceIds.includes(at));
-    if (!card) return;
-    setCardId(card.id);
-    onReading?.(card.id);
+    const covering = cards.find(({ sentenceIds }) => sentenceIds.includes(at));
+    if (!covering) return;
+    setCardId(covering.id);
+    onReading?.(covering.id);
   });
   useEffect(() => {
     let timer = setTimeout(() => keepPlace(), 0);
@@ -218,7 +225,7 @@ export function Passage({
     if (!tapped || !meaning) return;
     const { sentenceId, side, text: word } = tapped;
     const sentence = textOf(sentenceId, side);
-    const href = `${feed}/read?in=${lang}#${sentenceId}`;
+    const href = `${page}?in=${lang}#${sentenceId}`;
     // Without storage the reader still sees the meaning. It just isn't kept.
     saveWord({ bookId, word, wordLang, lang, meaning, matchLang, sentence, href }).catch(() => {});
   });
@@ -255,9 +262,9 @@ export function Passage({
     const before = lastSpoken.current?.getBoundingClientRect();
     lastSpoken.current = at;
     if (!at) return;
-    const card = cards.find(({ sentenceIds }) => sentenceIds.includes(spoken!));
+    const covering = cards.find(({ sentenceIds }) => sentenceIds.includes(spoken!));
     // Nothing scrolls while the phone is locked, but more of the chapter still has to be made in time.
-    if (card) onReading?.(card.id);
+    if (covering) onReading?.(covering.id);
     const [top, bottom] = [header.current!.getBoundingClientRect().bottom, innerHeight - BAR];
     const box = at.getBoundingClientRect();
     if (before && (before.bottom < top || before.top > innerHeight)) return;
@@ -305,7 +312,7 @@ export function Passage({
         text: join(ids, "translation"),
         sourceLang,
         original: join(ids, "original"),
-        href: `${feed}/read?in=${lang}#${ids[0]}`,
+        href: `${page}?in=${lang}#${ids[0]}`,
       });
       finish("saved");
     } catch {
@@ -406,7 +413,7 @@ export function Passage({
           </h1>
           <button
             type="button"
-            aria-label={!chapter.playing ? t.listenChapter : chapter.playing.paused ? t.listen : t.pause}
+            aria-label={!chapter.playing ? (card ? t.listen : t.listenChapter) : chapter.playing.paused ? t.listen : t.pause}
             onClick={listenToChapter}
             className="flex size-tap shrink-0 items-center justify-center"
           >

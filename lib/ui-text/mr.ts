@@ -89,6 +89,8 @@ export const mr: UiText = {
   remove: "काढून टाका",
   toLibrary: "पुस्तकांकडे परत जा",
   toCard: "कार्डकडे परत जा",
+  nextPassage: "पुढचा उतारा",
+  wholeChapter: "पूर्ण प्रकरण वाचा",
   view: "कोणत्या भाषेत वाचायचं",
   readingSettings: "वाचनाची सेटिंग",
   textSize: "अक्षरांचा आकार",

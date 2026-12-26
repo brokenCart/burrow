@@ -89,6 +89,8 @@ export const ta: UiText = {
   remove: "நீக்கு",
   toLibrary: "புத்தகங்களுக்குத் திரும்பு",
   toCard: "அட்டைக்குத் திரும்பு",
+  nextPassage: "அடுத்த பகுதி",
+  wholeChapter: "முழு அத்தியாயத்தையும் படியுங்கள்",
   view: "எந்த மொழியில் படிப்பது",
   readingSettings: "வாசிப்பு அமைப்புகள்",
   textSize: "எழுத்து அளவு",

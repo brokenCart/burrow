@@ -1,7 +1,6 @@
-import { ToReading } from "@/components/to-reading";
+import { LivePassagePage } from "@/components/live-book";
 
-/** An address from when each card had a page of its own. */
-export default async function OldPassagePage({ params }: PageProps<"/book/[bookId]/[chapterId]/[cardId]">) {
-  const { bookId, chapterId, cardId } = await params;
-  return <ToReading feed={`/book/${bookId}/${chapterId}`} cardId={cardId} />;
+/** The book is only on the reader's device, so the page is put together there. */
+export default async function Page({ params }: PageProps<"/book/[bookId]/[chapterId]/[cardId]">) {
+  return <LivePassagePage {...await params} />;
 }

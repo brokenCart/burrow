@@ -89,6 +89,8 @@ export const bn: UiText = {
   remove: "মুছুন",
   toLibrary: "বইয়ের তালিকায় ফিরুন",
   toCard: "কার্ডে ফিরুন",
+  nextPassage: "পরের অংশ",
+  wholeChapter: "পুরো অধ্যায় পড়ুন",
   view: "কোন ভাষায় পড়বেন",
   readingSettings: "পড়ার সেটিংস",
   textSize: "লেখার আকার",

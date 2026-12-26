@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ALICE_CHAPTERS } from "@/lib/alice";
 import type { LanguageCode } from "@/lib/config/languages";
 import type { Block } from "@/lib/types";
-import { pieces, readingUnits, textSoFar } from "@/lib/reading";
+import { cardPassage, pieces, readingUnits, textSoFar } from "@/lib/reading";
 import { cardSpeech, spokenWords } from "@/lib/spoken";
 import { type Meanings, wordKey, wordsIn } from "@/lib/words";
 
@@ -61,6 +61,23 @@ describe("a chapter that is still being made", () => {
   });
 });
 
+describe("cardPassage", () => {
+  const p = (id: string, count: number): Block => ({
+    type: "p",
+    id,
+    sentences: Array.from({ length: count }, (_, i) => ({ id: `${id}-s${i + 1}`, text: "." })),
+  });
+  const blocks: Block[] = [p("p1", 3), { type: "img", id: "i1", src: "" }, p("p2", 2), p("p3", 1)];
+  const shown = (...sentenceIds: string[]) =>
+    cardPassage(blocks, { sentenceIds }).map((b) => (b.type === "p" ? b.sentences.map((s) => s.id).join(" ") : b.id));
+
+  it("has only the card's own sentences, even when it starts or ends inside a paragraph", () => {
+    expect(shown("p1-s2")).toEqual(["p1-s2", "i1"]);
+    expect(shown("p1-s3", "p2-s1")).toEqual(["p1-s3", "i1", "p2-s1"]);
+    expect(shown("p2-s2", "p3-s1")).toEqual(["p2-s2", "p3-s1"]);
+  });
+});
+
 describe("lines of a poem", () => {
   it("end where the book ends them, also at the end of a sentence", () => {
     const line = (text: string) => ({ emphasised: false, marked: false, text });
@@ -75,6 +92,11 @@ describe.each(Object.values(ALICE_CHAPTERS))("Alice chapter $number", ({ chapter
   it("has a picture file entry for every illustration", () => {
     const ids = chapter.blocks.filter((b) => b.type === "img").map((b) => b.id);
     expect(Object.keys(pictures)).toEqual(ids);
+  });
+
+  it("shows every picture once across the cards' own texts", () => {
+    const passages = languages.hi!.cards.flatMap((card) => cardPassage(chapter.blocks, card));
+    expect(passages.filter((b) => b.type === "img").map((b) => b.id)).toEqual(Object.keys(pictures));
   });
 
   it("has cards that cover every sentence once, the same ones in each language", () => {

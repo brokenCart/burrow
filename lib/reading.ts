@@ -53,3 +53,22 @@ export function textSoFar(blocks: Block[], cards: Pick<Card, "sentenceIds">[]): 
   }
   return text;
 }
+
+/**
+ * The part of a chapter that a card covers: its own sentences, and the pictures
+ * between them. A picture just after the last sentence belongs to that sentence.
+ */
+export function cardPassage(blocks: Block[], card: Pick<Card, "sentenceIds" | "imageId">): Block[] {
+  const ids = new Set(card.sentenceIds);
+  const passage: Block[] = [];
+  for (const block of blocks) {
+    if (block.type === "p") {
+      const sentences = block.sentences.filter((sentence) => ids.has(sentence.id));
+      if (sentences.length > 0) passage.push({ ...block, sentences });
+      else if (passage.length > 0) break;
+    } else if (passage.length > 0 || block.id === card.imageId) {
+      passage.push(block);
+    }
+  }
+  return passage;
+}

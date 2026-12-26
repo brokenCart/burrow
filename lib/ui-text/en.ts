@@ -90,6 +90,8 @@ export const en: UiText = {
   remove: "Remove",
   toLibrary: "Back to books",
   toCard: "Back to the card",
+  nextPassage: "Next passage",
+  wholeChapter: "Read the whole chapter",
   view: "Languages to show",
   readingSettings: "Reading settings",
   textSize: "Text size",

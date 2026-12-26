@@ -89,6 +89,8 @@ export const or: UiText = {
   remove: "ହଟାନ୍ତୁ",
   toLibrary: "ବହି ତାଲିକାକୁ ଫେରନ୍ତୁ",
   toCard: "କାର୍ଡକୁ ଫେରନ୍ତୁ",
+  nextPassage: "ପରବର୍ତ୍ତୀ ଅଂଶ",
+  wholeChapter: "ପୂରା ଅଧ୍ୟାୟ ପଢ଼ନ୍ତୁ",
   view: "କେଉଁ ଭାଷାରେ ପଢ଼ିବେ",
   readingSettings: "ପଢ଼ିବା ସେଟିଂସ୍",
   textSize: "ଅକ୍ଷର ଆକାର",

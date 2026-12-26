@@ -89,6 +89,8 @@ export const kn: UiText = {
   remove: "ತೆಗೆದುಹಾಕಿ",
   toLibrary: "ಪುಸ್ತಕಗಳಿಗೆ ಹಿಂತಿರುಗಿ",
   toCard: "ಕಾರ್ಡ್‌ಗೆ ಹಿಂತಿರುಗಿ",
+  nextPassage: "ಮುಂದಿನ ಭಾಗ",
+  wholeChapter: "ಪೂರ್ತಿ ಅಧ್ಯಾಯ ಓದಿ",
   view: "ಯಾವ ಭಾಷೆಯಲ್ಲಿ ಓದಬೇಕು",
   readingSettings: "ಓದುವ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
   textSize: "ಅಕ್ಷರ ಗಾತ್ರ",

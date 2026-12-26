@@ -8,7 +8,7 @@ import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { LIMITS } from "@/lib/config/limits";
 import { ALICE } from "@/lib/alice-book";
 import { chapterNames, isSameTitle } from "@/lib/chapter-names";
-import { textSoFar } from "@/lib/reading";
+import { cardPassage, textSoFar } from "@/lib/reading";
 import { cardSpeech } from "@/lib/spoken";
 import type { Book, Chapter } from "@/lib/types";
 import { uiText } from "@/lib/ui-text";
@@ -24,6 +24,7 @@ import { BackIcon, PartlyIcon, ReadyIcon } from "./icons";
 import { LanguagePicker } from "./language-picker";
 import { Missing, Opening } from "./message";
 import { Passage } from "./passage";
+import { PassageEnd } from "./passage-end";
 import { ProblemNote } from "./problem-note";
 import { ReadingSettings } from "./reading-settings";
 
@@ -215,7 +216,8 @@ function Working({ children }: { children: string }) {
   );
 }
 
-export function LivePassagePage({ bookId, chapterId }: { bookId: string; chapterId: string }) {
+/** The text behind one card, or the whole chapter if there is no card in the address. */
+export function LivePassagePage({ bookId, chapterId, cardId }: { bookId: string; chapterId: string; cardId?: string }) {
   const opened = useOpened(bookId, chapterId);
   const wanted = useLanguage();
   // Saved sentences remember their language, which may not be the one in use now.
@@ -223,18 +225,21 @@ export function LivePassagePage({ bookId, chapterId }: { bookId: string; chapter
   const lang = saved && saved in LANGUAGES ? (saved as LanguageCode) : wanted;
   if (opened === undefined) return <Opening />;
   if (opened === null) return <Missing />;
-  if (bookId === ALICE.id) return <ReadyAlice page={`${chapterId}/read`} />;
-  return <LivePassage key={lang} {...opened} lang={lang} />;
+  if (bookId === ALICE.id) return <ReadyAlice page={`${chapterId}/${cardId ?? "read"}`} />;
+  return <LivePassage key={`${lang} ${cardId}`} {...opened} lang={lang} cardId={cardId} />;
 }
 
-/** A chapter to read, as far as it has been made. More is made as the reader gets near the end of that. */
-function LivePassage({ book, chapter, index, lang }: { book: Book; chapter: Chapter; index: number; lang: LanguageCode }) {
-  const { lang: ui, t } = uiText(useLanguage());
+type LivePassageProps = { book: Book; chapter: Chapter; index: number; lang: LanguageCode; cardId?: string };
+
+/** What has been made of a chapter, or one card's part of it. More is made as the reader gets near the end of that. */
+function LivePassage({ book, chapter, index, lang, cardId }: LivePassageProps) {
+  const wanted = useLanguage();
+  const { lang: ui, t } = uiText(wanted);
   const router = useRouter();
   const sourceLang = book.sourceLang as LanguageCode;
-  /** The book is already in the reader's language, so nothing has to be made before they can read it. */
-  const whole = lang === sourceLang;
-  const [reading, setReading] = useState<string>();
+  /** The whole chapter is already in the reader's language, so nothing has to be made before they can read it. */
+  const whole = !cardId && lang === sourceLang;
+  const [reading, setReading] = useState(cardId);
   const made = useMadeChapter(book, chapter, lang, reading, !whole);
   const { cards, translations, problem, retry } = made;
   const complete = whole || made.complete;
@@ -253,12 +258,28 @@ function LivePassage({ book, chapter, index, lang }: { book: Book; chapter: Chap
   const name = names.chapters[index]!;
   useTitle(name.title || names.title);
 
-  // Nothing is made in this language yet. The cards come first, and show how far that has got.
-  const nothing = cards?.length === 0 && !whole;
+  // A card is named after its first sentence. In another language the cards can be cut differently.
+  const first = cardId?.replace(/-card$/, "");
+  const at = first ? (cards?.findIndex(({ sentenceIds }) => sentenceIds.includes(first)) ?? -1) : -1;
+  const card = cards?.[at];
+
+  // This isn't made in this language yet. The cards come first, and show how far that has got.
+  const nothing = cards !== undefined && (cardId ? !card : cards.length === 0 && !whole);
   useEffect(() => {
     if (nothing) router.replace(feed);
   }, [nothing, router, feed]);
   if (!cards || nothing) return <Opening />;
+
+  const nextCard = card && cards[at + 1];
+  // A saved passage can be in another language than the reader's.
+  const inLang = lang === wanted ? "" : `?in=${lang}`;
+  const end = complete ? (
+    <ChapterEnd ui={ui} number={name.number} next={next ? `/book/${book.id}/${next.id}` : "none"} />
+  ) : (
+    <div role="status">
+      {problem ? <ProblemNote why={problem} what="chapter" ui={ui} onRetry={retry} /> : <Working>{t.moreText}</Working>}
+    </div>
+  );
 
   return (
     <Passage
@@ -267,28 +288,29 @@ function LivePassage({ book, chapter, index, lang }: { book: Book; chapter: Chap
       number={name.number}
       chapterTitle={name.title}
       titleLang={names.lang}
-      cards={cards}
-      more={!complete && !problem}
+      card={card}
+      cards={card ? [card] : cards}
+      more={!card && !complete && !problem}
       book={names.title}
       sourceLang={sourceLang}
       lang={lang}
-      blocks={complete ? chapter.blocks : textSoFar(chapter.blocks, cards)}
+      blocks={card ? cardPassage(chapter.blocks, card) : complete ? chapter.blocks : textSoFar(chapter.blocks, cards)}
       translations={translations}
       pictures={pictures}
       find={find}
       onTapWord={load}
       onReading={setReading}
       end={
-        complete ? (
-          <ChapterEnd
+        card ? (
+          <PassageEnd
             ui={ui}
-            number={name.number}
-            next={next ? `/book/${book.id}/${next.id}` : "none"}
-          />
+            next={nextCard && `${feed}/${nextCard.id}${inLang}`}
+            whole={`${feed}/read${inLang}#${card.sentenceIds[0]}`}
+          >
+            {end}
+          </PassageEnd>
         ) : (
-          <div role="status">
-            {problem ? <ProblemNote why={problem} what="chapter" ui={ui} onRetry={retry} /> : <Working>{t.moreText}</Working>}
-          </div>
+          end
         )
       }
     />

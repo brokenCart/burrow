@@ -89,6 +89,8 @@ export const pa: UiText = {
   remove: "ਹਟਾਓ",
   toLibrary: "ਕਿਤਾਬਾਂ ’ਤੇ ਵਾਪਸ ਜਾਓ",
   toCard: "ਕਾਰਡ ’ਤੇ ਵਾਪਸ ਜਾਓ",
+  nextPassage: "ਅਗਲਾ ਅੰਸ਼",
+  wholeChapter: "ਪੂਰਾ ਅਧਿਆਇ ਪੜ੍ਹੋ",
   view: "ਕਿਸ ਭਾਸ਼ਾ ਵਿੱਚ ਪੜ੍ਹਨਾ ਹੈ",
   readingSettings: "ਪੜ੍ਹਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ",
   textSize: "ਅੱਖਰਾਂ ਦਾ ਆਕਾਰ",

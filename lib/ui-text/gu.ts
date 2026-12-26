@@ -89,6 +89,8 @@ export const gu: UiText = {
   remove: "કાઢી નાખો",
   toLibrary: "પુસ્તકો પર પાછા જાઓ",
   toCard: "કાર્ડ પર પાછા જાઓ",
+  nextPassage: "આગલો અંશ",
+  wholeChapter: "આખું પ્રકરણ વાંચો",
   view: "કઈ ભાષામાં વાંચવું છે",
   readingSettings: "વાંચવાનાં સેટિંગ",
   textSize: "અક્ષરનું કદ",

@@ -89,6 +89,8 @@ export const te: UiText = {
   remove: "తీసేయండి",
   toLibrary: "పుస్తకాలకు తిరిగి వెళ్లండి",
   toCard: "కార్డుకు తిరిగి వెళ్లండి",
+  nextPassage: "తర్వాతి భాగం",
+  wholeChapter: "పూర్తి అధ్యాయం చదవండి",
   view: "ఏ భాషలో చదవాలి",
   readingSettings: "చదివే సెట్టింగ్‌లు",
   textSize: "అక్షరాల పరిమాణం",
