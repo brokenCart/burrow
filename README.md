@@ -2,6 +2,8 @@
 
 **Fall into any book, in your language.**
 
+**Try it: [burrow-five.vercel.app](https://burrow-five.vercel.app)**. The Alice demo needs no account.
+
 Burrow turns the chapters of a book into cards you can swipe through, written in the Indian language you read best. When a card pulls you in, open the passage behind it, with the author's own words next to the translation. From there you can go on to the next passage, or read the whole chapter on one page.
 
 Made for the Sarvam Year-End Hackathon, in the "Read More Books" track.
