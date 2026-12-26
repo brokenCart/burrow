@@ -60,3 +60,12 @@ export const CloseIcon = () => (
     <path d="m5 5 14 14M19 5 5 19" />
   </svg>
 );
+
+export const ShareIcon = () => (
+  <svg {...line} strokeWidth={2} className="size-5">
+    <path d="m8.6 10.7 6.8-4M8.6 13.3l6.8 4" />
+    <circle cx="6" cy="12" r="3" />
+    <circle cx="18" cy="5.2" r="3" />
+    <circle cx="18" cy="18.8" r="3" />
+  </svg>
+);

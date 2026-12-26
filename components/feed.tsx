@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Picture } from "@/lib/alice";
 import type { LanguageCode } from "@/lib/config/languages";
+import { drawCard, sharePicture } from "@/lib/card-picture";
 import { headlineSize, longestWord } from "@/lib/headline";
 import { setPlace } from "@/lib/stored";
 import { spokenWords } from "@/lib/spoken";
@@ -11,7 +12,7 @@ import { uiText } from "@/lib/ui-text";
 import type { Card, Chapter } from "@/lib/types";
 import { type Clip, usePlayer } from "@/lib/use-player";
 import { LinkButton, OutlineButton } from "./button";
-import { BackIcon, PauseIcon, PlayIcon } from "./icons";
+import { BackIcon, PauseIcon, PlayIcon, ShareIcon } from "./icons";
 import { LanguagePicker } from "./language-picker";
 import { LineArt } from "./line-art";
 import { ProblemNote } from "./problem-note";
@@ -102,8 +103,30 @@ export function Feed({
   const { current, word, failed, toggle, stop } = usePlayer();
   const playing = current?.id;
   const main = useRef<HTMLElement>(null);
+  const [shared, setShared] = useState<{ id: string; state: "drawing" | "downloaded" | "failed" }>();
   /** The cards after these fade in, because the reader may be looking at where they appear. */
   const [atFirst] = useState(waited ? 0 : cards.length);
+
+  async function share(card: Card, color: string) {
+    const { id, headline, body, imageId } = card;
+    const { title, titleLang, author, authorLang = titleLang } = header;
+    setShared({ id, state: "drawing" });
+    try {
+      const picture = await drawCard({
+        headline,
+        body,
+        lang,
+        title: { text: title, lang: titleLang },
+        author: author ? { text: author, lang: authorLang } : undefined,
+        picture: imageId ? pictures[imageId] : undefined,
+        color: color.replace("bg-", "--color-"),
+      });
+      const done = await sharePicture(picture, `burrow-${id}.png`);
+      setShared(done === "downloaded" ? { id, state: done } : undefined);
+    } catch {
+      setShared({ id, state: "failed" });
+    }
+  }
 
   // Remember the card in the middle of the screen. Cards can be taller than the screen.
   useEffect(() => {
@@ -137,6 +160,8 @@ export function Feed({
         const isCurrent = playing === card.id;
         const isPlaying = isCurrent && !current?.paused;
         const spoken = isCurrent ? word : -1;
+        const color = COLORS[index % COLORS.length]!;
+        const sharing = shared?.id === card.id ? shared.state : undefined;
         const arrive = index >= atFirst ? "arrive" : "";
         const problem = failed?.id === card.id ? failed.problem : undefined;
         const headline = (
@@ -154,7 +179,7 @@ export function Feed({
             id={card.id}
             className="flex min-h-[calc(100svh-4.75rem)] snap-start flex-col md:grid md:grid-cols-2"
           >
-            <div className={`flex flex-1 flex-col ${COLORS[index % COLORS.length]}`}>
+            <div className={`flex flex-1 flex-col ${color}`}>
               {index === 0 && <FeedHeader {...header} />}
               {picture ? (
                 <div className={`relative mx-gutter my-3 min-h-48 flex-1 ${arrive}`}>
@@ -176,9 +201,21 @@ export function Feed({
               {picture && (
                 <div className="@container mb-2">{headline}</div>
               )}
-              <p lang={lang} className="max-w-prose text-card wrap-break-word">
-                <SpokenText text={card.body} word={spoken - spokenWords(card.headline).length} />
-              </p>
+              <div className="flex max-w-prose items-start gap-2">
+                <p lang={lang} className="min-w-0 flex-1 text-card wrap-break-word">
+                  <SpokenText text={card.body} word={spoken - spokenWords(card.headline).length} />
+                </p>
+                <button
+                  type="button"
+                  aria-label={t.share}
+                  title={t.share}
+                  disabled={sharing === "drawing"}
+                  onClick={() => share(card, color)}
+                  className="-mt-2 -mr-3 flex size-tap shrink-0 items-center justify-center rounded-control hover:bg-ink/5 active:bg-ink/10 disabled:text-muted"
+                >
+                  <ShareIcon />
+                </button>
+              </div>
               <div className="mt-6 flex max-w-md gap-2.5">
                 <LinkButton href={`${feed}/${card.id}`} className="flex-1">
                   {t.readPassage}
@@ -191,6 +228,8 @@ export function Feed({
               <div role="status" className="mt-3 text-label empty:mt-0">
                 {isCurrent && current?.loading && t.preparingAudio}
                 {problem === "playback" && t.audioFailed}
+                {!isCurrent && !problem && sharing === "downloaded" && t.pictureSaved}
+                {!isCurrent && !problem && sharing === "failed" && t.pictureFailed}
                 {problem && problem !== "playback" && <ProblemNote why={problem} what="audio" ui={ui} />}
               </div>
             </div>

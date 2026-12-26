@@ -39,7 +39,7 @@ The cards lead people into the book; they don't replace it. Every card links to 
 ## Operating Context
 
 - **Library:** go on with the book read last, open another, upload an EPUB, or choose a language. Alice is there as a demo, and comes first only for a reader with no books.
-- **Feed:** swipe through one scene per card, with a picture, a short headline and two simple lines. Read the passage or listen.
+- **Feed:** swipe through one scene per card, with a picture, a short headline and two simple lines. Read the passage or listen. A card can be shared as a picture, which is drawn on the reader's device.
 - **Names:** the title, author and chapter names of a reader's own book are translated once for each language, and kept. The title and author are translated in the library, and the chapter names when the book is opened. Until then, or if that fails, they stay as the book has them. The name of a part is shown once, above its chapters.
 - **Passage:** switch between the reader's language, both, and the original. A card opens only its own text, with the next passage after it. A link at the end opens the whole chapter as one page. Both remember the sentence the reader got to. Tap a word for its meaning. The text size, a dark page and the language can be changed there, and in the library, on the cards and in the chapter list too. The chapter can be read aloud from any sentence, within the daily limit on audio clips.
 - **My words:** every word that is looked up, with its meaning and sentence. The meanings can be hidden for review.
