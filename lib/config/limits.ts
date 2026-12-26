@@ -5,6 +5,8 @@ export const LIMITS = {
     chapters: 3,
     meanings: 50,
     clips: 20,
+    /** Chapter names to translate. Even a very long book has fewer. */
+    names: 500,
   },
   /**
    * A request that fails doesn't count, but Sarvam may still charge for it. After this many

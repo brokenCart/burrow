@@ -61,10 +61,12 @@ describe("db", () => {
       await db.saveBook(book(id), new Map([["a.jpg", new Blob(["picture"])]]));
       await db.addToChapter([id, "c1", "hi"], { cards: [card] });
       await db.saveMeaning([id, "s1", "hi", "word"], { text: "meaning" });
+      await db.addNames(id, "hi", { One: "एक" });
     }
     await db.deleteBook("b1");
     expect([await db.getBook("b1"), await db.getImage("b1", "a.jpg")]).toEqual([undefined, undefined]);
     expect([await db.getChapter("b1", "c1", "hi"), await db.getMeaning("b1", "s1", "hi", "word")]).toEqual([undefined, undefined]);
+    expect([await db.getNames("b1", "hi"), await db.getNames("b2", "hi")]).toEqual([undefined, { One: "एक" }]);
     expect(await db.getChapter("b2", "c1", "hi")).toBeDefined();
     expect(await db.getImage("b2", "a.jpg")).toBeDefined();
   });
@@ -139,5 +141,6 @@ describe("the reader's words", () => {
     await db.saveWord(word("one"));
     expect(await db.listWords()).toHaveLength(1);
     expect(await db.listBooks()).toHaveLength(1);
+    expect(await db.addNames("b1", "hi", { One: "एक" })).toEqual({ One: "एक" });
   });
 });

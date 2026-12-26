@@ -13,6 +13,7 @@ const { auth, signedInReader } = await import("@/lib/auth");
 const routes = {
   translate: (await import("@/app/api/translate/route")).POST,
   cards: (await import("@/app/api/cards/route")).POST,
+  names: (await import("@/app/api/names/route")).POST,
   define: (await import("@/app/api/define/route")).POST,
   speak: (await import("@/app/api/speak/route")).POST,
 };
@@ -25,6 +26,7 @@ const inputs = {
     sentences: [s(1, "She fell.")], translations: [{ sentenceId: "c1-p1-s1", text: "वह गिर गई।" }],
   },
   define: { bookTitle: "Test", sourceLang: "en", lang: "hi", wordLang: "en", word: "fell", original: "She fell.", translation: "वह गिर गई।" },
+  names: { bookTitle: "Test", sourceLang: "en", lang: "hi", names: ["The Storm", "The Road"] },
   speak: { text: "वह गिर गई।", lang: "hi", timed: false },
 };
 type Route = keyof typeof routes;
@@ -211,7 +213,7 @@ describe("when Sarvam fails", () => {
     evaluate.mock.calls.filter(([script]) => String(script).includes("failures")).map(([, , args]) => (args as unknown[]).slice(1, 3));
 
   it.each([
-    ["translate", ["chapters", 9]], ["cards", ["chapters", 9]], ["define", ["meanings", 1]], ["speak", ["clips", 1]],
+    ["translate", ["chapters", 9]], ["cards", ["chapters", 9]], ["names", ["names", 2]], ["define", ["meanings", 1]], ["speak", ["clips", 1]],
   ] as const)("does not count /api/%s against the reader", async (route, use) => {
     const { cookie } = await signIn("1");
     sarvam = () => Response.json({ error: { message: "down" } }, { status: 500 });

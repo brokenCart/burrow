@@ -28,12 +28,14 @@ type HeaderProps = {
   number?: number;
   /** Shown when the chapter has no number. */
   chapterTitle?: string;
+  /** The language of the chapter title, if it is another one. */
+  chapterLang?: string;
   /** The reader's language. */
   lang: LanguageCode;
   back: string;
 };
 
-export function FeedHeader({ title, author, titleLang, number, chapterTitle, lang, back }: HeaderProps) {
+export function FeedHeader({ title, author, titleLang, number, chapterTitle, chapterLang = titleLang, lang, back }: HeaderProps) {
   const { lang: ui, t } = uiText(lang);
   return (
     <header className="relative z-10 flex flex-wrap items-start justify-between pr-gutter pl-2.5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
@@ -50,7 +52,7 @@ export function FeedHeader({ title, author, titleLang, number, chapterTitle, lan
         </h1>
         <p className="text-label">
           {author && <span lang={titleLang}>{author}{(number || chapterTitle) && ", "}</span>}
-          {number ? <span className="whitespace-nowrap">{t.chapter(number)}</span> : <span lang={titleLang}>{chapterTitle}</span>}
+          {number ? <span className="whitespace-nowrap">{t.chapter(number)}</span> : <span lang={chapterLang}>{chapterTitle}</span>}
         </p>
       </div>
       <div className="ml-auto flex items-center gap-1">

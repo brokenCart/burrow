@@ -15,9 +15,14 @@ const NUMBERED = new RegExp(
   `^(?:(?:${CHAPTER_WORDS})\\s+(\\p{Nd}+|[ivxlc]+)(?![\\p{L}\\p{M}\\p{N}])[\\s.:–—-]*(.*)|(?:${PART_WORDS})\\s*[-–—]?\\s*(\\p{Nd}+)[\\s.:।–—-]*)$`,
   "iu",
 );
+/** "The New Flood - Chapter 4", where the name of a part comes first. */
+const NUMBERED_LAST = new RegExp(`^(.*[^\\s:–—-])\\s*[:–—-]\\s*(?:${CHAPTER_WORDS})\\s+(\\p{Nd}+|[ivxlc]+)\\.?$`, "iu");
 export function numberedLabel(text: string): { number: string; title: string } | undefined {
-  const [, chapter, title, part] = collapse(text).match(NUMBERED) ?? [];
-  return chapter ?? part ? { number: (chapter ?? part)!, title: title ?? "" } : undefined;
+  const line = collapse(text);
+  const [, chapter, title, part] = line.match(NUMBERED) ?? [];
+  if (chapter ?? part) return { number: (chapter ?? part)!, title: title ?? "" };
+  const [, name, last] = line.match(NUMBERED_LAST) ?? [];
+  return last ? { number: last, title: name! } : undefined;
 }
 /** A line that is only "Chapter 4" or "भाग 4". */
 export const isOnlyLabel = (text: string) => text.length < 60 && numberedLabel(text)?.title === "";

@@ -7,7 +7,6 @@ import { getClip } from "@/lib/clips";
 import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { LIMITS } from "@/lib/config/limits";
 import { ALICE } from "@/lib/alice-book";
-import { chapterNames, isSameTitle } from "@/lib/chapter-names";
 import { cardPassage, textSoFar } from "@/lib/reading";
 import { cardSpeech } from "@/lib/spoken";
 import type { Book, Chapter } from "@/lib/types";
@@ -15,6 +14,7 @@ import { uiText } from "@/lib/ui-text";
 import { useBook, useMadeChapter, usePictures, useProgress } from "@/lib/use-book";
 import { useLanguage } from "@/lib/use-language";
 import { useLiveMeanings } from "@/lib/use-live-meanings";
+import { isOneStory, type Names, useNames } from "@/lib/use-names";
 import { placeKey, useStored } from "@/lib/stored";
 import { useTitle } from "@/lib/use-title";
 import { LinkButton } from "./button";
@@ -28,21 +28,6 @@ import { PassageEnd } from "./passage-end";
 import { ProblemNote } from "./problem-note";
 import { ReadingSettings } from "./reading-settings";
 
-/**
- * What to call a book on screen. Alice's names are translated. A reader's own
- * book keeps the names it came with.
- */
-function namesOf(book: Book, lang: LanguageCode) {
-  const { title, author, chapters } =
-    book.id === ALICE.id ? uiText(lang).t.alice : { ...book, chapters: book.chapters.map((c) => c.title) };
-  // A story with no chapters has nothing to number.
-  const names = isOneStory(book) ? [{ title: chapters[0] || title }] : chapterNames(chapters);
-  return { title, author, chapters: names, lang: book.id === ALICE.id ? lang : book.sourceLang };
-}
-
-/** Only the first chapter of Alice is here so far, but it is not the whole book. */
-const isOneStory = (book: Book) => book.id !== ALICE.id && book.chapters.length === 1;
-
 /** The chapters of a book. A book that is one story opens straight away. */
 export function BookPage({ bookId }: { bookId: string }) {
   const book = useBook(bookId);
@@ -50,15 +35,15 @@ export function BookPage({ bookId }: { bookId: string }) {
   const { lang: ui, t } = uiText(wanted);
   const progress = useProgress(book, wanted);
   const place = useStored(placeKey(bookId));
-  const names = book ? namesOf(book, wanted) : undefined;
+  const names = useNames(book, wanted);
   useTitle(names?.title);
   const router = useRouter();
   const only = book && isOneStory(book) ? (place ?? `/book/${bookId}/${book.chapters[0]!.id}`) : undefined;
   useEffect(() => {
     if (only) router.replace(only);
   }, [only, router]);
-  if (book === undefined || only) return <Opening />;
-  if (!book || !names) return <Missing />;
+  if (book === null) return <Missing />;
+  if (!book || !names || only) return <Opening />;
   return (
     <main lang={ui} className="mx-auto max-w-2xl pb-[calc(env(safe-area-inset-bottom)+2.5rem)]">
       <header className="relative z-10 flex flex-wrap items-start justify-between pr-gutter pl-2.5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
@@ -84,13 +69,13 @@ export function BookPage({ bookId }: { bookId: string }) {
         <h2 className="mt-8 text-title font-semibold">{t.chapterList}</h2>
         <p className="mt-1 text-label text-muted">{t.chapterNote(LIMITS.perDay.chapters)}</p>
         <ol className="mt-3 divide-y divide-rule border-y border-rule">
-          {names.chapters.map(({ number, title }, index) => {
+          {names.chapters.map(({ number, title, lang }, index) => {
             const { id } = book.chapters[index]!;
             const made = progress[id] ?? "none";
             // Chapters with cards stand out from the ones that still have to be made.
             const weight = made === "none" ? "" : "font-semibold";
             const heading = title && (
-              <span lang={names.lang} className={`min-w-0 break-words ${weight}`}>
+              <span lang={lang} className={`min-w-0 break-words ${weight}`}>
                 {title}
               </span>
             );
@@ -117,15 +102,19 @@ export function BookPage({ bookId }: { bookId: string }) {
   );
 }
 
-/** Finds the book and the chapter, and shows why if they aren't there. */
-function useOpened(bookId: string, chapterId: string) {
+type Opened = { book: Book; chapter: Chapter; index: number; names: Names };
+
+/** Finds the book and the chapter: undefined while they load, null if they aren't there. */
+function useOpened(bookId: string, chapterId: string, lang: LanguageCode): Opened | null | undefined {
   const book = useBook(bookId);
   const index = book?.chapters.findIndex((chapter) => chapter.id === chapterId) ?? -1;
-  return book === undefined ? undefined : book && index >= 0 ? { book, chapter: book.chapters[index]!, index } : null;
+  const names = useNames(book, lang, Math.max(index, 0));
+  if (book === null || (book && index < 0)) return null;
+  return book && names && { book, chapter: book.chapters[index]!, index, names };
 }
 
 export function LiveFeedPage({ bookId, chapterId }: { bookId: string; chapterId: string }) {
-  const opened = useOpened(bookId, chapterId);
+  const opened = useOpened(bookId, chapterId, useLanguage());
   if (opened === undefined) return <Opening />;
   if (opened === null) return <Missing />;
   if (bookId === ALICE.id) return <ReadyAlice page={chapterId} />;
@@ -139,7 +128,7 @@ function ReadyAlice({ page }: { page: string }) {
   return <Opening />;
 }
 
-function LiveFeed({ book, chapter, index }: { book: Book; chapter: Chapter; index: number }) {
+function LiveFeed({ book, chapter, index, names }: Opened) {
   const lang = useLanguage();
   const { lang: ui, t } = uiText(lang);
   const [reading, setReading] = useState<string>();
@@ -156,7 +145,6 @@ function LiveFeed({ book, chapter, index }: { book: Book; chapter: Chapter; inde
   }, [hasCards]);
 
   const next = book.chapters[index + 1];
-  const names = namesOf(book, lang);
   const name = names.chapters[index]!;
   useTitle(names.title);
   const header = {
@@ -164,7 +152,8 @@ function LiveFeed({ book, chapter, index }: { book: Book; chapter: Chapter; inde
     author: names.author,
     titleLang: names.lang,
     number: name.number,
-    chapterTitle: isSameTitle(name.title, names.title) ? undefined : name.title,
+    chapterTitle: name.isBookTitle ? undefined : name.title,
+    chapterLang: name.lang,
     lang,
     back: isOneStory(book) ? "/" : `/book/${book.id}`,
   };
@@ -218,21 +207,21 @@ function Working({ children }: { children: string }) {
 
 /** The text behind one card, or the whole chapter if there is no card in the address. */
 export function LivePassagePage({ bookId, chapterId, cardId }: { bookId: string; chapterId: string; cardId?: string }) {
-  const opened = useOpened(bookId, chapterId);
   const wanted = useLanguage();
   // Saved sentences remember their language, which may not be the one in use now.
   const saved = useSearchParams().get("in");
   const lang = saved && saved in LANGUAGES ? (saved as LanguageCode) : wanted;
+  const opened = useOpened(bookId, chapterId, lang);
   if (opened === undefined) return <Opening />;
   if (opened === null) return <Missing />;
   if (bookId === ALICE.id) return <ReadyAlice page={`${chapterId}/${cardId ?? "read"}`} />;
   return <LivePassage key={`${lang} ${cardId}`} {...opened} lang={lang} cardId={cardId} />;
 }
 
-type LivePassageProps = { book: Book; chapter: Chapter; index: number; lang: LanguageCode; cardId?: string };
+type LivePassageProps = Opened & { lang: LanguageCode; cardId?: string };
 
 /** What has been made of a chapter, or one card's part of it. More is made as the reader gets near the end of that. */
-function LivePassage({ book, chapter, index, lang, cardId }: LivePassageProps) {
+function LivePassage({ book, chapter, index, names, lang, cardId }: LivePassageProps) {
   const wanted = useLanguage();
   const { lang: ui, t } = uiText(wanted);
   const router = useRouter();
@@ -254,7 +243,6 @@ function LivePassage({ book, chapter, index, lang, cardId }: LivePassageProps) {
   const { find, load } = useLiveMeanings({ ...book, sourceLang }, lang, textOf);
   const feed = `/book/${book.id}/${chapter.id}`;
   const next = book.chapters[index + 1];
-  const names = namesOf(book, lang);
   const name = names.chapters[index]!;
   useTitle(name.title || names.title);
 
@@ -287,7 +275,7 @@ function LivePassage({ book, chapter, index, lang, cardId }: LivePassageProps) {
       feed={feed}
       number={name.number}
       chapterTitle={name.title}
-      titleLang={names.lang}
+      titleLang={name.lang}
       card={card}
       cards={card ? [card] : cards}
       more={!card && !complete && !problem}

@@ -22,6 +22,10 @@ export function bookLanguage(declared: string | undefined): string {
   return LONG_CODES[code] ?? code;
 }
 
+/** Finds a letter of a script. */
+export const lettersIn = (script: string, flags = "u") =>
+  new RegExp(`\\p{Script=${script === "Odia" ? "Oriya" : script}}`, flags);
+
 const scriptOf = (lang: LanguageCode) => LANGUAGES[lang].script;
 
 /** Common words that only one of the two languages in Devanagari has. */
@@ -46,7 +50,7 @@ function devanagariLanguage(text: string): string {
 export function checkedLanguage(labelled: string, text: string): string {
   // A language that Burrow can't read may share a script with one that it can.
   if (!(labelled in LANGUAGES)) return labelled;
-  const count = (script: string) => text.match(new RegExp(`\\p{Script=${script === "Odia" ? "Oriya" : script}}`, "gu"))?.length ?? 0;
+  const count = (script: string) => text.match(lettersIn(script, "gu"))?.length ?? 0;
   const scripts = [...new Set(Object.values(LANGUAGES).map(({ script }) => script))];
   const [most, letters] = scripts.map((script) => [script, count(script)] as const).reduce((a, b) => (b[1] > a[1] ? b : a));
   if (letters === 0 || most === scriptOf(labelled as LanguageCode)) return labelled;

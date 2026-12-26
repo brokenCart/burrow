@@ -38,8 +38,12 @@ export type SavedWord = {
   savedAt: number;
 };
 
+/** Chapter names in one language, by what the book calls them. */
+export type TranslatedNames = Record<string, string>;
+
 type ChapterKey = [bookId: string, chapterId: string, lang: LanguageCode];
 type ImageKey = [bookId: string, src: string];
+type NamesKey = [bookId: string, lang: LanguageCode];
 type MeaningKey = [bookId: string, sentenceId: string, lang: LanguageCode, word: string];
 /** A recording, and when each of its words starts. No times means they could not be found. */
 export type StoredClip = { audio: Blob; starts: number[] };
@@ -55,14 +59,16 @@ interface BurrowDB extends DBSchema {
   audio: { key: AudioKey; value: StoredClip };
   saved: { key: SavedKey; value: SavedPassage };
   words: { key: WordKey; value: SavedWord };
+  names: { key: NamesKey; value: TranslatedNames };
 }
 
 let connection: Promise<IDBPDatabase<BurrowDB>> | undefined;
 
 function db() {
-  connection ??= openDB<BurrowDB>("burrow", 4, {
+  connection ??= openDB<BurrowDB>("burrow", 5, {
     // Version 3 was only used in development, and is the same as 2.
     upgrade(database, oldVersion) {
+      if (oldVersion < 5) database.createObjectStore("names");
       if (oldVersion < 4) database.createObjectStore("words");
       if (oldVersion < 2) database.createObjectStore("saved");
       if (oldVersion >= 1) return;
@@ -100,7 +106,7 @@ export async function saveBook(book: Book, images: Map<string, Blob>) {
 
 /** Removes a book and everything made for it. */
 export async function deleteBook(id: string) {
-  const stores = ["images", "chapters", "meanings", "saved", "words"] as const;
+  const stores = ["images", "chapters", "meanings", "saved", "words", "names"] as const;
   const tx = (await db()).transaction(["books", "audio", ...stores], "readwrite");
   // Every key in these stores is a list that starts with the book's ID, and lists sort after text.
   const all = IDBKeyRange.bound([id], [id, []]);
@@ -169,6 +175,17 @@ export async function addToChapter(key: ChapterKey, batch: Partial<ChapterResult
 function merge<T>(saved: T[], added: T[] = [], idOf: (item: T) => string): T[] {
   const ids = new Set(saved.map(idOf));
   return [...saved, ...added.filter((item) => !ids.has(idOf(item)))];
+}
+
+export const getNames = async (...key: NamesKey) => (await db()).get("names", key);
+
+/** Adds translated chapter names to the ones already kept, and returns them all. */
+export async function addNames(bookId: string, lang: LanguageCode, names: TranslatedNames) {
+  const tx = (await db()).transaction("names", "readwrite");
+  const all = { ...names, ...(await tx.store.get([bookId, lang])) };
+  await tx.store.put(all, [bookId, lang]);
+  await tx.done;
+  return all;
 }
 
 export const getMeaning = async (...key: MeaningKey) => (await db()).get("meanings", key);

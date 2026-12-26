@@ -29,6 +29,16 @@ describe("chapterNames", () => {
     expect(numbers(["अध्याय २: रास्ता", "অধ্যায় ১২", "பகுதி 3", "ಅಧ್ಯಾಯ ೪೫"])).toEqual([[2, "रास्ता"], [12, ""], [3, ""], [45, ""]]);
   });
 
+  it("finds the number after the name of a part, which starts again in each part", () => {
+    expect(chapterNames(["அளவுகள்", "புது வெள்ளம் - அத்தியாயம் 57", "சுழற்காற்று - அத்தியாயம் 1", "The Flood: Chapter IV"])).toEqual([
+      { title: "அளவுகள்" },
+      { number: 57, title: "புது வெள்ளம்" },
+      { number: 1, title: "சுழற்காற்று" },
+      { number: 4, title: "The Flood" },
+    ]);
+    expect(chapterNames(["The Last Chapter 1"])).toEqual([{ number: 1, title: "The Last Chapter 1" }]);
+  });
+
   it("does not take a sentence for a numbered part", () => {
     expect(chapterNames(["भाग 2 जीवन के"])).toEqual([{ number: 1, title: "भाग 2 जीवन के" }]);
   });

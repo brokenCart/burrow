@@ -75,6 +75,7 @@ function mustBeOk(answer: unknown) {
 export type Use =
   | { kind: "meaning" }
   | { kind: "clip" }
+  | { kind: "names"; count: number }
   /** Work on a chapter. The same chapter counts once a day, however many requests it takes, unless it is very long. */
   | { kind: "chapter"; chapter: string; characters: number };
 
@@ -89,14 +90,16 @@ export async function countUse(reader: string, use: Use): Promise<() => Promise<
       ? (["meanings", 1, perDay.meanings] as const)
       : use.kind === "clip"
         ? (["clips", 1, perDay.clips] as const)
-        : ([
-            "chapters",
-            use.characters,
-            perDay.chapters,
-            // Hashed, so that nothing about the book is stored.
-            createHash("sha256").update(use.chapter).digest("base64url").slice(0, 16),
-            charactersPerChapter,
-          ] as const);
+        : use.kind === "names"
+          ? (["names", use.count, perDay.names] as const)
+          : ([
+              "chapters",
+              use.characters,
+              perDay.chapters,
+              // Hashed, so that nothing about the book is stored.
+              createHash("sha256").update(use.chapter).digest("base64url").slice(0, 16),
+              charactersPerChapter,
+            ] as const);
   const key = `burrow:reader:${reader}:${today()}`;
   mustBeOk(
     await redis().eval(COUNT, [key, siteKey()], [SITE_CAP, KEEP_SECONDS, field, amount, limit, ...chapter]),
