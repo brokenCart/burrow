@@ -40,7 +40,7 @@ The cards lead people into the book; they don't replace it. Every card links to 
 
 - **Library:** open Alice, upload an EPUB, choose a language.
 - **Feed:** swipe through one scene per card, with a picture, a short headline and two simple lines. Read the passage or listen.
-- **Passage:** switch between the reader's language, both, and the original. The whole chapter is one page, which opens at the card's passage and remembers the sentence the reader got to. Tap a word for its meaning.
+- **Passage:** switch between the reader's language, both, and the original. The whole chapter is one page, which opens at the card's passage and remembers the sentence the reader got to. Tap a word for its meaning. The text size, a dark page and the language can be changed there.
 - **Selection:** select text in either language, then listen, save or copy.
 - Chapters are processed one at a time, when opened. Cards appear as each batch arrives.
 - The app shell, the Alice demo and previously opened books work offline. Anything that needs the network is disabled offline, with the reason given.

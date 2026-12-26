@@ -120,6 +120,42 @@
     }
   }
 
+  /* The dark page. The names keep their light meaning: "white" is the page, and "ink" is the text on it. */
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --color-ink: #ece7e2;
+    --color-white: #171514;
+    --color-selection: #24566e;
+    --color-handle: #7db8d3;
+    --color-tapped: #7a3526;
+    --color-muted: #a9a39d;
+    --color-rule: #3d3937;
+  }
+  /* The cards keep their colors, because the line art on them is black. */
+  html[data-theme="dark"] :is(.bg-card-red, .bg-card-blue, .line-art) {
+    --color-ink: #161414;
+    --color-white: #ffffff;
+    --color-muted: #5a5f63;
+    color: var(--color-ink);
+  }
+  html[data-theme="dark"] .line-art {
+    padding: 1rem;
+    background: var(--color-card-blue);
+  }
+  /* Sheets and bars are ink on a light page. Here they are only a little lighter than the page. */
+  html[data-theme="dark"] .panel {
+    --color-ink: #35302e;
+    --color-white: #ece7e2;
+    --color-muted: #8a827b;
+    --color-rule: #cfc9c3;
+  }
+
+  /* The reader's own text size. See HOLD_PAGE. */
+  [data-passage] {
+    --text-passage: calc(1.25rem * var(--text-scale, 1));
+    --text-original: calc(1.0625rem * var(--text-scale, 1));
+  }
+
   body {
     background: var(--color-white);
     color: var(--color-ink);

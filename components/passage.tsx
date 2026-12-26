@@ -12,13 +12,14 @@ import { pieces, readingUnits } from "@/lib/reading";
 import { placeKey, setStored, useStored } from "@/lib/stored";
 import type { Block, Card, Sentence, Translation } from "@/lib/types";
 import { uiText } from "@/lib/ui-text";
-import { useLanguage } from "@/lib/use-language";
+import { setLanguage, useLanguage } from "@/lib/use-language";
 import { usePlayer } from "@/lib/use-player";
 import { useSelectedText } from "@/lib/use-selected-text";
 import { useWordCursor } from "@/lib/use-word-cursor";
 import { BackIcon } from "./icons";
 import { LineArt } from "./line-art";
 import { ListenSheet } from "./listen-sheet";
+import { ReadingSettings } from "./reading-settings";
 import { type Done, SelectionBar } from "./selection-bar";
 import { SelectionLayer } from "./selection-layer";
 import { type Lookup, WordSheet } from "./word-sheet";
@@ -128,20 +129,30 @@ export function Passage({
     }
   }
 
-  /** Changes the languages shown without losing the reader's place. */
-  function show(next: View) {
+  /** Makes a change that moves the text, without losing the reader's place. */
+  function keepingPlace(change: () => void) {
     const place = readingPosition();
-    flushSync(() => {
-      clear();
-      setTapped(undefined);
-      keyboard.clear();
-      setStored(VIEW_KEY, next);
-    });
+    flushSync(change);
     // At the very top there is no place to keep.
     if (!place || window.scrollY === 0) return;
     const box = place.element.getBoundingClientRect();
     const through = place.through > 0 ? place.through * box.height : 0;
     window.scrollBy({ top: box.top + through - place.top, behavior: "instant" });
+  }
+
+  const show = (next: View) =>
+    keepingPlace(() => {
+      clear();
+      setTapped(undefined);
+      keyboard.clear();
+      setStored(VIEW_KEY, next);
+    });
+
+  /** The page opens again in the new language, at the sentence in the address. */
+  function changeLanguage(next: LanguageCode) {
+    // The language of a saved passage counts only until the reader picks another.
+    history.replaceState(null, "", `${location.pathname}${location.hash}`);
+    setLanguage(next);
   }
 
   function tap(event: MouseEvent) {
@@ -311,11 +322,12 @@ export function Passage({
           >
             <BackIcon />
           </Link>
-          <h1 className="truncate pt-1 text-title font-semibold">
+          <h1 className="flex-1 truncate pt-1 text-title font-semibold">
             {number && t.chapter(number)}
             {number && chapterTitle && ": "}
             <span lang={titleLang}>{chapterTitle}</span>
           </h1>
+          <ReadingSettings ui={ui} lang={lang} onLanguage={changeLanguage} keepPlace={keepingPlace} />
         </div>
         <fieldset hidden={oneText} className="flex gap-6 border-b-[1.5px] border-rule">
           <legend className="sr-only">{t.view}</legend>
@@ -343,7 +355,7 @@ export function Passage({
         data-passage
         onClick={tap}
         onKeyDown={keyboard.onKeyDown}
-        className="peer relative isolate flex pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none] flex-col gap-8 px-gutter pt-5 pb-12"
+        className="peer relative isolate flex pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none] flex-col gap-8 px-gutter pt-5 pb-12 wrap-break-word"
       >
         {/* Where the Tab key enters the text. It has a fixed place, so that focusing it never scrolls the page. */}
         <span
@@ -358,13 +370,9 @@ export function Passage({
             const picture = pictures[block.id];
             return (
               picture && (
-                <LineArt
-                  key={block.id}
-                  picture={picture}
-                  alt={block.alt ?? ""}
-                  lang={sourceLang}
-                  className="mx-auto h-auto w-3/5"
-                />
+                <div key={block.id} className={`mx-auto w-3/5 ${picture.inColor ? "" : "line-art"}`}>
+                  <LineArt picture={picture} alt={block.alt ?? ""} lang={sourceLang} className="h-auto w-full" />
+                </div>
               )
             );
           }
@@ -393,7 +401,7 @@ export function Passage({
       {keyboard.cursor && !tapped && !selected && (
         <p
           role="status"
-          className="fixed inset-x-0 bottom-0 z-20 hidden bg-ink px-gutter pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] text-center text-label text-white peer-has-[[data-cursor]:focus]:block"
+          className="panel fixed inset-x-0 bottom-0 z-20 hidden bg-ink px-gutter pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] text-center text-label text-white peer-has-[[data-cursor]:focus]:block"
         >
           {t.wordKeys}
         </p>

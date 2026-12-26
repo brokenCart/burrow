@@ -10,11 +10,13 @@ export function LanguagePicker({
   value,
   ui,
   ready = ALL,
+  onPick = setLanguage,
 }: {
   value: LanguageCode;
   ui: LanguageCode;
   /** The languages that can be chosen here. The others are listed but disabled. */
   ready?: LanguageCode[];
+  onPick?: (lang: LanguageCode) => void;
 }) {
   const { t } = uiText(ui);
   const later = ALL.filter((lang) => !ready.includes(lang));
@@ -40,7 +42,7 @@ export function LanguagePicker({
       <select
         aria-label={t.language}
         value={value}
-        onChange={(event) => setLanguage(event.target.value as LanguageCode)}
+        onChange={(event) => onPick(event.target.value as LanguageCode)}
         className="absolute inset-0 w-full cursor-pointer appearance-none rounded-control opacity-0"
       >
         {later.length === 0 ? (

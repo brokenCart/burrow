@@ -49,7 +49,7 @@ export function SelectionBar({
       // Pressing a button must not drop the selection it is about.
       onPointerDown={(event) => event.preventDefault()}
       onMouseDown={(event) => event.preventDefault()}
-      className="absolute z-5 flex overflow-hidden rounded-control bg-ink whitespace-nowrap text-white select-none [&_:focus-visible]:-outline-offset-4 [&_:focus-visible]:outline-white"
+      className="panel absolute z-5 flex overflow-hidden rounded-control bg-ink whitespace-nowrap text-white select-none [&_:focus-visible]:-outline-offset-4 [&_:focus-visible]:outline-white"
     >
       <button type="button" onClick={onListen} className={button}>
         {t.listen}

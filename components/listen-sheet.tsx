@@ -24,7 +24,7 @@ export function ListenSheet({
   const { t } = uiText(ui);
   if (!current && !failed && !tooLong) return null;
   return (
-    <div role="status" className="sheet fixed inset-x-0 bottom-0 z-20 bg-ink text-white">
+    <div role="status" className="sheet panel fixed inset-x-0 bottom-0 z-20 bg-ink text-white">
       <div className="mx-auto flex max-w-2xl items-center justify-between gap-4 px-gutter pt-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
         {current ? (
           <>

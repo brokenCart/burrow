@@ -48,7 +48,7 @@ export function WordSheet({
     <div
       ref={sheet}
       role="status"
-      className="sheet fixed inset-x-0 bottom-0 z-20 bg-ink text-white"
+      className="sheet panel fixed inset-x-0 bottom-0 z-20 bg-ink text-white"
     >
       <div className="mx-auto min-h-34 max-w-2xl px-gutter pt-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
         <div className="flex items-start gap-2">

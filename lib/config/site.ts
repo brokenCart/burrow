@@ -21,11 +21,27 @@ export const SITE = {
 /** Where the reader's language is remembered on their device. */
 export const LANGUAGE_KEY = "burrow-language";
 
+/** Where the reader's text size is remembered, and the sizes there are, as percentages. */
+export const SIZE_KEY = "burrow-text-size";
+export const SIZES: readonly number[] = [85, 100, 115, 130, 150, 175];
+/** The CSS variable that the size of the text in a chapter follows. */
+export const SCALE = "--text-scale";
+
+/** Where the reader's choice of a light or dark page is remembered. It is light until they choose. */
+export const THEME_KEY = "burrow-theme";
+export const DARK = "dark";
+
 /**
  * Runs in the page's head, before anything is drawn. Pages are built in Hindi, so for anyone
  * else the page stays hidden until it is in their language. ChooseLanguage then shows it.
+ * The text size and the dark page are set here too, so that neither changes in front of the reader.
  */
-export const HOLD_PAGE = `var l;try{l=localStorage.getItem("${LANGUAGE_KEY}")}catch(e){}if(l!=="hi")document.documentElement.dataset.waiting=""`;
+export const HOLD_PAGE = [
+  "var r=document.documentElement,g=function(k){try{return localStorage.getItem(k)}catch(e){}}",
+  `if(g("${LANGUAGE_KEY}")!=="hi")r.dataset.waiting=""`,
+  `if(g("${THEME_KEY}")==="${DARK}")r.dataset.theme="${DARK}"`,
+  `if(${JSON.stringify(SIZES.map(String))}.indexOf(g("${SIZE_KEY}"))>=0)r.style.setProperty("${SCALE}",g("${SIZE_KEY}")/100)`,
+].join(";");
 
 /** Where the service worker keeps fonts. */
 export const FONT_CACHE = "burrow-fonts";
