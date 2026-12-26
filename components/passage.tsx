@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type MouseEvent, type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Picture } from "@/lib/alice";
 import { getClip, MAX_SPOKEN } from "@/lib/clips";
@@ -20,6 +20,7 @@ import { BackIcon } from "./icons";
 import { LineArt } from "./line-art";
 import { ListenSheet } from "./listen-sheet";
 import { type Done, SelectionBar } from "./selection-bar";
+import { SelectionLayer } from "./selection-layer";
 import { type Lookup, WordSheet } from "./word-sheet";
 
 const VIEWS = ["translation", "both", "original"] as const;
@@ -77,7 +78,7 @@ export function Passage({
   const [done, setDone] = useState<Done>();
   const header = useRef<HTMLElement>(null);
   const article = useRef<HTMLElement>(null);
-  const { selected, hold } = useSelectedText(article);
+  const { selected, dragging, clear, isOurs, handles } = useSelectedText(article);
   const player = usePlayer();
   const [tooLong, setTooLong] = useState(false);
 
@@ -98,6 +99,7 @@ export function Passage({
   function show(next: View) {
     const place = readingPosition();
     flushSync(() => {
+      clear();
       setTapped(undefined);
       setStored(VIEW_KEY, next);
     });
@@ -110,7 +112,8 @@ export function Passage({
 
   /** Opens the meaning of a tapped word, or closes the one that is open. */
   function tap(event: MouseEvent) {
-    if (getSelection()?.isCollapsed === false) return;
+    // The tap that puts a selection away does nothing else.
+    if (isOurs() || getSelection()?.isCollapsed === false) return;
     const word = wordAt(event.clientX, event.clientY);
     const same = word && tapped && word.sentenceId === tapped.sentenceId && word.side === tapped.side && word.start === tapped.start;
     setTapped(same ? undefined : word);
@@ -134,20 +137,32 @@ export function Passage({
 
   function finish(result: Done) {
     setDone(result);
-    hold(1500);
     setTimeout(() => setDone(undefined), 1500);
   }
 
-  const join = (ids: string[], side: Side) =>
-    ids.map((id) => (side === "translation" ? translated.get(id) : sentences.get(id)?.text)).join(" ");
+  const textOf = (id: string, side: Side) =>
+    (side === "translation" ? translated.get(id) : sentences.get(id)?.text) ?? "";
+  const join = (ids: string[], side: Side) => ids.map((id) => textOf(id, side)).join(" ");
+  const selectedText = () =>
+    selected?.parts.map(({ sentenceId, start, end }) => textOf(sentenceId, selected.side).slice(start, end)).join(" ") ?? "";
+
+  /** The keyboard copies what is highlighted, which is one language even if the browser's selection crosses both. */
+  const copyKeys = useEffectEvent((event: ClipboardEvent) => {
+    event.preventDefault();
+    event.clipboardData?.setData("text/plain", selectedText());
+  });
+  const hasSelection = selected !== undefined;
+  useEffect(() => {
+    if (!hasSelection) return;
+    const copied = (event: ClipboardEvent) => copyKeys(event);
+    document.addEventListener("copy", copied);
+    return () => document.removeEventListener("copy", copied);
+  }, [hasSelection]);
 
   function listen() {
     if (!selected) return;
-    const { side, sentenceIds } = selected;
-    const whole = join(sentenceIds, side);
-    const exact = selected.text.replace(/\s+/g, " ");
-    // A selection across both languages also picks up text that isn't being read.
-    const text = whole.includes(exact) ? exact : whole;
+    const { side } = selected;
+    const text = selectedText();
     setTapped(undefined);
     setTooLong(text.length > MAX_SPOKEN);
     if (text.length > MAX_SPOKEN) return player.dismiss();
@@ -156,7 +171,7 @@ export function Passage({
 
   async function save() {
     if (!selected) return;
-    const ids = selected.sentenceIds;
+    const ids = selected.parts.map((part) => part.sentenceId);
     try {
       await savePassage({
         bookId,
@@ -176,7 +191,7 @@ export function Passage({
   async function copy() {
     if (!selected) return;
     try {
-      await navigator.clipboard.writeText(selected.text);
+      await navigator.clipboard.writeText(selectedText());
       finish("copied");
     } catch {
       finish("copyFailed");
@@ -185,13 +200,11 @@ export function Passage({
 
   const sentence = ({ id, text, emphasis }: Sentence, side: Side) => {
     const marked = !selected && tapped?.sentenceId === id && tapped.side === side ? tapped : undefined;
-    const matches = selected && selected.side !== side && selected.sentenceIds.includes(id);
     return (
       <Fragment key={id}>
         <span
           data-sentence={id}
           data-side={side}
-          className={matches ? "box-decoration-clone bg-selection text-ink" : undefined}
         >
           {pieces({ text, emphasis }, marked && [marked.start, marked.end]).map((piece, i) => {
             const content = piece.marked ? <mark className="tapped">{piece.text}</mark> : piece.text;
@@ -262,7 +275,12 @@ export function Passage({
         </fieldset>
       </header>
 
-      <article ref={article} onClick={tap} className="relative flex flex-col gap-8 px-gutter pt-5 pb-12">
+      <article
+        ref={article}
+        data-passage
+        onClick={tap}
+        className="relative isolate flex pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none] flex-col gap-8 px-gutter pt-5 pb-12"
+      >
         {blocks.map((block) => {
           if (block.type === "img") {
             const picture = pictures[block.id];
@@ -293,7 +311,11 @@ export function Passage({
           );
         })}
         {selected && (
-          <SelectionBar ui={ui} at={selected.barAt} done={done} onListen={listen} onSave={save} onCopy={copy} />
+          <SelectionLayer root={article} selected={selected} handles={handles}>
+            {(at) =>
+              !dragging && <SelectionBar ui={ui} at={at} done={done} onListen={listen} onSave={save} onCopy={copy} />
+            }
+          </SelectionLayer>
         )}
       </article>
       <footer className={`px-gutter pb-[calc(env(safe-area-inset-bottom)+2.5rem)] ${tapped ? "mb-40" : ""}`}>

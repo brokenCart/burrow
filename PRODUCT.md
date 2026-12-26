@@ -41,7 +41,7 @@ The cards lead people into the book; they don't replace it. Every card links to 
 - **Library:** open Alice, upload an EPUB, choose a language.
 - **Feed:** swipe through one scene per card, with a picture, a short headline and two simple lines. Read the passage or listen.
 - **Passage:** switch between the reader's language, both, and the original. It opens scrolled to the card's passage. Tap a word for its meaning.
-- **Selection:** select text in either language to highlight the match in the other, then listen, save or copy.
+- **Selection:** select text in either language, then listen, save or copy.
 - Chapters are processed one at a time, when opened. Cards appear as each batch arrives.
 - The app shell, the Alice demo and previously opened books work offline. Anything that needs the network is disabled offline, with the reason given.
 
@@ -55,7 +55,7 @@ The cards lead people into the book; they don't replace it. Every card links to 
 - **Card truth:** cards say only what their source sentences say. A headline in quotation marks must translate a real line.
 - **Pictures:** the book's own illustrations only; no generated images. A scene without one gets a typographic card.
 - **Failures:** show the real error, never placeholder results.
-- **Matching:** whole-sentence highlighting comes first. The phrase-level matching shown in `docs/design.png` is optional and first to be dropped if time runs short, followed by saved items, then a second book.
+- **Selection:** highlights only the text the reader selected. The matching text in the other language, shown in `docs/design.png`, was dropped because it could not be made accurate enough in every language. If time runs short, saved items go first, then a second book.
 
 Undecided:
 

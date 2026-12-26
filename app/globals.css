@@ -114,6 +114,15 @@
     color: var(--color-ink);
   }
 
+  /* A passage draws its own selection behind the text. See SelectionLayer. */
+  [data-passage] ::selection {
+    background: transparent;
+    color: inherit;
+  }
+  ::highlight(selection-text) {
+    color: var(--color-ink);
+  }
+
   :focus-visible {
     outline: 3px solid var(--color-handle);
     outline-offset: 2px;

@@ -41,7 +41,8 @@ interface BurrowDB extends DBSchema {
 let connection: Promise<IDBPDatabase<BurrowDB>> | undefined;
 
 function db() {
-  connection ??= openDB<BurrowDB>("burrow", 2, {
+  // Version 3 was only used in development. Going back to 2 would shut those browsers out.
+  connection ??= openDB<BurrowDB>("burrow", 3, {
     upgrade(database, oldVersion) {
       if (oldVersion < 2) database.createObjectStore("saved");
       if (oldVersion >= 1) return;

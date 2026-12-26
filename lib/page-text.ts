@@ -1,6 +1,5 @@
 import { type Word, wordsIn } from "./words";
 
-/** Which language of the page something is in. */
 export type Side = "translation" | "original";
 
 /** Every sentence on the page is a <span data-sentence data-side>. */
@@ -11,37 +10,23 @@ const idOf = (element: HTMLElement) => element.dataset.sentence!;
 const sentenceAround = (node: Node | null) =>
   (node instanceof Element ? node : node?.parentElement)?.closest<HTMLElement>(SENTENCE) ?? undefined;
 
-function caretAt(x: number, y: number): { node: Node; offset: number } | undefined {
-  if (document.caretPositionFromPoint) {
-    const caret = document.caretPositionFromPoint(x, y);
-    return caret ? { node: caret.offsetNode, offset: caret.offset } : undefined;
-  }
-  // Safari before version 26.
-  const range = document.caretRangeFromPoint?.(x, y);
-  return range ? { node: range.startContainer, offset: range.startOffset } : undefined;
-}
+const sentencesOn = (root: HTMLElement, side: Side) =>
+  [...root.querySelectorAll<HTMLElement>(SENTENCE)].filter((element) => sideOf(element) === side);
+
+const wordsOf = (sentence: HTMLElement) =>
+  wordsIn(sentence.textContent ?? "", sentence.closest<HTMLElement>("[lang]")!.lang);
 
 export type TappedWord = Word & { sentenceId: string; side: Side };
 
 /** The word under a tap, if the tap was on one and not beside it. */
 export function wordAt(x: number, y: number): TappedWord | undefined {
-  const caret = caretAt(x, y);
-  const sentence = caret && sentenceAround(caret.node);
-  if (!sentence || !(caret.node instanceof Text)) return;
-
-  const before = document.createRange();
-  before.setStart(sentence, 0);
-  before.setEnd(caret.node, caret.offset);
-  const at = before.toString().length;
-
-  // The caret lands on the nearest gap between letters, so it may be at either end of the word.
-  const lang = sentence.closest<HTMLElement>("[lang]")!.lang;
-  const word = wordsIn(sentence.textContent ?? "", lang)
-    .filter((w) => w.start <= at && at <= w.end)
-    .find((w) => {
-      const boxes = [...rangeWithin(sentence, w.start, w.end).getClientRects()];
-      return boxes.some((box) => x >= box.left - 2 && x <= box.right + 2 && y >= box.top && y <= box.bottom);
-    });
+  const sentence = sentenceAround(document.elementFromPoint(x, y));
+  if (!sentence) return;
+  const word = wordsOf(sentence).find(({ start, end }) =>
+    [...rangeWithin(sentence, start, end).getClientRects()].some(
+      (box) => x >= box.left - 2 && x <= box.right + 2 && y >= box.top && y <= box.bottom,
+    ),
+  );
   return word && { ...word, sentenceId: idOf(sentence), side: sideOf(sentence) };
 }
 
@@ -65,69 +50,153 @@ function rangeWithin(element: Element, start: number, end: number): Range {
   return range;
 }
 
-export type SelectedText = {
-  side: Side;
-  sentenceIds: string[];
-  text: string;
-  /** Where the bar of buttons goes, measured from the corner of the root. */
-  barAt: { middle: number; top: number };
-};
+/** Some characters of one sentence. */
+export type Part = { sentenceId: string; start: number; end: number };
 
-/** What the reader has selected. If it runs across both languages, the one they started in counts. */
-export function selectedText(root: HTMLElement): SelectedText | undefined {
+export type Selected = { side: Side; parts: Part[] };
+
+/** What the browser has selected. If it runs across both languages, the one the reader started in counts. */
+export function browserSelection(root: HTMLElement): Selected | undefined {
   const selection = getSelection();
   if (!selection || selection.isCollapsed || selection.rangeCount === 0) return;
   const range = selection.getRangeAt(0);
-  const text = selection.toString().trim();
-  if (!text || !root.contains(range.commonAncestorContainer)) return;
+  if (!root.contains(range.commonAncestorContainer)) return;
 
-  const touched = [...root.querySelectorAll<HTMLElement>(SENTENCE)].filter((element) => {
-    if (!range.intersectsNode(element)) return false;
-    // Leaves out a sentence that the selection only just reaches the edge of.
-    const part = document.createRange();
-    part.selectNodeContents(element);
-    if (range.compareBoundaryPoints(Range.START_TO_START, part) > 0) part.setStart(range.startContainer, range.startOffset);
-    if (range.compareBoundaryPoints(Range.END_TO_END, part) < 0) part.setEnd(range.endContainer, range.endOffset);
-    return part.toString().trim() !== "";
-  });
+  const touched = [...root.querySelectorAll<HTMLElement>(SENTENCE)].filter((element) => range.intersectsNode(element));
   const first = sentenceAround(selection.anchorNode) ?? touched[0];
-  if (!first || touched.length === 0) return;
+  if (!first) return;
   const side = sideOf(first);
-  const sentenceIds = touched.filter((element) => sideOf(element) === side).map(idOf);
-  return { side, sentenceIds, text, barAt: barPosition(range, root) };
+  const parts = touched
+    .filter((element) => sideOf(element) === side)
+    .flatMap((element): Part[] => {
+      const before = document.createRange();
+      before.selectNodeContents(element);
+      const inside = before.cloneRange();
+      if (range.compareBoundaryPoints(Range.START_TO_START, inside) > 0) inside.setStart(range.startContainer, range.startOffset);
+      if (range.compareBoundaryPoints(Range.END_TO_END, inside) < 0) inside.setEnd(range.endContainer, range.endOffset);
+      before.setEnd(inside.startContainer, inside.startOffset);
+      const text = inside.toString();
+      // Leaves out a sentence that the selection only just reaches the edge of.
+      if (!text.trim()) return [];
+      const start = before.toString().length + text.length - text.trimStart().length;
+      return [{ sentenceId: idOf(element), start, end: start + text.trim().length }];
+    });
+  return parts.length ? { side, parts } : undefined;
+}
+
+/** A place on the page, measured from the corner of the root. */
+export type Box = { left: number; top: number; right: number; bottom: number };
+
+/** The ranges of text that some parts cover. */
+export function rangesOf(root: HTMLElement, { side, parts }: Selected): Range[] {
+  const elements = new Map(sentencesOn(root, side).map((element) => [idOf(element), element]));
+  return parts.flatMap(({ sentenceId, start, end }) => {
+    const element = elements.get(sentenceId);
+    return element ? [rangeWithin(element, start, end)] : [];
+  });
+}
+
+/** Boxes behind some text, one for each line, or more where the text is not side by side. */
+export function linesBehind(root: HTMLElement, ranges: Range[]): Box[] {
+  const page = root.getBoundingClientRect();
+  const lines: Box[] = [];
+  for (const range of ranges) {
+    const parent = range.startContainer.parentElement;
+    if (!parent) continue;
+    const lineHeight = parseFloat(getComputedStyle(parent).lineHeight);
+    for (const rect of range.getClientRects()) {
+      if (rect.width === 0) continue;
+      // Some fonts are taller than the line. The boxes of two lines must not touch.
+      const height = Math.min(rect.height, lineHeight - 3);
+      const middle = (rect.top + rect.bottom) / 2 - page.top;
+      const box = {
+        left: rect.left - page.left,
+        right: rect.right - page.left,
+        top: middle - height / 2,
+        bottom: middle + height / 2,
+      };
+      const last = lines.at(-1);
+      const sameLine = last && middle > last.top && middle < last.bottom;
+      // The space between two words or sentences is not a gap.
+      if (sameLine && box.left - last.right < 8) {
+        last.right = Math.max(last.right, box.right);
+        last.top = Math.min(last.top, box.top);
+        last.bottom = Math.max(last.bottom, box.bottom);
+      } else {
+        lines.push(box);
+      }
+    }
+  }
+  return lines;
+}
+
+/** A word and where it is, for following a finger. */
+export type PlacedWord = Part & { boxes: Box[]; /** How long its sentence is. */ sentenceLength: number };
+
+/** Every word of one language, in order. */
+export function placedWords(root: HTMLElement, side: Side): PlacedWord[] {
+  const page = root.getBoundingClientRect();
+  return sentencesOn(root, side).flatMap((element) =>
+    wordsOf(element).map(({ start, end }) => ({
+      sentenceId: idOf(element),
+      sentenceLength: element.textContent!.length,
+      start,
+      end,
+      boxes: [...rangeWithin(element, start, end).getClientRects()].map((rect) => ({
+        left: rect.left - page.left,
+        right: rect.right - page.left,
+        top: rect.top - page.top,
+        bottom: rect.bottom - page.top,
+      })),
+    })),
+  );
+}
+
+/** The number of the word nearest to a point: on the nearest line first, then along it. */
+export function nearestWord(words: PlacedWord[], x: number, y: number): number {
+  const away = (at: number, from: number, to: number) => Math.max(from - at, at - to, 0);
+  let nearest = -1;
+  let least = Infinity;
+  words.forEach(({ boxes }, i) => {
+    for (const box of boxes) {
+      const distance = Math.abs((box.top + box.bottom) / 2 - y) * 1000 + away(x, box.left, box.right);
+      if (distance < least) [nearest, least] = [i, distance];
+    }
+  });
+  return nearest;
+}
+
+/** Everything from one word to another, whichever comes first. */
+export function partsBetween(words: Omit<PlacedWord, "boxes">[], one: number, other: number): Part[] {
+  const parts: Part[] = [];
+  let length = 0;
+  for (const { sentenceId, sentenceLength, start, end } of words.slice(Math.min(one, other), Math.max(one, other) + 1)) {
+    const last = parts.at(-1);
+    if (last?.sentenceId === sentenceId) {
+      last.end = end;
+    } else {
+      // Going on into the next sentence takes in the full stop and quotation marks between them.
+      if (last) last.end = length;
+      parts.push({ sentenceId, start: last ? 0 : start, end });
+    }
+    length = sentenceLength;
+  }
+  return parts;
 }
 
 const BAR_HEIGHT = 44;
+/** Leaves room for the round end of a handle. */
+const BAR_GAP = 18;
 
 /**
- * Where the top of the bar goes on the screen, between the sticky header and the
- * bottom edge. Above the selection for a mouse, or below it if the header is in the
- * way. Below it for a finger, because phones put their own menu above and drag
- * handles underneath.
+ * Where the top of the bar goes, between the sticky header and the bottom of the
+ * screen: above the selection, or below it if the header is in the way.
  */
-export function barTop(
-  selection: { top: number; bottom: number },
-  screen: { top: number; bottom: number },
-  touch: boolean,
-): number {
+export function barTop(selection: { top: number; bottom: number }, screen: { top: number; bottom: number }): number {
   const highest = screen.top + 8;
   const lowest = screen.bottom - BAR_HEIGHT - 16;
-  const above = selection.top - BAR_HEIGHT - 12;
-  const below = selection.bottom + (touch ? 32 : 12);
-  const wanted = touch || above < highest ? below : above;
+  const above = selection.top - BAR_HEIGHT - BAR_GAP;
+  const wanted = above < highest ? selection.bottom + BAR_GAP : above;
   // A selection that fills the screen has the bar over it.
   return Math.max(highest, Math.min(wanted, lowest));
-}
-
-function barPosition(range: Range, root: HTMLElement) {
-  const page = root.getBoundingClientRect();
-  const boxes = [...range.getClientRects()].filter((box) => box.width > 0);
-  const first = boxes[0] ?? range.getBoundingClientRect();
-  const last = boxes.at(-1) ?? first;
-  const touch = matchMedia("(pointer: coarse)").matches;
-  const header = root.previousElementSibling?.getBoundingClientRect().bottom ?? 0;
-  const top = barTop({ top: first.top, bottom: last.bottom }, { top: header, bottom: innerHeight }, touch);
-  // Lined up with the end of the selection that it is next to.
-  const near = top < first.top ? first : last;
-  return { middle: (near.left + near.right) / 2 - page.left, top: top - page.top };
 }

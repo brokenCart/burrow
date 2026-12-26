@@ -12,7 +12,7 @@ Made for the Sarvam Year-End Hackathon, in the "Read More Books" track.
 
 - **Reads your own books.** Add any EPUB without copy protection. The file stays on your device, and only the text being prepared is sent.
 - **Works in 11 languages:** Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, Odia and English, for both the book and the interface.
-- **Shows the original beside the translation,** matched sentence by sentence.
+- **Shows the original beside the translation.** Select text in either one to listen to it, save it or copy it.
 - **Explains words.** Tap one, in either language, for its meaning in that sentence.
 - **Reads aloud,** highlighting each word as it is spoken.
 - **Works offline.** Install it from the browser menu. Alice in the languages you have picked, and everything already prepared from your own books, opens without a connection.
