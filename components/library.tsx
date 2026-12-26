@@ -2,34 +2,33 @@
 
 import { useState } from "react";
 import type { Picture } from "@/lib/alice";
-import type { LanguageCode } from "@/lib/config/languages";
 import { SITE } from "@/lib/config/site";
-import { placeKey, useStored } from "@/lib/stored";
 import { uiText } from "@/lib/ui-text";
+import { lastRead, useBooks } from "@/lib/use-books";
 import { useLanguage } from "@/lib/use-language";
 import { Account } from "./account";
-import { LinkButton } from "./button";
+import { type Demo, DemoBook } from "./demo-book";
 import { LanguagePicker } from "./language-picker";
+import { LastBook } from "./last-book";
 import { LineArt } from "./line-art";
 import { ReadingSettings } from "./reading-settings";
 import { SavedPassages } from "./saved-passages";
 import { MyWords } from "./word-list";
 import { YourBooks } from "./your-books";
 
-export type FeaturedBook = {
-  id: string;
-  href: string;
-  picture: Picture;
-  /** The languages it ships in. Any other is made live. */
-  ready: LanguageCode[];
-};
-
-export function Library({ featured }: { featured: FeaturedBook }) {
+export function Library({ picture, demo }: { picture: Picture; demo: Demo }) {
   const wanted = useLanguage();
   const { lang: ui, t } = uiText(wanted);
   /** Removing a book also removes what was saved from it, so those lists are read again. */
   const [removed, setRemoved] = useState(0);
-  const place = useStored(placeKey(featured.id));
+  const { books, remove } = useBooks();
+  const last = books && lastRead(books)?.book;
+  const others = books?.map(({ book }) => book).filter(({ id }) => id !== last?.id) ?? [];
+
+  async function removeBook(bookId: string) {
+    await remove(bookId);
+    setRemoved((n) => n + 1);
+  }
 
   return (
     <main lang={ui} className="md:grid md:min-h-svh md:grid-cols-2">
@@ -47,30 +46,28 @@ export function Library({ featured }: { featured: FeaturedBook }) {
           </p>
         </header>
         <div className="relative m-gutter mb-0 min-h-0 flex-1">
-          <LineArt picture={featured.picture} alt="" className="absolute inset-0 size-full object-contain object-bottom" />
+          <LineArt picture={picture} alt="" className="absolute inset-0 size-full object-contain object-bottom" />
         </div>
       </div>
 
-      <div className="flex flex-col gap-10 px-gutter pt-6 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] md:justify-center md:px-12">
-        <section className="flex max-w-md flex-col">
-          <h2 className="font-reading text-headline font-medium text-balance">
-            {t.alice.title}
-          </h2>
-          <p className="mt-1.5">{t.alice.author}</p>
-          <LinkButton href={place ?? featured.href} className="mt-5">
-            {place ? t.resume : t.start}
-          </LinkButton>
-          {/* Always present, so that screen readers announce the message when it appears. */}
-          <p className="mt-3 text-label text-muted empty:mt-0" role="status">
-            {!featured.ready.includes(wanted) && t.onlyIn(t.alice.title, wanted, featured.ready[0]!)}
-          </p>
-        </section>
+      {/* Which book comes first isn't known until the reader's books have been read. */}
+      <div
+        data-waiting={books ? undefined : ""}
+        className="flex flex-col gap-10 px-gutter pt-6 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] md:justify-center md:px-12"
+      >
+        {last ? (
+          <LastBook key={last.id} book={last} onRemove={() => removeBook(last.id)} />
+        ) : (
+          <DemoBook demo={demo} first />
+        )}
 
         <SavedPassages ui={ui} removed={removed} />
 
         <MyWords ui={ui} removed={removed} />
 
-        <YourBooks ui={ui} onRemove={() => setRemoved((n) => n + 1)} />
+        <YourBooks ui={ui} books={others} hasFirst={!!last} onRemove={removeBook} />
+
+        {last && <DemoBook demo={demo} />}
 
         <Account ui={ui} />
       </div>

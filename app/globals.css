@@ -109,8 +109,9 @@
     overflow: hidden;
   }
 
-  /* See HOLD_PAGE. If the app never starts, the page shows anyway. */
-  html[data-waiting] body {
+  /* See HOLD_PAGE, and the library. If the app never starts, the page shows anyway. */
+  html[data-waiting] body,
+  main [data-waiting] {
     visibility: hidden;
     animation: show-page 0s 4s forwards;
   }

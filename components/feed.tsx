@@ -5,7 +5,7 @@ import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
 import type { Picture } from "@/lib/alice";
 import type { LanguageCode } from "@/lib/config/languages";
 import { headlineSize, longestWord } from "@/lib/headline";
-import { placeKey, setStored } from "@/lib/stored";
+import { setPlace } from "@/lib/stored";
 import { spokenWords } from "@/lib/spoken";
 import { uiText } from "@/lib/ui-text";
 import type { Card, Chapter } from "@/lib/types";
@@ -103,7 +103,7 @@ export function Feed({
       (entries) => {
         const shown = entries.find((entry) => entry.isIntersecting);
         if (!shown) return;
-        setStored(placeKey(bookId), `${feed}#${shown.target.id}`);
+        setPlace(bookId, `${feed}#${shown.target.id}`);
         onReading?.(shown.target.id);
       },
       { rootMargin: "-50% 0px" },

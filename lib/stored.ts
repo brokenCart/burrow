@@ -56,3 +56,17 @@ export const useStored = (key: string) =>
 
 /** Where the reader has got to in a book: the address of a card. */
 export const placeKey = (bookId: string) => `burrow-place-${bookId}`;
+
+/** When the reader was last in a book, for the top of the library. */
+const readKey = (bookId: string) => `burrow-read-${bookId}`;
+export const lastReadAt = (bookId: string) => Number(getStored(readKey(bookId)) ?? 0);
+
+export function setPlace(bookId: string, place: string) {
+  setStored(placeKey(bookId), place);
+  setStored(readKey(bookId), String(Date.now()));
+}
+
+export function forgetPlace(bookId: string) {
+  forget(placeKey(bookId));
+  forget(readKey(bookId));
+}

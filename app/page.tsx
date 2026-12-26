@@ -6,10 +6,11 @@ export default function LibraryPage() {
   const { pictures, languages } = ALICE_CHAPTERS.c1!;
   return (
     <Library
-      featured={{
+      picture={pictures["c1-i2"]!}
+      demo={{
         id: "alice",
         href: "/alice/c1",
-        picture: pictures["c1-i2"]!,
+        cover: pictures["c1-i1"]!,
         ready: Object.keys(languages) as LanguageCode[],
       }}
     />

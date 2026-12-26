@@ -10,7 +10,7 @@ import { savePassage, saveWord } from "@/lib/db";
 import { speechParts } from "@/lib/chapter-speech";
 import { isSameWord, sentenceAt, type Side, type TappedWord, wordAt } from "@/lib/page-text";
 import { pieces, readingUnits } from "@/lib/reading";
-import { placeKey, setStored, useStored } from "@/lib/stored";
+import { setPlace, setStored, useStored } from "@/lib/stored";
 import type { Block, Card, Sentence, Translation } from "@/lib/types";
 import { uiText } from "@/lib/ui-text";
 import { setLanguage, useLanguage } from "@/lib/use-language";
@@ -118,7 +118,7 @@ export function Passage({
   const keepPlace = useEffectEvent(() => {
     const at = sentenceAt(article.current!, header.current!.getBoundingClientRect().bottom);
     if (!at) return;
-    setStored(placeKey(bookId), `${page}#${at}`);
+    setPlace(bookId, `${page}#${at}`);
     // So that opening the page again leads here too. With its own state, Next.js takes no notice.
     history.replaceState(history.state, "", `#${at}`);
     const covering = cards.find(({ sentenceIds }) => sentenceIds.includes(at));

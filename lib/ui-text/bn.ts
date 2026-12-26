@@ -8,6 +8,7 @@ export const bn: UiText = {
   chooseLanguageNote: "Burrow আর এর বইগুলো এই ভাষাতেই দেখা যাবে। ভাষা যেকোনো সময় বদলাতে পারবেন।",
   start: "পড়া শুরু করুন",
   resume: "পড়া চালিয়ে যান",
+  demo: "ডেমো বই পড়ে দেখুন",
   onlyIn: (book, wanted, ready) => `${book} ${LANGUAGES[ready].name} ভাষায় তৈরি আছে। ${LANGUAGES[wanted].name} ভাষায় খুললে তা তৈরি হবে।`,
   yourBooks: "আপনার বই",
   addBook: "EPUB বই যোগ করুন",

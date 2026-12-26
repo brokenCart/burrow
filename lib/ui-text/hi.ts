@@ -8,6 +8,7 @@ export const hi = {
   chooseLanguageNote: "Burrow और इसकी किताबें इसी भाषा में दिखेंगी। भाषा कभी भी बदल सकते हैं।",
   start: "पढ़ना शुरू करें",
   resume: "पढ़ना जारी रखें",
+  demo: "डेमो किताब पढ़कर देखें",
   onlyIn: (book: string, wanted: LanguageCode, ready: LanguageCode) =>
     `${book} ${LANGUAGES[ready].name} में तैयार है। ${LANGUAGES[wanted].name} में यह खोलने पर तैयार होगी।`,
   yourBooks: "आपकी किताबें",
