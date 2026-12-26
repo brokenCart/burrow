@@ -2,7 +2,7 @@ import JSZip from "jszip";
 import { isSameTitle } from "../chapter-names";
 import type { Block, Book, Chapter, Sentence, TextRange } from "../types";
 import { collapse, type Entry, isChapterLabel, isForReading, readContents, resolveLink, takeChapterList, withoutStop } from "./contents";
-import { bookLanguage } from "./language";
+import { bookLanguage, checkedLanguage } from "./language";
 import { removeNoteMarks } from "./notes";
 import { splitSentences } from "./sentences";
 
@@ -24,7 +24,7 @@ export async function parseEpub(
   data: ArrayBuffer | Uint8Array,
   bookId: string,
   dom: DomParser = new DOMParser(),
-  /** For a book that doesn't say which language it is in. */
+  /** For a book whose language can't be told. */
   chosenLang?: string,
 ): Promise<ParsedEpub> {
   const zip = await JSZip.loadAsync(data);
@@ -40,8 +40,6 @@ export async function parseEpub(
   if (!opfPath) throw new Error("This EPUB does not say where its contents are.");
 
   const opf = dom.parseFromString(await readText(opfPath), "text/xml");
-  const sourceLang = chosenLang ?? bookLanguage(textOf(opf, "language"));
-
   const manifest = new Map(
     byTag(opf, "item").map((item) => [
       item.getAttribute("id"),
@@ -87,6 +85,10 @@ export async function parseEpub(
     entries.unshift(...takeChapterList(doc, path));
     if (!isContents) pages.push({ path, doc });
   }
+
+  // The start of every page is enough to tell.
+  const sample = pages.map(({ doc }) => (doc.body.textContent ?? "").slice(0, 5000)).join("\n");
+  const sourceLang = chosenLang ?? checkedLanguage(bookLanguage(textOf(opf, "language")), sample);
 
   let chapters = readChapters(
     pages.map(({ doc, path }) => readPage(doc, path, findStarts(doc, path, title, entries))),

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { JSDOM } from "jsdom";
 import JSZip from "jszip";
 import { beforeAll, describe, expect, it } from "vitest";
+import { bookLanguage } from "@/lib/epub/language";
 import { type ParsedEpub, parseEpub } from "@/lib/epub/parse";
 import type { Block, Chapter } from "@/lib/types";
 
@@ -240,8 +241,37 @@ describe("the language of a book", () => {
   it.each([
     ["en-GB", "en"], ["en_US", "en"], ["eng", "en"], ["hin", "hi"], ["ory", "or"], ["English", "en"], ["fr", "fr"],
     ["und", "und"], ["", "und"], ["not a language", "und"],
-  ])("reads %j as %s", async (declared, code) => {
-    expect(await languageOf(`<dc:language>${declared}</dc:language>`)).toBe(code);
+  ])("reads the label %j as %s", (declared, code) => {
+    expect(bookLanguage(declared)).toBe(code);
+  });
+
+  const labelledAs = async (label: string, text: string, chosen?: string) =>
+    (await parseEpub(await makeEpub({ one: page(`<h1>1</h1><p>${text}</p>`) }, ["one"], `<dc:language>${label}</dc:language>`), "x", dom, chosen)).book.sourceLang;
+
+  it.each([
+    ["en", "hi", "होरी ने कहा कि वह घर में नहीं है और खेत को गया था।"],
+    ["en", "mr", "तो घरी नाही आणि त्याची गाय शेतात आहे असे ती म्हणाली होती."],
+    ["en", "ta", "ஆலிஸ் மிகவும் சோர்வாக இருந்தாள்."],
+    ["en", "bn", "অ্যালিস খুব ক্লান্ত ছিল।"],
+    ["en", "or", "ଆଲିସ୍ ବହୁତ ଥକି ଯାଇଥିଲା।"],
+    ["en", "pa", "ਐਲਿਸ ਬਹੁਤ ਥੱਕ ਗਈ ਸੀ।"],
+    ["hi", "te", "ఆలిస్ చాలా అలసిపోయింది."],
+  ])("doesn't believe a label of %s on a book in %s", async (label, really, text) => {
+    expect(await labelledAs(label, text)).toBe(really);
+  });
+
+  it("keeps a label that fits the text", async () => {
+    expect(await labelledAs("mr", "होरी ने कहा कि वह घर में नहीं है।")).toBe("mr");
+    expect(await labelledAs("en", "She said नमस्ते and then she sat down.")).toBe("en");
+    // Nepali and Assamese share a script with Hindi and Bengali.
+    expect(await labelledAs("ne", "उनी घर गए।")).toBe("ne");
+    expect(await labelledAs("as", "তাই ঘৰলৈ গ’ল।")).toBe("as");
+  });
+
+  it("is unknown when the text doesn't fit the label or settle it", async () => {
+    expect(await labelledAs("en", "रामः वनं गच्छति।")).toBe("und");
+    expect(await labelledAs("hi", "Hori ne kaha ki vah ghar mein nahin hai.")).toBe("und");
+    expect(await labelledAs("en", "रामः वनं गच्छति।", "hi")).toBe("hi");
   });
 
   it("is unknown when the book doesn't say, unless the reader does", async () => {
