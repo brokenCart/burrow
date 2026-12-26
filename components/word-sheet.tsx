@@ -9,6 +9,7 @@ import type { Meaning } from "@/lib/words";
 import { OutlineButton } from "./button";
 import { CloseIcon } from "./icons";
 import { ProblemNote } from "./problem-note";
+import { Lines } from "./skeleton";
 
 export type Lookup = Meaning | "loading" | "failed" | Problem | undefined;
 
@@ -69,16 +70,21 @@ export function WordSheet({
           <SheetClose label={t.close} onClick={onClose} />
         </div>
         {meaning ? (
-          <p lang={meaningLang} className="mt-1">
+          <p lang={meaningLang} className="arrive mt-1">
             {meaning.text}
           </p>
         ) : typeof found === "object" && "problem" in found ? (
           <div className="mt-1">
             <ProblemNote why={found} what="meaning" ui={ui} onRetry={onRetry} />
           </div>
+        ) : found === "loading" ? (
+          <div className="late mt-1">
+            <p className="sr-only">{t.loadingMeaning}</p>
+            <Lines count={2} />
+          </div>
         ) : (
           <p className="mt-1">
-            {found === "loading" ? t.loadingMeaning : found === "failed" ? t.meaningFailed : t.noMeaning}
+            {found === "failed" ? t.meaningFailed : t.noMeaning}
           </p>
         )}
         {found === "failed" && (

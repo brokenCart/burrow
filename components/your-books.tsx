@@ -15,6 +15,7 @@ import { useBookName } from "@/lib/use-names";
 import { BookCover } from "./book-cover";
 import { OutlineButton } from "./button";
 import { RemoveBook } from "./remove-book";
+import { Soft } from "./soft";
 
 /** One of the reader's books. */
 function BookRow({ book, onRemove }: { book: Book; onRemove: () => void }) {
@@ -23,18 +24,15 @@ function BookRow({ book, onRemove }: { book: Book; onRemove: () => void }) {
   // Keeps its place while the translated name is read from this device, so that the other one doesn't flash by.
   const title = name?.title ?? { text: book.title, lang: book.sourceLang };
   const { author } = name ?? {};
+  const stage = `${wanted} ${!!name}`;
   return (
-    <li className={`flex items-start ${name ? "" : "invisible"}`}>
+    <li data-loading={name ? undefined : ""} className={`flex items-start ${name ? "" : "invisible"}`}>
       <Link href={getStored(placeKey(book.id)) ?? `/book/${book.id}`} className="flex min-w-0 flex-1 items-center gap-4 py-4">
-        <BookCover book={book} title={title.text} className="h-16 w-12 text-title" />
+        <BookCover book={book} title={title} stage={stage} className="h-16 w-12 text-title" />
         <span className="min-w-0">
-          <span lang={title.lang} className="line-clamp-2 font-semibold">
-            {title.text}
-          </span>
+          <Soft key={stage} {...title} className="line-clamp-2 font-semibold" />
           {author && (
-            <span lang={author.lang} className="block truncate text-label text-muted">
-              {author.text}
-            </span>
+            <Soft key={`author ${stage}`} {...author} className="block truncate text-label text-muted" />
           )}
         </span>
       </Link>

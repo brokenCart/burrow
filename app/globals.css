@@ -115,6 +115,15 @@
     visibility: hidden;
     animation: show-page 0s 4s forwards;
   }
+  /* The shapes in its place go when it shows. */
+  main .until-shown {
+    animation: hide-shapes 0s 4s forwards;
+  }
+  @keyframes hide-shapes {
+    to {
+      visibility: hidden;
+    }
+  }
 
   @keyframes show-page {
     to {
@@ -244,6 +253,59 @@
     animation: working 1.4s ease-in-out infinite alternate;
   }
 
+  /* The shapes of what is still loading. Quiet, and only a tint of the text's own color. */
+  .bone,
+  .bone-line {
+    --bone: color-mix(in srgb, currentColor 17%, transparent);
+    animation: bone 1s ease-in-out infinite alternate;
+  }
+  .bone {
+    background: var(--bone);
+  }
+  /* As tall as a line of the text around it, with a bar where the letters would be. */
+  .bone-line {
+    display: block;
+    height: 1lh;
+    background: linear-gradient(var(--bone), var(--bone)) center / 100% 0.7em no-repeat;
+  }
+  @keyframes bone {
+    to {
+      opacity: 0.55;
+    }
+  }
+
+  /* Most things open in less time than this. Then nothing flashes by. */
+  .late {
+    animation: arrive 200ms 200ms both;
+  }
+  /* Something that joins what the reader is already looking at. */
+  .arrive {
+    animation: arrive 300ms ease-out;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* See Soft. */
+  .soft {
+    transition: opacity 250ms ease-out;
+  }
+  .soft[data-leaving] {
+    opacity: 0;
+    transition: opacity 150ms ease-in;
+  }
+
+  /* See smoothly(). The page can be used while it fades. */
+  ::view-transition {
+    pointer-events: none;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 250ms;
+  }
+
   @keyframes working {
     to {
       background-position: 100% 0;
@@ -270,6 +332,10 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
+    }
+    /* Changes at once, instead of being gone for a moment. */
+    .soft[data-leaving] {
+      opacity: 1;
     }
   }
 }

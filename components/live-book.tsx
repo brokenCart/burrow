@@ -23,11 +23,13 @@ import { ChapterEnd } from "./chapter-end";
 import { COLORS, Feed, FeedHeader } from "./feed";
 import { BackIcon, PartlyIcon, ReadyIcon } from "./icons";
 import { LanguagePicker } from "./language-picker";
-import { Missing, Opening } from "./message";
+import { Missing } from "./message";
 import { Passage } from "./passage";
 import { PassageEnd } from "./passage-end";
 import { ProblemNote } from "./problem-note";
 import { ReadingSettings } from "./reading-settings";
+import { CardShape, CardsSkeleton, ListSkeleton, ParagraphShape, TextSkeleton } from "./skeleton";
+import { Soft } from "./soft";
 
 type Listed = Names["chapters"][number] & { index: number };
 
@@ -57,7 +59,7 @@ export function BookPage({ bookId }: { bookId: string }) {
     if (only) router.replace(only);
   }, [only, router]);
   if (book === null) return <Missing />;
-  if (!book || !names || only) return <Opening />;
+  if (!book || !names || only) return <ListSkeleton />;
   return (
     <main lang={ui} className="mx-auto max-w-2xl pb-[calc(env(safe-area-inset-bottom)+2.5rem)]">
       <header className="relative z-10 flex flex-wrap items-start justify-between pr-gutter pl-2.5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
@@ -70,11 +72,10 @@ export function BookPage({ bookId }: { bookId: string }) {
           <ReadingSettings ui={ui} sample={<span lang={names.title.lang}>{names.title.text}</span>} />
         </div>
       </header>
-      <div className="px-gutter pt-4">
-        <h1 lang={names.title.lang} className="font-reading text-headline font-medium text-balance">
-          {names.title.text}
-        </h1>
-        {names.author && <p lang={names.author.lang} className="mt-1.5">{names.author.text}</p>}
+      {/* In another language the names change at once, together with the page. */}
+      <div key={wanted} className="px-gutter pt-4">
+        <Soft as="h1" {...names.title} className="font-reading text-headline font-medium text-balance" />
+        {names.author && <Soft as="p" {...names.author} className="mt-1.5" />}
         {place && (
           <LinkButton href={place} className="mt-5 w-full">
             {t.resume}
@@ -84,22 +85,14 @@ export function BookPage({ bookId }: { bookId: string }) {
         {!unlimited && <p className="mt-1 text-label text-muted">{t.chapterNote(LIMITS.perDay.chapters)}</p>}
         {partsOf(names.chapters).map(({ part, chapters }) => (
           <Fragment key={chapters[0]!.index}>
-            {part && (
-              <h3 lang={part.lang} className="mt-8 text-title font-semibold text-balance">
-                {part.text}
-              </h3>
-            )}
+            {part && <Soft as="h3" {...part} className="mt-8 text-title font-semibold text-balance" />}
             <ol className="mt-3 divide-y divide-rule border-y border-rule">
               {chapters.map(({ index, number, title, lang }) => {
                 const { id } = book.chapters[index]!;
                 const made = progress[id] ?? "none";
                 // Chapters with cards stand out from the ones that still have to be made.
                 const weight = made === "none" ? "" : "font-semibold";
-                const heading = title && (
-                  <span lang={lang} className={`min-w-0 break-words ${weight}`}>
-                    {title}
-                  </span>
-                );
+                const heading = title && <Soft text={title} lang={lang} className={`min-w-0 break-words ${weight}`} />;
                 return (
                   <li key={id}>
                     <Link href={`/book/${bookId}/${id}`} className="flex min-h-14 flex-col justify-center py-3 hover:bg-ink/5">
@@ -138,7 +131,7 @@ function useOpened(bookId: string, chapterId: string, lang: LanguageCode): Opene
 
 export function LiveFeedPage({ bookId, chapterId }: { bookId: string; chapterId: string }) {
   const opened = useOpened(bookId, chapterId, useLanguage());
-  if (opened === undefined) return <Opening />;
+  if (opened === undefined) return <CardsSkeleton color={COLORS[0]!} />;
   if (opened === null) return <Missing />;
   if (bookId === ALICE.id) return <ReadyAlice page={chapterId} />;
   return <LiveFeed {...opened} />;
@@ -148,7 +141,7 @@ export function LiveFeedPage({ bookId, chapterId }: { bookId: string; chapterId:
 function ReadyAlice({ page }: { page: string }) {
   const router = useRouter();
   useEffect(() => router.replace(`/alice/${page}${location.search}${location.hash}`), [router, page]);
-  return <Opening />;
+  return page.includes("/") ? <TextSkeleton /> : <CardsSkeleton color={COLORS[0]!} />;
 }
 
 function LiveFeed({ book, chapter, index, names }: Opened) {
@@ -158,9 +151,13 @@ function LiveFeed({ book, chapter, index, names }: Opened) {
   const { cards, complete, working, problem, retry } = useMadeChapter(book, chapter, lang, reading);
   const pictures = usePictures(book.id, chapter);
 
+  /** The reader watched the first cards being made. */
+  const [waited, setWaited] = useState(false);
+  const hasCards = !!cards?.length;
+  if (working && !hasCards && !waited) setWaited(true);
+
   // The cards weren't there when the browser looked for the one in the address.
   const restored = useRef(false);
-  const hasCards = !!cards?.length;
   useLayoutEffect(() => {
     if (!hasCards || restored.current) return;
     restored.current = true;
@@ -184,12 +181,20 @@ function LiveFeed({ book, chapter, index, names }: Opened) {
   const note = problem && <ProblemNote why={problem} what="chapter" ui={ui} onRetry={retry} />;
 
   if (!hasCards) {
-    return (
+    return note ? (
       <main lang={ui} className={`flex min-h-svh flex-col ${COLORS[0]}`}>
         <FeedHeader {...header} />
         <div role="status" className="my-auto px-gutter py-10 text-title md:px-12">
-          {note ?? (working ? <Working>{t.firstCards}</Working> : t.opening)}
+          {note}
         </div>
+      </main>
+    ) : (
+      <main lang={ui} data-loading={working ? undefined : ""}>
+        <CardShape color={COLORS[0]!} header={<FeedHeader {...header} />}>
+          <div role="status" className="mt-8 text-title">
+            {working && <Working>{t.firstCards}</Working>}
+          </div>
+        </CardShape>
       </main>
     );
   }
@@ -204,15 +209,19 @@ function LiveFeed({ book, chapter, index, names }: Opened) {
       pictures={pictures}
       clipOf={(card) => getClip(cardSpeech(card), lang, true)}
       onReading={setReading}
+      waited={waited}
+      coming={
+        !complete && !note ? (
+          <div role="status" className="mt-8 text-title">
+            <Working>{t.moreCards}</Working>
+          </div>
+        ) : undefined
+      }
       end={
-        complete ? (
-          <ChapterEnd
-            ui={ui}
-            number={name.number}
-            next={next ? `/book/${book.id}/${next.id}` : "none"}
-          />
+        note ? (
+          <div role="status">{note}</div>
         ) : (
-          <div role="status">{note ?? <Working>{t.moreCards}</Working>}</div>
+          <ChapterEnd ui={ui} number={name.number} next={next ? `/book/${book.id}/${next.id}` : "none"} />
         )
       }
     />
@@ -236,7 +245,7 @@ export function LivePassagePage({ bookId, chapterId, cardId }: { bookId: string;
   const saved = useSearchParams().get("in");
   const lang = saved && saved in LANGUAGES ? (saved as LanguageCode) : wanted;
   const opened = useOpened(bookId, chapterId, lang);
-  if (opened === undefined) return <Opening />;
+  if (opened === undefined) return <TextSkeleton />;
   if (opened === null) return <Missing />;
   if (bookId === ALICE.id) return <ReadyAlice page={`${chapterId}/${cardId ?? "read"}`} />;
   return <LivePassage key={`${lang} ${cardId}`} {...opened} lang={lang} cardId={cardId} />;
@@ -280,7 +289,7 @@ function LivePassage({ book, chapter, index, names, lang, cardId }: LivePassageP
   useEffect(() => {
     if (nothing) router.replace(feed);
   }, [nothing, router, feed]);
-  if (!cards || nothing) return <Opening />;
+  if (!cards || nothing) return <TextSkeleton />;
 
   const nextCard = card && cards[at + 1];
   // A saved passage can be in another language than the reader's.
@@ -289,7 +298,16 @@ function LivePassage({ book, chapter, index, names, lang, cardId }: LivePassageP
     <ChapterEnd ui={ui} number={name.number} next={next ? `/book/${book.id}/${next.id}` : "none"} />
   ) : (
     <div role="status">
-      {problem ? <ProblemNote why={problem} what="chapter" ui={ui} onRetry={retry} /> : <Working>{t.moreText}</Working>}
+      {problem ? (
+        <ProblemNote why={problem} what="chapter" ui={ui} onRetry={retry} />
+      ) : (
+        <>
+          <Working>{t.moreText}</Working>
+          <div className="mt-8">
+            <ParagraphShape />
+          </div>
+        </>
+      )}
     </div>
   );
 

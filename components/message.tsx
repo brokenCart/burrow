@@ -25,8 +25,13 @@ export function Missing({ href = "/" }: { href?: string }) {
   );
 }
 
+/** For a page whose shape isn't known yet. */
 export function Opening() {
-  return <Message>{uiText(useLanguage()).t.opening}</Message>;
+  return (
+    <Message>
+      <span className="late inline-block">{uiText(useLanguage()).t.opening}</span>
+    </Message>
+  );
 }
 
 export function NoPage() {

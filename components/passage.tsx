@@ -10,6 +10,7 @@ import { savePassage, saveWord } from "@/lib/db";
 import { speechParts } from "@/lib/chapter-speech";
 import { isSameWord, sentenceAt, type Side, type TappedWord, wordAt } from "@/lib/page-text";
 import { pieces, readingUnits } from "@/lib/reading";
+import { smoothly } from "@/lib/smoothly";
 import { setPlace, setStored, useStored } from "@/lib/stored";
 import type { Block, Card, Sentence, Translation } from "@/lib/types";
 import { uiText } from "@/lib/ui-text";
@@ -26,6 +27,7 @@ import { ListenSheet } from "./listen-sheet";
 import { ReadingSettings, Setting } from "./reading-settings";
 import { type Done, SelectionBar } from "./selection-bar";
 import { SelectionLayer } from "./selection-layer";
+import { Soft } from "./soft";
 import { type Lookup, meaningIn, WordSheet } from "./word-sheet";
 
 const VIEWS = ["translation", "both", "original"] as const;
@@ -97,6 +99,8 @@ export function Passage({
   const keyboard = useWordCursor(article, toggleMeaning, () => setTapped(undefined));
   const [tooLong, setTooLong] = useState(false);
 
+  /** The paragraphs after these fade in as they are made. */
+  const [atFirst] = useState(blocks.length);
   const translated = new Map(translations.map((item) => [item.sentenceId, item.text]));
 
   const [cardId, setCardId] = useState(card?.id);
@@ -162,12 +166,14 @@ export function Passage({
 
   const show = (next: View) => {
     if ((next === "original") !== (view === "original")) chapter.player.stop();
-    keepingPlace(() => {
-      clear();
-      setTapped(undefined);
-      keyboard.clear();
-      setStored(VIEW_KEY, next);
-    });
+    smoothly(() =>
+      keepingPlace(() => {
+        clear();
+        setTapped(undefined);
+        keyboard.clear();
+        setStored(VIEW_KEY, next);
+      }),
+    );
   };
 
   /** The page opens again in the new language, at the sentence in the address. */
@@ -409,7 +415,7 @@ export function Passage({
           <h1 className="flex-1 truncate pt-1 text-title font-semibold">
             {number && t.chapter(number)}
             {number && chapterTitle && ": "}
-            <span lang={titleLang}>{chapterTitle}</span>
+            <Soft text={chapterTitle} lang={titleLang} />
           </h1>
           <button
             type="button"
@@ -461,19 +467,20 @@ export function Passage({
           onFocus={keyboard.start}
           className="fixed top-0 left-0 size-px opacity-0"
         />
-        {blocks.map((block) => {
+        {blocks.map((block, index) => {
+          const arrive = index >= atFirst ? "arrive" : "";
           if (block.type === "img") {
             const picture = pictures[block.id];
             return (
               picture && (
-                <div key={block.id} className={`mx-auto w-3/5 ${picture.inColor ? "" : "line-art"}`}>
+                <div key={block.id} className={`${arrive} mx-auto w-3/5 ${picture.inColor ? "" : "line-art"}`}>
                   <LineArt picture={picture} alt={block.alt ?? ""} lang={sourceLang} className="h-auto w-full" />
                 </div>
               )
             );
           }
           return (
-            <section key={block.id} id={block.id} className="flex scroll-mt-32 flex-col gap-8">
+            <section key={block.id} id={block.id} className={`${arrive} flex scroll-mt-32 flex-col gap-8`}>
               {view === "translation" && translation(block.sentences)}
               {view === "original" && original(block.sentences)}
               {view === "both" &&

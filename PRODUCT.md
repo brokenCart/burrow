@@ -45,6 +45,7 @@ The cards lead people into the book; they don't replace it. Every card links to 
 - **My words:** every word that is looked up, with its meaning and sentence. The meanings can be hidden for review.
 - **Selection:** select text in either language, then listen, save or copy.
 - Chapters are processed one at a time, when opened. Cards appear as each batch arrives.
+- While something loads, its shape stands in for it, but only if it takes longer than a moment. When the reader changes the language or the view, the old text stays until the new one is ready, and fades into it.
 - The app shell, the Alice demo and previously opened books work offline. Anything that needs the network is disabled offline, with the reason given.
 
 ## Capabilities and Constraints

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import type { Picture } from "@/lib/alice";
 import type { LanguageCode } from "@/lib/config/languages";
 import { headlineSize, longestWord } from "@/lib/headline";
@@ -16,6 +16,8 @@ import { LanguagePicker } from "./language-picker";
 import { LineArt } from "./line-art";
 import { ProblemNote } from "./problem-note";
 import { ReadingSettings } from "./reading-settings";
+import { CardShape } from "./skeleton";
+import { Soft } from "./soft";
 import { SpokenText } from "./spoken-text";
 
 export const COLORS = ["bg-card-red", "bg-card-blue"];
@@ -49,12 +51,10 @@ export function FeedHeader({ title, author, titleLang, authorLang = titleLang, n
         <BackIcon />
       </Link>
       <div className="min-w-0 flex-1 basis-28 pt-2.5 pr-3">
-        <h1 lang={titleLang} className="line-clamp-2 text-title font-semibold">
-          {title}
-        </h1>
+        <Soft key={lang} as="h1" text={title} lang={titleLang} className="line-clamp-2 text-title font-semibold" />
         <p className="text-label">
-          {author && <span lang={authorLang}>{author}{(number || chapterTitle) && ", "}</span>}
-          {number ? <span className="whitespace-nowrap">{t.chapter(number)}</span> : <span lang={chapterLang}>{chapterTitle}</span>}
+          {author && <Soft key={`author ${lang}`} text={`${author}${number || chapterTitle ? ", " : ""}`} lang={authorLang} />}
+          {number ? <span className="whitespace-nowrap">{t.chapter(number)}</span> : chapterTitle && <Soft key={lang} text={chapterTitle} lang={chapterLang} />}
         </p>
       </div>
       <div className="ml-auto flex items-center gap-1">
@@ -75,6 +75,8 @@ export function Feed({
   pictures,
   clipOf,
   onReading,
+  waited = false,
+  coming,
   end,
   ...header
 }: HeaderProps & {
@@ -88,6 +90,10 @@ export function Feed({
   pictures: Record<string, Picture>;
   clipOf: (card: Card) => Clip | Promise<Clip>;
   onReading?: (cardId: string) => void;
+  /** The reader was watching the first cards being made. */
+  waited?: boolean;
+  /** Said on the shape of the next card, while more are being made. */
+  coming?: ReactNode;
   /** What comes after the cards. */
   end: ReactNode;
 }) {
@@ -96,6 +102,8 @@ export function Feed({
   const { current, word, failed, toggle, stop } = usePlayer();
   const playing = current?.id;
   const main = useRef<HTMLElement>(null);
+  /** The cards after these fade in, because the reader may be looking at where they appear. */
+  const [atFirst] = useState(waited ? 0 : cards.length);
 
   // Remember the card in the middle of the screen. Cards can be taller than the screen.
   useEffect(() => {
@@ -129,6 +137,7 @@ export function Feed({
         const isCurrent = playing === card.id;
         const isPlaying = isCurrent && !current?.paused;
         const spoken = isCurrent ? word : -1;
+        const arrive = index >= atFirst ? "arrive" : "";
         const problem = failed?.id === card.id ? failed.problem : undefined;
         const headline = (
           <h2
@@ -148,7 +157,7 @@ export function Feed({
             <div className={`flex flex-1 flex-col ${COLORS[index % COLORS.length]}`}>
               {index === 0 && <FeedHeader {...header} />}
               {picture ? (
-                <div className="relative mx-gutter my-3 min-h-48 flex-1">
+                <div className={`relative mx-gutter my-3 min-h-48 flex-1 ${arrive}`}>
                   <LineArt
                     picture={picture}
                     alt={(image?.type === "img" && image.alt) || ""}
@@ -158,12 +167,12 @@ export function Feed({
                   />
                 </div>
               ) : (
-                <div className="px-gutter py-5 md:my-auto md:px-12">
+                <div className={`px-gutter py-5 md:my-auto md:px-12 ${arrive}`}>
                   <div className="@container">{headline}</div>
                 </div>
               )}
             </div>
-            <div className="flex flex-col bg-white px-gutter py-6 md:justify-center md:px-12">
+            <div className={`flex flex-col bg-white px-gutter py-6 md:justify-center md:px-12 ${arrive}`}>
               {picture && (
                 <div className="@container mb-2">{headline}</div>
               )}
@@ -188,9 +197,14 @@ export function Feed({
           </article>
         );
       })}
-      <footer className="snap-end px-gutter pt-8 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] md:px-12">
-        {end}
-      </footer>
+      {coming ? (
+        // With a new key the browser lets go of it, and stays with the card that takes its place.
+        <div key={cards.length} className="snap-start [overflow-anchor:none]">
+          <CardShape color={COLORS[cards.length % COLORS.length]!}>{coming}</CardShape>
+        </div>
+      ) : (
+        <footer className="snap-end px-gutter pt-8 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] md:px-12">{end}</footer>
+      )}
     </main>
   );
 }

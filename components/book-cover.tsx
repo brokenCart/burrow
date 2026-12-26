@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { getImage } from "@/lib/db";
 import type { Book } from "@/lib/types";
+import { Soft } from "./soft";
 
 /** The first letter with its vowel signs, such as "कि", after any opening quotation mark. */
 const firstLetter = (title: string) => {
@@ -11,7 +12,18 @@ const firstLetter = (title: string) => {
 };
 
 /** The book's cover, or the first letter of its title if it has none. */
-export function BookCover({ book: { id, cover }, title, className }: { book: Book; title: string; className: string }) {
+export function BookCover({
+  book: { id, cover },
+  title,
+  stage,
+  className,
+}: {
+  book: Book;
+  title: { text: string; lang: string };
+  /** When this changes, the letter changes at once. */
+  stage: string;
+  className: string;
+}) {
   /** Undefined while it loads, null if there is no picture. */
   const [url, setUrl] = useState<string | null | undefined>(cover ? undefined : null);
   useEffect(() => {
@@ -31,10 +43,10 @@ export function BookCover({ book: { id, cover }, title, className }: { book: Boo
   }, [id, cover]);
   return (
     <span aria-hidden className={`flex shrink-0 items-center justify-center overflow-hidden bg-card-blue ${className}`}>
-      {url === null && <span className="font-reading font-medium">{firstLetter(title)}</span>}
+      {url === null && <Soft key={stage} text={firstLetter(title.text) ?? ""} lang={title.lang} className="font-reading font-medium" />}
       {/* A picture from this device's storage, which next/image can't resize. The title is beside it. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {url && <img src={url} alt="" onError={() => setUrl(null)} className="size-full object-cover" />}
+      {url && <img src={url} alt="" onError={() => setUrl(null)} className="arrive size-full object-cover" />}
     </span>
   );
 }

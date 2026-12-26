@@ -85,8 +85,8 @@ function useTranslated(book: Book | null | undefined, lang: LanguageCode, from: 
     // The names are listed so that the next ones start when some arrive and more are still needed.
   }, [needsMore, names, book, lang, from, place]);
 
-  if (!book || (foreign && !known)) return undefined;
-  return (foreign && names) || NONE;
+  if (!book) return undefined;
+  return foreign ? names : NONE;
 }
 
 /** The names of a book and its chapters, starting with the chapter the reader is at. Undefined while they load. */

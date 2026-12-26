@@ -5,6 +5,7 @@ import type { LanguageCode } from "@/lib/config/languages";
 import { signedInEmail, signIn, signOut, useInAppBrowser } from "@/lib/sign-in";
 import { uiText } from "@/lib/ui-text";
 import { useOnline } from "@/lib/use-online";
+import { Lines } from "./skeleton";
 
 /** Shows who is signed in. Nobody has to be, so it stays quiet at the end of the page. */
 export function Account({ ui }: { ui: LanguageCode }) {
@@ -13,10 +14,12 @@ export function Account({ ui }: { ui: LanguageCode }) {
   const online = useOnline();
   /** Undefined until it is known, null when nobody is signed in. */
   const [email, setEmail] = useState<string | null>();
+  /** Asking who is signed in failed, so nothing is shown. */
+  const [unknown, setUnknown] = useState(false);
   const [state, setState] = useState<"ready" | "busy" | "failed">("ready");
 
   useEffect(() => {
-    if (online) signedInEmail().then(setEmail, () => {});
+    if (online) signedInEmail().then(setEmail, () => setUnknown(true));
   }, [online]);
 
   if (!online) {
@@ -24,6 +27,16 @@ export function Account({ ui }: { ui: LanguageCode }) {
       <p role="status" className="max-w-md border-t border-rule pt-4 text-label text-muted">
         {t.offlineNote}
       </p>
+    );
+  }
+  if (email === undefined && !unknown) {
+    return (
+      <div aria-hidden className="late max-w-md border-t border-rule pt-4 text-label">
+        <Lines last="75%" />
+        <span className="flex min-h-tap items-center">
+          <Lines last="20%" className="flex-1" />
+        </span>
+      </div>
     );
   }
   if (email === undefined || (inApp && email === null)) return null;

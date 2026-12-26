@@ -13,6 +13,7 @@ import { LastBook } from "./last-book";
 import { LineArt } from "./line-art";
 import { ReadingSettings } from "./reading-settings";
 import { SavedPassages } from "./saved-passages";
+import { LibrarySkeleton } from "./skeleton";
 import { MyWords } from "./word-list";
 import { YourBooks } from "./your-books";
 
@@ -53,8 +54,13 @@ export function Library({ picture, demo }: { picture: Picture; demo: Demo }) {
       {/* Which book comes first isn't known until the reader's books have been read. */}
       <div
         data-waiting={books ? undefined : ""}
-        className="flex flex-col gap-10 px-gutter pt-6 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] md:justify-center md:px-12"
+        className="relative flex flex-col gap-10 px-gutter pt-6 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] md:justify-center md:px-12"
       >
+        {!books && (
+          <div className="until-shown visible absolute inset-0 flex flex-col px-gutter pt-6 md:justify-center md:px-12">
+            <LibrarySkeleton />
+          </div>
+        )}
         {last ? (
           <LastBook key={last.id} book={last} onRemove={() => removeBook(last.id)} />
         ) : (

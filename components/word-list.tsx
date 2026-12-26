@@ -9,6 +9,7 @@ import { useLanguage } from "@/lib/use-language";
 import { useTitle } from "@/lib/use-title";
 import { LinkButton, OutlineButton } from "./button";
 import { BackIcon, CloseIcon, NextIcon } from "./icons";
+import { Bone, Lines } from "./skeleton";
 
 const keyOf = ({ bookId, lang, wordLang, word }: SavedWord) => `${bookId} ${lang} ${wordLang} ${word}`;
 
@@ -62,6 +63,23 @@ export function WordList() {
       </header>
       <div className="px-gutter pt-4">
         <h1 className="font-reading text-headline font-medium text-balance">{t.myWords}</h1>
+        {!words && (
+          <div className="late">
+            <p role="status" className="sr-only">
+              {t.opening}
+            </p>
+            <Bone className="mt-4 h-tap w-40 rounded-control" />
+            <div className="mt-5 divide-y divide-rule border-t border-rule">
+              {["35%", "25%", "40%"].map((width) => (
+                <div key={width} className="py-4">
+                  <Lines last={width} className="font-reading text-word" />
+                  <Lines last="75%" />
+                  <Lines last="85%" className="mt-2 font-reading text-original" />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         {words?.length === 0 && (
           <>
             <p className="mt-2 mb-5 max-w-prose">{t.noWords}</p>
