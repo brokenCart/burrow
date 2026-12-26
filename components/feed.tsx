@@ -119,6 +119,7 @@ export function Feed({
         const picture = card.imageId ? pictures[card.imageId] : undefined;
         const image = chapter.blocks.find((block) => block.id === card.imageId);
         const isCurrent = playing === card.id;
+        const isPlaying = isCurrent && !current?.paused;
         const spoken = isCurrent ? word : -1;
         const problem = failed?.id === card.id ? failed.problem : undefined;
         const headline = (
@@ -166,8 +167,8 @@ export function Feed({
                   {t.readPassage}
                 </LinkButton>
                 <OutlineButton className="min-w-27" onClick={() => toggle(card.id, () => clipOf(card))}>
-                  {isCurrent ? <PauseIcon /> : <PlayIcon />}
-                  {isCurrent ? t.pause : t.listen}
+                  {isPlaying ? <PauseIcon /> : <PlayIcon />}
+                  {isPlaying ? t.pause : t.listen}
                 </OutlineButton>
               </div>
               <div role="status" className="mt-3 text-label empty:mt-0">
