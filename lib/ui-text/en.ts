@@ -6,8 +6,6 @@ export const en: UiText = {
   language: "Language",
   chooseLanguage: "Which language would you like to read in?",
   chooseLanguageNote: "Burrow and its books will be in this language. You can change it any time.",
-  ready: "Ready",
-  notReady: "Not ready yet",
   start: "Start reading",
   resume: "Continue reading",
   onlyIn: (book, wanted, ready) =>

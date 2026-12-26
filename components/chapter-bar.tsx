@@ -4,7 +4,8 @@ import type { LanguageCode } from "@/lib/config/languages";
 import { uiText } from "@/lib/ui-text";
 import { SPEEDS, type useChapterPlayer } from "@/lib/use-chapter-player";
 import { OutlineButton } from "./button";
-import { DownIcon, PauseIcon, PlayIcon, SkipIcon } from "./icons";
+import { Dropdown, DropdownArrow } from "./dropdown";
+import { PauseIcon, PlayIcon, SkipIcon } from "./icons";
 import { ProblemNote } from "./problem-note";
 import { SheetClose } from "./word-sheet";
 
@@ -40,24 +41,18 @@ export function ChapterBar({
         </div>
         {playing && (
           <div className="flex items-center justify-between">
-            <label className="relative -ml-2 flex h-tap min-w-16 items-center gap-1 rounded-control px-2 pt-1 text-label font-semibold tabular-nums outline-white has-focus-visible:outline-3">
-              <span aria-hidden>{speed}×</span>
-              <span aria-hidden className="-mt-1">
-                <DownIcon />
-              </span>
-              <select
-                aria-label={t.speed}
+            <div className="-ml-2">
+              <Dropdown
+                label={t.speed}
                 value={speed}
-                onChange={(event) => setSpeed(Number(event.target.value))}
-                className="absolute inset-0 w-full cursor-pointer appearance-none bg-white text-ink opacity-0"
+                options={SPEEDS.map((one) => ({ value: one, name: `${one}×` }))}
+                onPick={setSpeed}
+                className="min-w-16 gap-1 rounded-control px-2 pt-1 text-label font-semibold tabular-nums"
               >
-                {SPEEDS.map((one) => (
-                  <option key={one} value={one}>
-                    {one}×
-                  </option>
-                ))}
-              </select>
-            </label>
+                {speed}×
+                <DropdownArrow />
+              </Dropdown>
+            </div>
             <div className="flex items-center gap-2">
               <button
                 type="button"

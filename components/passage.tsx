@@ -388,7 +388,8 @@ export function Passage({
 
   return (
     <main lang={ui} className="mx-auto max-w-2xl">
-      <header ref={header} className="sticky top-0 z-10 bg-white px-gutter pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+      {/* An open list goes over the bar at the bottom of the screen, which is z-20. */}
+      <header ref={header} className="sticky top-0 z-10 has-[[role=listbox]]:z-30 bg-white px-gutter pt-[calc(env(safe-area-inset-top)+0.75rem)]">
         <div className={`-ml-3.5 flex items-center ${oneText ? "border-b-[1.5px] border-rule" : ""}`}>
           <Link
             href={cardId ? `${feed}#${cardId}` : feed}

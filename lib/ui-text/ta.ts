@@ -6,8 +6,6 @@ export const ta: UiText = {
   language: "மொழி",
   chooseLanguage: "எந்த மொழியில் படிக்க விரும்புகிறீர்கள்?",
   chooseLanguageNote: "Burrow-உம் அதிலுள்ள புத்தகங்களும் இந்த மொழியில் இருக்கும். மொழியை எப்போது வேண்டுமானாலும் மாற்றலாம்.",
-  ready: "தயார்",
-  notReady: "இன்னும் தயாராகவில்லை",
   start: "படிக்கத் தொடங்குங்கள்",
   resume: "தொடர்ந்து படியுங்கள்",
   onlyIn: (book, wanted, ready) => `${book} ${LANGUAGES[ready].name} மொழியில் தயாராக உள்ளது. ${LANGUAGES[wanted].name} மொழியில், திறக்கும்போது தயாராகும்.`,

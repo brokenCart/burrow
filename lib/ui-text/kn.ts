@@ -6,8 +6,6 @@ export const kn: UiText = {
   language: "ಭಾಷೆ",
   chooseLanguage: "ನೀವು ಯಾವ ಭಾಷೆಯಲ್ಲಿ ಓದಲು ಬಯಸುತ್ತೀರಿ?",
   chooseLanguageNote: "Burrow ಮತ್ತು ಅದರ ಪುಸ್ತಕಗಳು ಇದೇ ಭಾಷೆಯಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ. ಭಾಷೆಯನ್ನು ಯಾವಾಗ ಬೇಕಾದರೂ ಬದಲಾಯಿಸಬಹುದು.",
-  ready: "ಸಿದ್ಧವಾಗಿವೆ",
-  notReady: "ಇನ್ನೂ ಸಿದ್ಧವಾಗಿಲ್ಲ",
   start: "ಓದಲು ಶುರು ಮಾಡಿ",
   resume: "ಓದು ಮುಂದುವರಿಸಿ",
   onlyIn: (book, wanted, ready) => `${book} ${LANGUAGES[ready].name} ಭಾಷೆಯಲ್ಲಿ ಸಿದ್ಧವಾಗಿದೆ. ${LANGUAGES[wanted].name} ಭಾಷೆಯಲ್ಲಿ ತೆರೆದಾಗ ಸಿದ್ಧವಾಗುತ್ತದೆ.`,

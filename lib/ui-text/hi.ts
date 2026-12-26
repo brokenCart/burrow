@@ -6,8 +6,6 @@ export const hi = {
   language: "भाषा",
   chooseLanguage: "आप किस भाषा में पढ़ना चाहेंगे?",
   chooseLanguageNote: "Burrow और इसकी किताबें इसी भाषा में दिखेंगी। भाषा कभी भी बदल सकते हैं।",
-  ready: "तैयार",
-  notReady: "अभी तैयार नहीं",
   start: "पढ़ना शुरू करें",
   resume: "पढ़ना जारी रखें",
   onlyIn: (book: string, wanted: LanguageCode, ready: LanguageCode) =>

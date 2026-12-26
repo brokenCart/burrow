@@ -6,8 +6,6 @@ export const te: UiText = {
   language: "భాష",
   chooseLanguage: "మీరు ఏ భాషలో చదవాలనుకుంటున్నారు?",
   chooseLanguageNote: "Burrow, అందులోని పుస్తకాలు ఈ భాషలోనే కనిపిస్తాయి. భాషను ఎప్పుడైనా మార్చుకోవచ్చు.",
-  ready: "సిద్ధంగా ఉన్నవి",
-  notReady: "ఇంకా సిద్ధం కానివి",
   start: "చదవడం మొదలుపెట్టండి",
   resume: "చదవడం కొనసాగించండి",
   onlyIn: (book, wanted, ready) => `${book} ${LANGUAGES[ready].name} భాషలో సిద్ధంగా ఉంది. ${LANGUAGES[wanted].name} భాషలో తెరిచినప్పుడు సిద్ధమవుతుంది.`,

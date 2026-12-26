@@ -5,6 +5,7 @@ import { setDark, setTextSize, useIsDark, useTextSize } from "@/lib/comfort";
 import type { LanguageCode } from "@/lib/config/languages";
 import { SIZES } from "@/lib/config/site";
 import { uiText } from "@/lib/ui-text";
+import { useTapOutside } from "@/lib/use-tap-outside";
 
 /** How text from books looks. Opens under the header it is in, so that every change shows at once. */
 export function ReadingSettings({
@@ -28,22 +29,17 @@ export function ReadingSettings({
   const size = useTextSize();
   const dark = useIsDark();
 
+  useTapOutside(open, () => setOpen(false), button, panel);
   useEffect(() => {
     if (!open) return;
-    const press = ({ target }: PointerEvent) => {
-      if (!panel.current?.contains(target as Node) && !button.current?.contains(target as Node)) setOpen(false);
-    };
     const key = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      // A list that is open in the panel closes first.
+      if (event.key !== "Escape" || event.defaultPrevented) return;
       setOpen(false);
       button.current?.focus();
     };
-    document.addEventListener("pointerdown", press);
     document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("pointerdown", press);
-      document.removeEventListener("keydown", key);
-    };
+    return () => document.removeEventListener("keydown", key);
   }, [open]);
 
   return (
