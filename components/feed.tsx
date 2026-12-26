@@ -163,7 +163,7 @@ export function Feed({
                 <SpokenText text={card.body} word={spoken - spokenWords(card.headline).length} />
               </p>
               <div className="mt-6 flex max-w-md gap-2.5">
-                <LinkButton href={`${feed}/${card.id}`} className="flex-1">
+                <LinkButton href={`${feed}/read#${card.sentenceIds[0]}`} className="flex-1">
                   {t.readPassage}
                 </LinkButton>
                 <OutlineButton className="min-w-27" onClick={() => toggle(card.id, () => clipOf(card))}>

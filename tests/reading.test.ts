@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { ALICE_CHAPTERS } from "@/lib/alice";
 import type { LanguageCode } from "@/lib/config/languages";
-import { cardPassage, pieces, readingUnits } from "@/lib/reading";
+import type { Block } from "@/lib/types";
+import { pieces, readingUnits, textSoFar } from "@/lib/reading";
 import { cardSpeech, spokenWords } from "@/lib/spoken";
 import { type Meanings, wordKey, wordsIn } from "@/lib/words";
 
@@ -39,6 +40,27 @@ describe("pieces", () => {
   });
 });
 
+describe("a chapter that is still being made", () => {
+  const p = (id: string, count: number): Block => ({
+    type: "p",
+    id,
+    sentences: Array.from({ length: count }, (_, i) => ({ id: `${id}-s${i + 1}`, text: "." })),
+  });
+  const blocks: Block[] = [p("p1", 1), { type: "img", id: "i1", src: "" }, p("p2", 3), { type: "img", id: "i2", src: "" }, p("p3", 1)];
+  const shown = (...sentenceIds: string[]) =>
+    textSoFar(blocks, [{ sentenceIds }]).map((b) => (b.type === "p" ? b.sentences.map((s) => s.id).join(" ") : b.id));
+
+  it("ends where the cards do, even in the middle of a paragraph", () => {
+    expect(shown("p1-s1", "p2-s1", "p2-s2")).toEqual(["p1-s1", "i1", "p2-s1 p2-s2"]);
+  });
+  it("is the whole text once the cards cover all of it", () => {
+    expect(shown("p1-s1", "p2-s1", "p2-s2", "p2-s3", "p3-s1")).toEqual(["p1-s1", "i1", "p2-s1 p2-s2 p2-s3", "i2", "p3-s1"]);
+  });
+  it("is empty before the first card, apart from a picture at the start", () => {
+    expect(shown()).toEqual([]);
+  });
+});
+
 describe("lines of a poem", () => {
   it("end where the book ends them, also at the end of a sentence", () => {
     const line = (text: string) => ({ emphasised: false, marked: false, text });
@@ -55,15 +77,13 @@ describe.each(Object.values(ALICE_CHAPTERS))("Alice chapter $number", ({ chapter
     expect(Object.keys(pictures)).toEqual(ids);
   });
 
-  it("gives each card its own sentences, and shows every picture exactly once", () => {
+  it("has cards that cover every sentence once, the same ones in each language", () => {
+    const all = chapter.blocks.flatMap((b) => (b.type === "p" ? b.sentences.map((s) => s.id) : []));
     for (const { cards } of Object.values(languages)) {
-      const passages = cards.map((card) => cardPassage(chapter.blocks, card));
-      passages.forEach((blocks, i) => {
-        const ids = blocks.flatMap((b) => (b.type === "p" ? b.sentences.map((s) => s.id) : []));
-        expect(ids).toEqual(cards[i]!.sentenceIds);
-      });
-      const shown = passages.flat().filter((b) => b.type === "img").map((b) => b.id);
-      expect(shown).toEqual(Object.keys(pictures));
+      expect(cards.flatMap((card) => card.sentenceIds)).toEqual(all);
+      expect(cards.map(({ id, sentenceIds }) => [id, sentenceIds])).toEqual(
+        languages.hi!.cards.map(({ id, sentenceIds }) => [id, sentenceIds]),
+      );
     }
   });
 

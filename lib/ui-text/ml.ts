@@ -34,6 +34,7 @@ export const ml: UiText = {
   opening: "തുറക്കുന്നു…",
   firstCards: "ആദ്യത്തെ കാർഡുകൾ തയ്യാറാകുന്നു…",
   moreCards: "അടുത്ത കാർഡുകൾ തയ്യാറാകുന്നു…",
+  moreText: "അധ്യായത്തിന്റെ അടുത്ത ഭാഗം തയ്യാറാകുന്നു…",
   notHere: "ഇത് ഈ ഉപകരണത്തിൽ ഇല്ല.",
   noPage: "ഈ പേജ് ഇല്ല.",
   offlineNote:
@@ -80,7 +81,6 @@ export const ml: UiText = {
   meaningFailed: "അർത്ഥം കിട്ടിയില്ല. ഇന്റർനെറ്റ് നോക്കി വീണ്ടും ശ്രമിക്കൂ.",
   savedPassages: "സേവ് ചെയ്ത ഭാഗങ്ങൾ",
   remove: "നീക്കൂ",
-  nextPassage: "അടുത്ത ഭാഗം",
   toLibrary: "പുസ്തകങ്ങളിലേക്ക് മടങ്ങൂ",
   toCard: "കാർഡിലേക്ക് മടങ്ങൂ",
   view: "ഏതു ഭാഷയിൽ വായിക്കണം",

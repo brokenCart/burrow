@@ -35,6 +35,7 @@ export const en: UiText = {
   opening: "Opening…",
   firstCards: "Making the first cards…",
   moreCards: "Making the next cards…",
+  moreText: "Preparing more of the chapter…",
   notHere: "This isn’t on this device.",
   noPage: "This page doesn’t exist.",
   offlineNote:
@@ -81,7 +82,6 @@ export const en: UiText = {
   meaningFailed: "The meaning didn’t load. Check your connection and try again.",
   savedPassages: "Saved passages",
   remove: "Remove",
-  nextPassage: "Next passage",
   toLibrary: "Back to books",
   toCard: "Back to the card",
   view: "Languages to show",

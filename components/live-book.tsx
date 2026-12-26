@@ -8,12 +8,9 @@ import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { LIMITS } from "@/lib/config/limits";
 import { ALICE } from "@/lib/alice-book";
 import { chapterNames, isSameTitle } from "@/lib/chapter-names";
-import { getChapter } from "@/lib/db";
-import { cardsToRead, isComplete } from "@/lib/make-chapter";
-import { cardPassage } from "@/lib/reading";
+import { textSoFar } from "@/lib/reading";
 import { cardSpeech } from "@/lib/spoken";
-import { pickImages } from "@/lib/cards";
-import type { Book, Card, Chapter, Translation } from "@/lib/types";
+import type { Book, Chapter } from "@/lib/types";
 import { uiText } from "@/lib/ui-text";
 import { useBook, useMadeChapter, usePictures, useProgress } from "@/lib/use-book";
 import { useLanguage } from "@/lib/use-language";
@@ -126,14 +123,14 @@ export function LiveFeedPage({ bookId, chapterId }: { bookId: string; chapterId:
   const opened = useOpened(bookId, chapterId);
   if (opened === undefined) return <Opening />;
   if (opened === null) return <Missing />;
-  if (bookId === ALICE.id) return <ReadyAlice chapterId={chapterId} />;
+  if (bookId === ALICE.id) return <ReadyAlice page={chapterId} />;
   return <LiveFeed {...opened} />;
 }
 
 /** Alice ships with the app in every language, so nobody needs to sign in for it or wait. */
-function ReadyAlice({ chapterId }: { chapterId: string }) {
+function ReadyAlice({ page }: { page: string }) {
   const router = useRouter();
-  useEffect(() => router.replace(`/alice/${chapterId}${location.hash}`), [router, chapterId]);
+  useEffect(() => router.replace(`/alice/${page}${location.search}${location.hash}`), [router, page]);
   return <Opening />;
 }
 
@@ -214,67 +211,30 @@ function Working({ children }: { children: string }) {
   );
 }
 
-export function LivePassagePage({ bookId, chapterId, cardId }: { bookId: string; chapterId: string; cardId: string }) {
+export function LivePassagePage({ bookId, chapterId }: { bookId: string; chapterId: string }) {
   const opened = useOpened(bookId, chapterId);
   const wanted = useLanguage();
   // Saved sentences remember their language, which may not be the one in use now.
   const saved = useSearchParams().get("in");
   const lang = saved && saved in LANGUAGES ? (saved as LanguageCode) : wanted;
-  const [made, setMade] = useState<{ lang: LanguageCode; cards: Card[]; translations: Translation[]; complete: boolean }>();
-  const chapter = opened?.chapter;
-
-  useEffect(() => {
-    if (!chapter) return;
-    let current = true;
-    getChapter(bookId, chapterId, lang)
-      .catch(() => undefined)
-      .then((result = { cards: [], translations: [] }) => {
-        if (current) setMade({ lang, ...result, complete: isComplete(chapter, result) });
-      });
-    return () => void (current = false);
-  }, [bookId, chapterId, lang, chapter]);
-
+  if (opened === undefined) return <Opening />;
   if (opened === null) return <Missing />;
-  if (!opened || made?.lang !== lang) return <Opening />;
-  const cards = pickImages(opened.chapter, cardsToRead(opened.chapter, made.cards));
-  const at = cards.findIndex((card) => card.id === cardId);
-  if (at < 0) return <Missing href={`/book/${bookId}`} />;
-  return (
-    <LivePassage
-      {...opened}
-      key={`${lang} ${cardId}`}
-      lang={lang}
-      card={cards[at]!}
-      nextCardId={cards[at + 1]?.id}
-      complete={made.complete}
-      translations={made.translations}
-    />
-  );
+  if (bookId === ALICE.id) return <ReadyAlice page={`${chapterId}/read`} />;
+  return <LivePassage key={lang} {...opened} lang={lang} />;
 }
 
-function LivePassage({
-  book,
-  chapter,
-  index,
-  lang,
-  card,
-  nextCardId,
-  complete,
-  translations,
-}: {
-  book: Book;
-  chapter: Chapter;
-  index: number;
-  lang: LanguageCode;
-  card: Card;
-  nextCardId?: string;
-  complete: boolean;
-  translations: Translation[];
-}) {
+/** A chapter to read, as far as it has been made. More is made as the reader gets near the end of that. */
+function LivePassage({ book, chapter, index, lang }: { book: Book; chapter: Chapter; index: number; lang: LanguageCode }) {
   const { lang: ui, t } = uiText(useLanguage());
-  const pictures = usePictures(book.id, chapter);
+  const router = useRouter();
   const sourceLang = book.sourceLang as LanguageCode;
-  const blocks = cardPassage(chapter.blocks, card);
+  /** The book is already in the reader's language, so nothing has to be made before they can read it. */
+  const whole = lang === sourceLang;
+  const [reading, setReading] = useState<string>();
+  const made = useMadeChapter(book, chapter, lang, reading, !whole);
+  const { cards, translations, problem, retry } = made;
+  const complete = whole || made.complete;
+  const pictures = usePictures(book.id, chapter);
   const textOf = useCallback(
     (id: string) => ({
       original: chapter.blocks.flatMap((b) => (b.type === "p" ? b.sentences : [])).find((s) => s.id === id)?.text ?? "",
@@ -287,41 +247,42 @@ function LivePassage({
   const next = book.chapters[index + 1];
   const names = namesOf(book, lang);
   const name = names.chapters[index]!;
-  useTitle(card.headline);
+  useTitle(name.title || names.title);
 
-  // The text wasn't there when the browser looked for the paragraph in the address.
-  useLayoutEffect(() => {
-    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
-  }, []);
+  // Nothing is made in this language yet. The cards come first, and show how far that has got.
+  const nothing = cards?.length === 0 && !whole;
+  useEffect(() => {
+    if (nothing) router.replace(feed);
+  }, [nothing, router, feed]);
+  if (!cards || nothing) return <Opening />;
 
   return (
     <Passage
       bookId={book.id}
       feed={feed}
-      href={`${feed}/${card.id}?in=${lang}`}
       number={name.number}
       chapterTitle={name.title}
       titleLang={names.lang}
-      card={card}
-      nextCardId={nextCardId}
+      cards={cards}
       sourceLang={sourceLang}
       lang={lang}
-      blocks={blocks}
+      blocks={complete ? chapter.blocks : textSoFar(chapter.blocks, cards)}
       translations={translations}
       pictures={pictures}
       find={find}
       onTapWord={load}
+      onReading={setReading}
       end={
         complete ? (
           <ChapterEnd
             ui={ui}
             number={name.number}
-            next={next ? `/book/${book.id}/${next.id}` : book.id === ALICE.id ? "later" : "none"}
+            next={next ? `/book/${book.id}/${next.id}` : "none"}
           />
         ) : (
-          <LinkButton href={`${feed}#${card.id}`} replace className="w-full">
-            {t.toCard}
-          </LinkButton>
+          <div role="status">
+            {problem ? <ProblemNote why={problem} what="chapter" ui={ui} onRetry={retry} /> : <Working>{t.moreText}</Working>}
+          </div>
         )
       }
     />

@@ -16,6 +16,23 @@ const sentencesOn = (root: HTMLElement, side?: Side) =>
 const wordsOf = (sentence: HTMLElement) =>
   wordsIn(sentence.textContent ?? "", sentence.closest<HTMLElement>("[lang]")!.lang);
 
+/**
+ * The sentence at a height on the screen, where the reader has got to: the next one to start
+ * there, or the one that is already running if the next is far below.
+ */
+export function sentenceAt(root: HTMLElement, top: number): string | undefined {
+  const paragraph = [...root.querySelectorAll("section")].find((one) => one.getBoundingClientRect().bottom > top);
+  if (!paragraph) return;
+  let running: HTMLElement | undefined;
+  // With both languages on the page, only one of them leads back here.
+  for (const sentence of sentencesOn(paragraph).filter(({ id }) => id)) {
+    const start = sentence.getClientRects()[0]?.top ?? 0;
+    if (start >= top) return idOf(start - top < innerHeight / 3 || !running ? sentence : running);
+    running = sentence;
+  }
+  return running && idOf(running);
+}
+
 export type TappedWord = Word & { sentenceId: string; side: Side };
 
 export const isSameWord = (one: TappedWord, other: TappedWord | undefined) =>

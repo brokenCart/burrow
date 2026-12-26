@@ -34,6 +34,7 @@ export const mr: UiText = {
   opening: "उघडत आहे…",
   firstCards: "पहिली कार्डं तयार होत आहेत…",
   moreCards: "पुढची कार्डं तयार होत आहेत…",
+  moreText: "प्रकरणाचा पुढचा भाग तयार होत आहे…",
   notHere: "हे या डिव्हाइसवर नाही.",
   noPage: "हे पान नाही.",
   offlineNote:
@@ -80,7 +81,6 @@ export const mr: UiText = {
   meaningFailed: "अर्थ मिळाला नाही. इंटरनेट तपासून पुन्हा प्रयत्न करा.",
   savedPassages: "सेव्ह केलेले उतारे",
   remove: "काढून टाका",
-  nextPassage: "पुढचा उतारा",
   toLibrary: "पुस्तकांकडे परत जा",
   toCard: "कार्डकडे परत जा",
   view: "कोणत्या भाषेत वाचायचं",

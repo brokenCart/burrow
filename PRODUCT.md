@@ -26,7 +26,7 @@ Hackathon judges are a secondary audience. They need to try the Alice demo witho
 
 ## Product Purpose
 
-A reader uploads a book and picks their language. Burrow turns each chapter into a vertical feed of scene cards, and each card opens the full passage with translation and original together.
+A reader uploads a book and picks their language. Burrow turns each chapter into a vertical feed of scene cards, and each card opens the chapter at its passage, with translation and original together.
 
 Success means a reader goes from a card into the real passage and keeps reading. Swiping cards alone is not success.
 
@@ -40,7 +40,7 @@ The cards lead people into the book; they don't replace it. Every card links to 
 
 - **Library:** open Alice, upload an EPUB, choose a language.
 - **Feed:** swipe through one scene per card, with a picture, a short headline and two simple lines. Read the passage or listen.
-- **Passage:** switch between the reader's language, both, and the original. It opens scrolled to the card's passage. Tap a word for its meaning.
+- **Passage:** switch between the reader's language, both, and the original. The whole chapter is one page, which opens at the card's passage and remembers the sentence the reader got to. Tap a word for its meaning.
 - **Selection:** select text in either language, then listen, save or copy.
 - Chapters are processed one at a time, when opened. Cards appear as each batch arrives.
 - The app shell, the Alice demo and previously opened books work offline. Anything that needs the network is disabled offline, with the reason given.

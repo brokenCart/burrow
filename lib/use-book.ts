@@ -51,7 +51,15 @@ const AHEAD = 3;
  * What has been made for a chapter. More is made as the reader gets near the end
  * of it, so nobody pays for pages that are never opened.
  */
-export function useMadeChapter(book: Book, chapter: Chapter, lang: LanguageCode, reading: string | undefined) {
+export function useMadeChapter(
+  book: Book,
+  chapter: Chapter,
+  lang: LanguageCode,
+  /** The card the reader is at. */
+  reading: string | undefined,
+  /** Whether to make more. */
+  making = true,
+) {
   const [made, setMade] = useState<{ lang: LanguageCode; result: ChapterResult }>();
   const [problem, setProblem] = useState<Problem>();
   const result = made?.lang === lang ? made.result : undefined;
@@ -80,7 +88,7 @@ export function useMadeChapter(book: Book, chapter: Chapter, lang: LanguageCode,
 
   const complete = result !== undefined && isComplete(chapter, result);
   const at = ready?.findIndex((card) => card.id === reading) ?? -1;
-  const needsMore = ready !== undefined && !complete && !problem && ready.length - Math.max(at, 0) <= AHEAD;
+  const needsMore = making && ready !== undefined && !complete && !problem && ready.length - Math.max(at, 0) <= AHEAD;
 
   useEffect(() => {
     if (!needsMore) return;

@@ -34,6 +34,7 @@ export const bn: UiText = {
   opening: "খুলছে…",
   firstCards: "প্রথম কার্ডগুলো তৈরি হচ্ছে…",
   moreCards: "পরের কার্ডগুলো তৈরি হচ্ছে…",
+  moreText: "অধ্যায়ের পরের অংশ তৈরি হচ্ছে…",
   notHere: "এটি এই ডিভাইসে নেই।",
   noPage: "এই পেজটি নেই।",
   offlineNote:
@@ -80,7 +81,6 @@ export const bn: UiText = {
   meaningFailed: "অর্থ পাওয়া যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।",
   savedPassages: "সেভ করা অংশ",
   remove: "মুছুন",
-  nextPassage: "পরের অংশ",
   toLibrary: "বইয়ের তালিকায় ফিরুন",
   toCard: "কার্ডে ফিরুন",
   view: "কোন ভাষায় পড়বেন",

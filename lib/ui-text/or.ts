@@ -34,6 +34,7 @@ export const or: UiText = {
   opening: "ଖୋଲୁଛି…",
   firstCards: "ପ୍ରଥମ କାର୍ଡଗୁଡ଼ିକ ତିଆରି ହେଉଛି…",
   moreCards: "ପରବର୍ତ୍ତୀ କାର୍ଡଗୁଡ଼ିକ ତିଆରି ହେଉଛି…",
+  moreText: "ଅଧ୍ୟାୟର ପରବର୍ତ୍ତୀ ଅଂଶ ପ୍ରସ୍ତୁତ ହେଉଛି…",
   notHere: "ଏହା ଏହି ଡିଭାଇସରେ ନାହିଁ।",
   noPage: "ଏହି ପୃଷ୍ଠା ନାହିଁ।",
   offlineNote:
@@ -80,7 +81,6 @@ export const or: UiText = {
   meaningFailed: "ଅର୍ଥ ମିଳିଲା ନାହିଁ। ଇଣ୍ଟରନେଟ୍ ଦେଖି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
   savedPassages: "ସେଭ୍ କରିଥିବା ଅଂଶ",
   remove: "ହଟାନ୍ତୁ",
-  nextPassage: "ପରବର୍ତ୍ତୀ ଅଂଶ",
   toLibrary: "ବହି ତାଲିକାକୁ ଫେରନ୍ତୁ",
   toCard: "କାର୍ଡକୁ ଫେରନ୍ତୁ",
   view: "କେଉଁ ଭାଷାରେ ପଢ଼ିବେ",

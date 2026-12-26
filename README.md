@@ -2,7 +2,7 @@
 
 **Fall into any book, in your language.**
 
-Burrow turns the chapters of a book into cards you can swipe through, written in the Indian language you read best. When a card pulls you in, open the passage behind it and read the author's own words next to the translation.
+Burrow turns the chapters of a book into cards you can swipe through, written in the Indian language you read best. When a card pulls you in, open the chapter at that place and read on, with the author's own words next to the translation.
 
 Made for the Sarvam Year-End Hackathon, in the "Read More Books" track.
 

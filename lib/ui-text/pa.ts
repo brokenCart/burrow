@@ -34,6 +34,7 @@ export const pa: UiText = {
   opening: "ਖੁੱਲ੍ਹ ਰਹੀ ਹੈ…",
   firstCards: "ਪਹਿਲੇ ਕਾਰਡ ਬਣ ਰਹੇ ਹਨ…",
   moreCards: "ਅਗਲੇ ਕਾਰਡ ਬਣ ਰਹੇ ਹਨ…",
+  moreText: "ਅਧਿਆਇ ਦਾ ਅਗਲਾ ਹਿੱਸਾ ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ…",
   notHere: "ਇਹ ਇਸ ਡਿਵਾਈਸ ’ਤੇ ਨਹੀਂ ਹੈ।",
   noPage: "ਇਹ ਪੰਨਾ ਨਹੀਂ ਹੈ।",
   offlineNote:
@@ -80,7 +81,6 @@ export const pa: UiText = {
   meaningFailed: "ਅਰਥ ਨਹੀਂ ਮਿਲਿਆ। ਇੰਟਰਨੈੱਟ ਦੇਖ ਕੇ ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
   savedPassages: "ਸਾਂਭੇ ਹੋਏ ਅੰਸ਼",
   remove: "ਹਟਾਓ",
-  nextPassage: "ਅਗਲਾ ਅੰਸ਼",
   toLibrary: "ਕਿਤਾਬਾਂ ’ਤੇ ਵਾਪਸ ਜਾਓ",
   toCard: "ਕਾਰਡ ’ਤੇ ਵਾਪਸ ਜਾਓ",
   view: "ਕਿਸ ਭਾਸ਼ਾ ਵਿੱਚ ਪੜ੍ਹਨਾ ਹੈ",

@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, type MouseEvent, type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
+import { Fragment, type MouseEvent, type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Picture } from "@/lib/alice";
 import { getClip, MAX_SPOKEN } from "@/lib/clips";
 import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { savePassage } from "@/lib/db";
-import { isSameWord, type Side, type TappedWord, wordAt } from "@/lib/page-text";
-import { paragraphOf, pieces, readingUnits } from "@/lib/reading";
+import { isSameWord, sentenceAt, type Side, type TappedWord, wordAt } from "@/lib/page-text";
+import { pieces, readingUnits } from "@/lib/reading";
 import { placeKey, setStored, useStored } from "@/lib/stored";
 import type { Block, Card, Sentence, Translation } from "@/lib/types";
 import { uiText } from "@/lib/ui-text";
@@ -16,7 +16,6 @@ import { useLanguage } from "@/lib/use-language";
 import { usePlayer } from "@/lib/use-player";
 import { useSelectedText } from "@/lib/use-selected-text";
 import { useWordCursor } from "@/lib/use-word-cursor";
-import { LinkButton } from "./button";
 import { BackIcon } from "./icons";
 import { LineArt } from "./line-art";
 import { ListenSheet } from "./listen-sheet";
@@ -28,16 +27,14 @@ const VIEWS = ["translation", "both", "original"] as const;
 type View = (typeof VIEWS)[number];
 const VIEW_KEY = "burrow-view";
 
-/** The part of the story that one card covers. */
+/** A chapter to read, in the reader's language, the author's, or both. The cards lead into it. */
 export function Passage({
   bookId,
   feed,
   number,
   chapterTitle,
   titleLang,
-  card,
-  nextCardId,
-  href = `${feed}/${card.id}`,
+  cards,
   end,
   sourceLang,
   lang,
@@ -46,6 +43,7 @@ export function Passage({
   pictures,
   find,
   onTapWord,
+  onReading,
 }: {
   bookId: string;
   /** The address of the cards. */
@@ -53,25 +51,22 @@ export function Passage({
   number?: number;
   chapterTitle: string;
   titleLang: string;
-  card: Card;
-  /** Missing on the last card. */
-  nextCardId?: string;
-  /** The address that saved sentences lead back to. */
-  href?: string;
-  /** What comes after the last card. */
+  cards: Pick<Card, "id" | "sentenceIds">[];
+  /** What comes after the text. */
   end: ReactNode;
   sourceLang: LanguageCode;
   lang: LanguageCode;
   blocks: Block[];
-  translations: Translation[];
+  translations: Pick<Translation, "sentenceId" | "text">[];
   pictures: Record<string, Picture>;
   /** The meaning of a tapped word, or how far finding it has got. */
   find: (word: TappedWord) => Lookup;
   /** Called on every tap on a word, so that its meaning can be loaded. */
   onTapWord: (word: TappedWord) => void;
+  /** Called with the card that covers what is being read. */
+  onReading?: (cardId: string) => void;
 }) {
-  const wanted = useLanguage();
-  const { lang: ui, t } = uiText(wanted);
+  const { lang: ui, t } = uiText(useLanguage());
   /** The book is already in the reader's language, so there is only one text to show. */
   const oneText = lang === sourceLang;
   const savedView = useStored(VIEW_KEY);
@@ -87,7 +82,42 @@ export function Passage({
 
   const translated = new Map(translations.map((item) => [item.sentenceId, item.text]));
 
-  useEffect(() => setStored(placeKey(bookId), `${feed}#${card.id}`), [bookId, feed, card.id]);
+  const [cardId, setCardId] = useState<string>();
+
+  // The page is built in Hindi, and a reader's own book opens late, so the browser can't find the place itself.
+  useLayoutEffect(() => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (!id) return;
+    const start = document.getElementById(id);
+    if (start) start.scrollIntoView({ behavior: "instant" });
+    // That far isn't made yet in this language. This is the nearest there is.
+    else if (/-s\d+$/.test(id)) article.current!.lastElementChild?.scrollIntoView({ block: "end", behavior: "instant" });
+  }, []);
+
+  /** Keeps the sentence at the top of the screen as the reader's place, here and in the address. */
+  const keepPlace = useEffectEvent(() => {
+    const at = sentenceAt(article.current!, header.current!.getBoundingClientRect().bottom);
+    if (!at) return;
+    setStored(placeKey(bookId), `${feed}/read#${at}`);
+    // So that opening the page again leads here too. With its own state, Next.js takes no notice.
+    history.replaceState(history.state, "", `#${at}`);
+    const card = cards.find(({ sentenceIds }) => sentenceIds.includes(at));
+    if (!card) return;
+    setCardId(card.id);
+    onReading?.(card.id);
+  });
+  useEffect(() => {
+    let timer = setTimeout(() => keepPlace(), 0);
+    const moved = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => keepPlace(), 200);
+    };
+    addEventListener("scroll", moved, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      removeEventListener("scroll", moved);
+    };
+  }, []);
 
   /** The paragraph at the top of the screen, and how far through it the reader is. */
   function readingPosition() {
@@ -188,7 +218,7 @@ export function Passage({
         text: join(ids, "translation"),
         sourceLang,
         original: join(ids, "original"),
-        href: `${href}#${paragraphOf(ids[0]!)}`,
+        href: `${feed}/read?in=${lang}#${ids[0]}`,
       });
       finish("saved");
     } catch {
@@ -215,8 +245,11 @@ export function Passage({
     return (
       <Fragment key={id}>
         <span
+          // Both languages can be on the page, and only one of them can have the ID.
+          id={side === "translation" || view === "original" ? id : undefined}
           data-sentence={id}
           data-side={side}
+          className="scroll-mt-32"
         >
           {pieces(rest, marked && [marked.start, marked.end]).map((piece, i) => {
             let content: ReactNode = piece.marked && open ? <mark className="tapped">{piece.text}</mark> : piece.text;
@@ -271,7 +304,7 @@ export function Passage({
       <header ref={header} className="sticky top-0 z-10 bg-white px-gutter pt-[calc(env(safe-area-inset-top)+0.75rem)]">
         <div className={`-ml-3.5 flex items-center ${oneText ? "border-b-[1.5px] border-rule" : ""}`}>
           <Link
-            href={`${feed}#${card.id}`}
+            href={cardId ? `${feed}#${cardId}` : feed}
             replace
             aria-label={t.toCard}
             className="flex size-tap shrink-0 items-center justify-center"
@@ -366,14 +399,7 @@ export function Passage({
         </p>
       )}
       <footer className={`px-gutter pb-[calc(env(safe-area-inset-bottom)+2.5rem)] ${tapped ? "mb-40" : ""}`}>
-        {nextCardId ? (
-          // A saved passage can be in another language than the one in use, and reading goes on in it.
-          <LinkButton href={`${feed}/${nextCardId}${lang === wanted ? "" : `?in=${lang}`}`} replace className="w-full">
-            {t.nextPassage}
-          </LinkButton>
-        ) : (
-          end
-        )}
+        {end}
       </footer>
       {tapped && !selected && (
         <WordSheet

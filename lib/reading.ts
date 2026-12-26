@@ -38,24 +38,18 @@ export function pieces({ text, emphasis = [], breaks = [] }: Omit<Sentence, "id"
   }));
 }
 
-/** "c1-p4-s2" belongs to paragraph "c1-p4". */
-export const paragraphOf = (sentenceId: string) => sentenceId.replace(/-s\d+$/, "");
-
-/**
- * The part of a chapter that a card covers: its own sentences, and the pictures
- * between them. A picture just after the last sentence belongs to that sentence.
- */
-export function cardPassage(blocks: Block[], card: Card): Block[] {
-  const ids = new Set(card.sentenceIds);
-  const passage: Block[] = [];
+/** The start of a chapter, up to the last sentence that a card covers. The rest is still being made. */
+export function textSoFar(blocks: Block[], cards: Pick<Card, "sentenceIds">[]): Block[] {
+  const made = new Set(cards.flatMap((card) => card.sentenceIds));
+  const text: Block[] = [];
   for (const block of blocks) {
-    if (block.type === "p") {
-      const sentences = block.sentences.filter((sentence) => ids.has(sentence.id));
-      if (sentences.length > 0) passage.push({ ...block, sentences });
-      else if (passage.length > 0) break;
-    } else if (passage.length > 0 || block.id === card.imageId) {
-      passage.push(block);
+    if (block.type === "img") {
+      text.push(block);
+      continue;
     }
+    const sentences = block.sentences.filter(({ id }) => made.has(id));
+    if (sentences.length) text.push({ ...block, sentences });
+    if (sentences.length < block.sentences.length) break;
   }
-  return passage;
+  return text;
 }

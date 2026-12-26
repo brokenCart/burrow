@@ -34,6 +34,7 @@ export const kn: UiText = {
   opening: "ತೆರೆಯುತ್ತಿದೆ…",
   firstCards: "ಮೊದಲ ಕಾರ್ಡ್‌ಗಳು ಸಿದ್ಧವಾಗುತ್ತಿವೆ…",
   moreCards: "ಮುಂದಿನ ಕಾರ್ಡ್‌ಗಳು ಸಿದ್ಧವಾಗುತ್ತಿವೆ…",
+  moreText: "ಅಧ್ಯಾಯದ ಮುಂದಿನ ಭಾಗ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…",
   notHere: "ಇದು ಈ ಸಾಧನದಲ್ಲಿ ಇಲ್ಲ.",
   noPage: "ಈ ಪುಟ ಇಲ್ಲ.",
   offlineNote:
@@ -80,7 +81,6 @@ export const kn: UiText = {
   meaningFailed: "ಅರ್ಥ ಸಿಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ನೋಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   savedPassages: "ಉಳಿಸಿದ ಭಾಗಗಳು",
   remove: "ತೆಗೆದುಹಾಕಿ",
-  nextPassage: "ಮುಂದಿನ ಭಾಗ",
   toLibrary: "ಪುಸ್ತಕಗಳಿಗೆ ಹಿಂತಿರುಗಿ",
   toCard: "ಕಾರ್ಡ್‌ಗೆ ಹಿಂತಿರುಗಿ",
   view: "ಯಾವ ಭಾಷೆಯಲ್ಲಿ ಓದಬೇಕು",

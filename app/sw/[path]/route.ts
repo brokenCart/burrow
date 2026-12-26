@@ -5,10 +5,7 @@ import { ALICE_CHAPTERS } from "@/lib/alice";
 const pages = [
   "/",
   "/offline",
-  ...Object.entries(ALICE_CHAPTERS).flatMap(([chapterId, { languages }]) => [
-    `/alice/${chapterId}`,
-    ...languages.hi!.cards.map((card) => `/alice/${chapterId}/${card.id}`),
-  ]),
+  ...Object.keys(ALICE_CHAPTERS).flatMap((chapterId) => [`/alice/${chapterId}`, `/alice/${chapterId}/read`]),
 ];
 const revision = crypto.randomUUID();
 

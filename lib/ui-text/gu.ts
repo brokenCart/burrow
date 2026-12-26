@@ -34,6 +34,7 @@ export const gu: UiText = {
   opening: "ખૂલી રહ્યું છે…",
   firstCards: "પહેલાં કાર્ડ બની રહ્યાં છે…",
   moreCards: "આગળનાં કાર્ડ બની રહ્યાં છે…",
+  moreText: "પ્રકરણનો આગળનો ભાગ તૈયાર થઈ રહ્યો છે…",
   notHere: "આ વસ્તુ આ ડિવાઇસ પર નથી.",
   noPage: "આ પેજ નથી.",
   offlineNote:
@@ -80,7 +81,6 @@ export const gu: UiText = {
   meaningFailed: "અર્થ મળ્યો નહીં. ઇન્ટરનેટ તપાસીને ફરી પ્રયત્ન કરો.",
   savedPassages: "સાચવેલા અંશો",
   remove: "કાઢી નાખો",
-  nextPassage: "આગલો અંશ",
   toLibrary: "પુસ્તકો પર પાછા જાઓ",
   toCard: "કાર્ડ પર પાછા જાઓ",
   view: "કઈ ભાષામાં વાંચવું છે",
