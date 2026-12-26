@@ -1,20 +1,24 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import * as db from "@/lib/db";
-import { namesLeft, translateNext } from "@/lib/make-names";
 import { readNames } from "@/lib/sarvam/names";
 import type { Book } from "@/lib/types";
 
 const bookOf = (...titles: string[]): Book => ({
-  id: "b1", title: "Test", sourceLang: "ta", chapters: titles.map((title, i) => ({ id: `c${i + 1}`, title, blocks: [] })),
+  id: "b1", title: "123", sourceLang: "ta", chapters: titles.map((title, i) => ({ id: `c${i + 1}`, title, blocks: [] })),
 });
+/** Loaded again for each test, because it remembers when it was refused. */
+let namesLeft: typeof import("@/lib/make-names").namesLeft;
+let translateNext: typeof import("@/lib/make-names").translateNext;
+let db: typeof import("@/lib/db");
 let asked: string[][];
 let fail: boolean;
 
 beforeEach(async () => {
-  await db.closeDb();
+  vi.resetModules();
   globalThis.indexedDB = new IDBFactory();
+  db = await import("@/lib/db");
+  ({ namesLeft, translateNext } = await import("@/lib/make-names"));
   asked = [];
   fail = false;
   vi.stubGlobal("fetch", async (_: string, init: RequestInit) => {
@@ -24,7 +28,23 @@ beforeEach(async () => {
   });
 });
 
-describe("chapter names to translate", () => {
+describe("names to translate", () => {
+  it("starts with the title and author, which is all the library asks for", async () => {
+    const book = { ...bookOf("முன்னுரை"), title: "பொன்னியின்\nசெல்வன்", author: "கல்கி" };
+    expect(namesLeft(book, {})).toEqual([book.title, "கல்கி", "முன்னுரை"]);
+    const known = await translateNext(book, "en", "book");
+    // One line each for the server, and kept under the name that the book has.
+    expect(asked).toEqual([["பொன்னியின் செல்வன்", "கல்கி"]]);
+    expect(known[book.title]).toBe("en பொன்னியின் செல்வன்");
+    expect(namesLeft(book, known)).toEqual(["முன்னுரை"]);
+  });
+
+  it("doesn't ask for the other books once it was refused", async () => {
+    fail = true;
+    for (const id of ["b1", "b2", "b3"]) await expect(translateNext({ ...bookOf("One"), id }, "en")).rejects.toThrow("signIn");
+    expect(asked).toHaveLength(1);
+  });
+
   it("lists the name of a part once, and nothing for a chapter that is only a number", () => {
     const book = bookOf("முன்னுரை", "வெள்ளம் - அத்தியாயம் 1", "வெள்ளம் - அத்தியாயம் 2", "அத்தியாயம் 3", "* * *");
     expect(namesLeft(book, {})).toEqual(["முன்னுரை", "வெள்ளம்"]);

@@ -10,6 +10,8 @@ import { useInAppBrowser } from "@/lib/sign-in";
 import { forget, getStored, placeKey } from "@/lib/stored";
 import type { Book } from "@/lib/types";
 import { uiText } from "@/lib/ui-text";
+import { useLanguage } from "@/lib/use-language";
+import { useBookName } from "@/lib/use-names";
 import { OutlineButton } from "./button";
 import { CloseIcon } from "./icons";
 
@@ -20,8 +22,7 @@ const firstLetter = (title: string) => {
 };
 
 /** The book's cover, or the first letter of its title if it has none. */
-function Cover({ book }: { book: Book }) {
-  const { id, cover, title } = book;
+function Cover({ book: { id, cover }, title }: { book: Book; title: string }) {
   /** Undefined while it loads, null if there is no picture. */
   const [url, setUrl] = useState<string | null | undefined>(cover ? undefined : null);
   useEffect(() => {
@@ -46,6 +47,41 @@ function Cover({ book }: { book: Book }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {url && <img src={url} alt="" onError={() => setUrl(null)} className="size-full object-cover" />}
     </span>
+  );
+}
+
+/** One of the reader's books. */
+function BookRow({ book, onRemove }: { book: Book; onRemove: (title: string) => void }) {
+  const wanted = useLanguage();
+  const { t } = uiText(wanted);
+  const name = useBookName(book, wanted);
+  // Keeps its place while the translated name is read from this device, so that the other one doesn't flash by.
+  const title = name?.title ?? { text: book.title, lang: book.sourceLang };
+  const { author } = name ?? {};
+  return (
+    <li className={`flex items-start ${name ? "" : "invisible"}`}>
+      <Link href={getStored(placeKey(book.id)) ?? `/book/${book.id}`} className="flex min-w-0 flex-1 items-center gap-4 py-4">
+        <Cover book={book} title={title.text} />
+        <span className="min-w-0">
+          <span lang={title.lang} className="line-clamp-2 font-semibold">
+            {title.text}
+          </span>
+          {author && (
+            <span lang={author.lang} className="block truncate text-label text-muted">
+              {author.text}
+            </span>
+          )}
+        </span>
+      </Link>
+      <button
+        type="button"
+        aria-label={`${t.remove}: ${title.text}`}
+        onClick={() => onRemove(title.text)}
+        className="mt-2 -mr-3 flex size-tap shrink-0 items-center justify-center"
+      >
+        <CloseIcon />
+      </button>
+    </li>
   );
 }
 
@@ -82,8 +118,8 @@ export function YourBooks({ ui, onRemove }: { ui: LanguageCode; onRemove: () => 
     }
   }
 
-  async function remove(book: Book) {
-    if (!confirm(t.removeBook(book.title))) return;
+  async function remove(book: Book, title: string) {
+    if (!confirm(t.removeBook(title))) return;
     await deleteBook(book.id);
     forget(placeKey(book.id));
     setBooks(await listBooks());
@@ -96,23 +132,7 @@ export function YourBooks({ ui, onRemove }: { ui: LanguageCode; onRemove: () => 
       {books.length > 0 && (
         <ul className="mt-1 divide-y divide-rule">
           {books.map(({ book }) => (
-            <li key={book.id} className="flex items-start">
-              <Link href={getStored(placeKey(book.id)) ?? `/book/${book.id}`} lang={book.sourceLang} className="flex min-w-0 flex-1 items-center gap-4 py-4">
-                <Cover book={book} />
-                <span className="min-w-0">
-                  <span className="line-clamp-2 font-semibold">{book.title}</span>
-                  {book.author && <span className="block truncate text-label text-muted">{book.author}</span>}
-                </span>
-              </Link>
-              <button
-                type="button"
-                aria-label={`${t.remove}: ${book.title}`}
-                onClick={() => remove(book)}
-                className="mt-2 -mr-3 flex size-tap shrink-0 items-center justify-center"
-              >
-                <CloseIcon />
-              </button>
-            </li>
+            <BookRow key={book.id} book={book} onRemove={(title) => remove(book, title)} />
           ))}
         </ul>
       )}

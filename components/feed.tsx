@@ -23,8 +23,10 @@ export const COLORS = ["bg-card-red", "bg-card-blue"];
 type HeaderProps = {
   title: string;
   author?: string;
-  /** The language the title and author are written in. */
+  /** The language the title is written in. */
   titleLang: string;
+  /** The language of the author's name, if it is another one. */
+  authorLang?: string;
   number?: number;
   /** Shown when the chapter has no number. */
   chapterTitle?: string;
@@ -35,7 +37,7 @@ type HeaderProps = {
   back: string;
 };
 
-export function FeedHeader({ title, author, titleLang, number, chapterTitle, chapterLang = titleLang, lang, back }: HeaderProps) {
+export function FeedHeader({ title, author, titleLang, authorLang = titleLang, number, chapterTitle, chapterLang = titleLang, lang, back }: HeaderProps) {
   const { lang: ui, t } = uiText(lang);
   return (
     <header className="relative z-10 flex flex-wrap items-start justify-between pr-gutter pl-2.5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
@@ -51,7 +53,7 @@ export function FeedHeader({ title, author, titleLang, number, chapterTitle, cha
           {title}
         </h1>
         <p className="text-label">
-          {author && <span lang={titleLang}>{author}{(number || chapterTitle) && ", "}</span>}
+          {author && <span lang={authorLang}>{author}{(number || chapterTitle) && ", "}</span>}
           {number ? <span className="whitespace-nowrap">{t.chapter(number)}</span> : <span lang={chapterLang}>{chapterTitle}</span>}
         </p>
       </div>

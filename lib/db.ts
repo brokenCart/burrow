@@ -38,7 +38,7 @@ export type SavedWord = {
   savedAt: number;
 };
 
-/** Chapter names in one language, by what the book calls them. */
+/** A book's title, author and chapter names in one language, by what the book has. */
 export type TranslatedNames = Record<string, string>;
 
 type ChapterKey = [bookId: string, chapterId: string, lang: LanguageCode];
@@ -179,7 +179,7 @@ function merge<T>(saved: T[], added: T[] = [], idOf: (item: T) => string): T[] {
 
 export const getNames = async (...key: NamesKey) => (await db()).get("names", key);
 
-/** Adds translated chapter names to the ones already kept, and returns them all. */
+/** Adds translated names to the ones already kept, and returns them all. */
 export async function addNames(bookId: string, lang: LanguageCode, names: TranslatedNames) {
   const tx = (await db()).transaction("names", "readwrite");
   const all = { ...names, ...(await tx.store.get([bookId, lang])) };

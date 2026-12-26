@@ -66,7 +66,7 @@ Import the repository into Vercel and add every name from `.env.example`, with `
 
 ## Known limits
 
-- Each reader gets 3 new chapters, 50 word meanings and 20 recordings a day, and up to 1,000 translated chapter names. A chapter of more than about 20,000 characters counts as two or more. All readers together share ₹50 of Sarvam use a day. Both start again at midnight in India. A request that fails doesn't count against the reader, up to 20 a day.
+- Each reader gets 3 new chapters, 50 word meanings and 20 recordings a day, and up to 1,000 translated names of books and chapters. A chapter of more than about 20,000 characters counts as two or more. All readers together share ₹50 of Sarvam use a day. Both start again at midnight in India. A request that fails doesn't count against the reader, up to 20 a day.
 - Listening to a whole chapter takes one recording for about every 600 characters, so a long chapter can take more than one day's 20. Those already made are kept, and it goes on from there the next day.
 - While a chapter is read aloud, the highlighted sentence is worked out from the length of the text. It can be a second or two off.
 - Only chapter 1 of Alice is included. Its cards come with audio, but listening to the chapter itself needs sign-in.

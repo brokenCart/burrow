@@ -40,7 +40,7 @@ The cards lead people into the book; they don't replace it. Every card links to 
 
 - **Library:** open Alice, upload an EPUB, choose a language.
 - **Feed:** swipe through one scene per card, with a picture, a short headline and two simple lines. Read the passage or listen.
-- **Chapter list:** the chapter names of a reader's own book are translated once, when the book is first opened in a language, and kept. Until then, or if that fails, they stay as the book has them. The book's title and author are never translated. The name of a part is shown once, above its chapters.
+- **Names:** the title, author and chapter names of a reader's own book are translated once for each language, and kept. The title and author are translated in the library, and the chapter names when the book is opened. Until then, or if that fails, they stay as the book has them. The name of a part is shown once, above its chapters.
 - **Passage:** switch between the reader's language, both, and the original. A card opens only its own text, with the next passage after it. A link at the end opens the whole chapter as one page. Both remember the sentence the reader got to. Tap a word for its meaning. The text size, a dark page and the language can be changed there, and in the library, on the cards and in the chapter list too. The chapter can be read aloud from any sentence, within the daily limit on audio clips.
 - **My words:** every word that is looked up, with its meaning and sentence. The meanings can be hidden for review.
 - **Selection:** select text in either language, then listen, save or copy.
@@ -53,7 +53,7 @@ The cards lead people into the book; they don't replace it. Every card links to 
 - **Input:** EPUB only. PDF is out of scope.
 - **Privacy:** books are parsed in the browser and stored in IndexedDB. Only the text being processed is sent to the server. The server saves usage counts only, never names, emails or book text.
 - **Sign-in:** none for opening the app or using the Alice demo. Google sign-in is required for anything that calls Sarvam live, and is requested at that moment with a one-line reason.
-- **Starting limits per user per day:** 3 chapters, 50 word meanings, 20 audio clips, 1,000 chapter names. A site-wide cap of ₹50 a day also applies. Requests that fail don't count, up to 20 a day. Limits reset at midnight IST; anything already generated stays readable.
+- **Starting limits per user per day:** 3 chapters, 50 word meanings, 20 audio clips, 1,000 names of books and chapters. A site-wide cap of ₹50 a day also applies. Requests that fail don't count, up to 20 a day. Limits reset at midnight IST; anything already generated stays readable.
 - **Card truth:** cards say only what their source sentences say. A headline in quotation marks must translate a real line.
 - **Pictures:** the book's own illustrations only; no generated images. A scene without one gets a typographic card.
 - **Failures:** show the real error, never placeholder results.

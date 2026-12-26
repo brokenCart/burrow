@@ -9,6 +9,7 @@ export const maxDuration = 120;
 const input = z
   .object({
     bookTitle: title,
+    author: title.optional(),
     sourceLang: language,
     lang: language,
     // One line each, because the answer is read line by line.
@@ -16,7 +17,7 @@ const input = z
   })
   .refine(({ sourceLang, lang }) => sourceLang !== lang);
 
-/** Translates the chapter names of a book. */
+/** Translates the title, the author and the chapter names of a book. */
 export const POST = sarvamRoute(
   input,
   ({ names }) => ({ kind: "names", count: names.length }),

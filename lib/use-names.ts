@@ -5,7 +5,7 @@ import { ALICE } from "./alice-book";
 import { type ChapterName, chapterNames, isSameTitle, namesOfChapters } from "./chapter-names";
 import type { LanguageCode } from "./config/languages";
 import { getNames, type TranslatedNames } from "./db";
-import { namesLeft, translateNext } from "./make-names";
+import { type From, namesLeft, translateNext } from "./make-names";
 import type { Book } from "./types";
 import { uiText } from "./ui-text";
 import { useOnline } from "./use-online";
@@ -13,29 +13,31 @@ import { useOnline } from "./use-online";
 /** Only the first chapter of Alice is here so far, but it is not the whole book. */
 export const isOneStory = (book: Book) => book.id !== ALICE.id && book.chapters.length === 1;
 
+/** A name, and the language it is in. */
+type Name = { text: string; lang: string };
 export type Names = ReturnType<typeof namesOf>;
 
-/**
- * What to call a book on screen. A reader's own book keeps its title and author as they
- * are, and its chapter names until they are translated.
- */
+/** Shows a name as the book has it until it is translated. */
+const showing =
+  (book: Book, lang: LanguageCode, translated: TranslatedNames) =>
+  (name: string): Name =>
+    Object.hasOwn(translated, name) ? { text: translated[name]!, lang } : { text: name, lang: book.sourceLang };
+
+/** What to call a book and its chapters on screen. */
 function namesOf(book: Book, lang: LanguageCode, translated: TranslatedNames) {
   const isAlice = book.id === ALICE.id;
   const { alice } = uiText(lang).t;
   const { title, author } = isAlice ? alice : book;
-  const own = isAlice ? lang : book.sourceLang;
   const names: ChapterName[] = isAlice
     ? chapterNames(alice.chapters)
     : // A story with no chapters has nothing to number.
       isOneStory(book)
       ? [{ title: book.chapters[0]!.title || title }]
       : namesOfChapters(book.chapters);
-  const shown = (name: string) =>
-    Object.hasOwn(translated, name) ? { text: translated[name]!, lang } : { text: name, lang: own };
+  const shown = isAlice ? (text: string): Name => ({ text, lang }) : showing(book, lang, translated);
   return {
-    title,
-    author,
-    lang: own,
+    title: shown(title),
+    author: author ? shown(author) : undefined,
     chapters: names.map((name) => ({
       number: name.number,
       title: shown(name.title).text,
@@ -50,11 +52,10 @@ function namesOf(book: Book, lang: LanguageCode, translated: TranslatedNames) {
 const NONE: TranslatedNames = {};
 
 /**
- * The names of a book and its chapters. Chapter names in another language than the reader's
- * are translated once, and shown as the book has them until then, or if that fails.
- * Undefined until the book and this device's storage have been read.
+ * The translated names of a reader's own book in another language than theirs. Each is
+ * translated once. Undefined until the book and this device's storage have been read.
  */
-export function useNames(book: Book | null | undefined, lang: LanguageCode, first = 0): Names | undefined {
+function useTranslated(book: Book | null | undefined, lang: LanguageCode, from: From): TranslatedNames | undefined {
   const [known, setKnown] = useState<{ place: string; names: TranslatedNames }>();
   const [failed, setFailed] = useState<string>();
   const online = useOnline();
@@ -71,19 +72,33 @@ export function useNames(book: Book | null | undefined, lang: LanguageCode, firs
     return () => void (current = false);
   }, [book, foreign, lang, place]);
 
-  const needsMore = foreign && online && failed !== place && names !== undefined && namesLeft(book, names).length > 0;
+  const needsMore = foreign && online && failed !== place && names !== undefined && namesLeft(book, names, from).length > 0;
   useEffect(() => {
     if (!book || !needsMore) return;
     let current = true;
-    translateNext(book, lang, first).then(
+    translateNext(book, lang, from).then(
       (all) => current && setKnown({ place, names: all }),
       // The book's own names stay. They are tried again the next time a page of the book opens.
       () => current && setFailed(place),
     );
     return () => void (current = false);
     // The names are listed so that the next ones start when some arrive and more are still needed.
-  }, [needsMore, names, book, lang, first, place]);
+  }, [needsMore, names, book, lang, from, place]);
 
   if (!book || (foreign && !known)) return undefined;
-  return namesOf(book, lang, (foreign && names) || NONE);
+  return (foreign && names) || NONE;
+}
+
+/** The names of a book and its chapters, starting with the chapter the reader is at. Undefined while they load. */
+export function useNames(book: Book | null | undefined, lang: LanguageCode, first = 0): Names | undefined {
+  const translated = useTranslated(book, lang, first);
+  return book && translated ? namesOf(book, lang, translated) : undefined;
+}
+
+/** Only the title and author, for the library. Undefined while they load. */
+export function useBookName(book: Book, lang: LanguageCode): { title: Name; author?: Name } | undefined {
+  const translated = useTranslated(book, lang, "book");
+  if (!translated) return undefined;
+  const shown = showing(book, lang, translated);
+  return { title: shown(book.title), author: book.author ? shown(book.author) : undefined };
 }

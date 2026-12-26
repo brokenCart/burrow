@@ -5,7 +5,7 @@ import { namesPrompt, type NamesInput } from "../prompts/names";
 import { askText, BadAnswerError, type ChatHooks } from "./chat";
 import { isSpoiled } from "./translate";
 
-/** Returns one translation for each chapter name, in the same order. A few can be missing: null. */
+/** Returns one translation for each name, in the same order. A few can be missing: null. */
 export function translateNames(client: SarvamAIClient, input: NamesInput, hooks?: ChatHooks): Promise<(string | null)[]> {
   const request = {
     client,

@@ -48,7 +48,7 @@ export function BookPage({ bookId }: { bookId: string }) {
   const progress = useProgress(book, wanted);
   const place = useStored(placeKey(bookId));
   const names = useNames(book, wanted);
-  useTitle(names?.title);
+  useTitle(names?.title.text);
   const router = useRouter();
   const only = book && isOneStory(book) ? (place ?? `/book/${bookId}/${book.chapters[0]!.id}`) : undefined;
   useEffect(() => {
@@ -65,14 +65,14 @@ export function BookPage({ bookId }: { bookId: string }) {
         <span className="flex-1" />
         <div className="flex items-center gap-1">
           <LanguagePicker value={wanted} ui={ui} />
-          <ReadingSettings ui={ui} sample={<span lang={names.lang}>{names.title}</span>} />
+          <ReadingSettings ui={ui} sample={<span lang={names.title.lang}>{names.title.text}</span>} />
         </div>
       </header>
       <div className="px-gutter pt-4">
-        <h1 lang={names.lang} className="font-reading text-headline font-medium text-balance">
-          {names.title}
+        <h1 lang={names.title.lang} className="font-reading text-headline font-medium text-balance">
+          {names.title.text}
         </h1>
-        {names.author && <p lang={names.lang} className="mt-1.5">{names.author}</p>}
+        {names.author && <p lang={names.author.lang} className="mt-1.5">{names.author.text}</p>}
         {place && (
           <LinkButton href={place} className="mt-5 w-full">
             {t.resume}
@@ -167,11 +167,12 @@ function LiveFeed({ book, chapter, index, names }: Opened) {
 
   const next = book.chapters[index + 1];
   const name = names.chapters[index]!;
-  useTitle(names.title);
+  useTitle(names.title.text);
   const header = {
-    title: names.title,
-    author: names.author,
-    titleLang: names.lang,
+    title: names.title.text,
+    titleLang: names.title.lang,
+    author: names.author?.text,
+    authorLang: names.author?.lang,
     number: name.number,
     chapterTitle: name.isBookTitle ? undefined : name.title,
     chapterLang: name.lang,
@@ -265,7 +266,7 @@ function LivePassage({ book, chapter, index, names, lang, cardId }: LivePassageP
   const feed = `/book/${book.id}/${chapter.id}`;
   const next = book.chapters[index + 1];
   const name = names.chapters[index]!;
-  useTitle(name.title || names.title);
+  useTitle(name.title || names.title.text);
 
   // A card is named after its first sentence. In another language the cards can be cut differently.
   const first = cardId?.replace(/-card$/, "");
@@ -300,7 +301,7 @@ function LivePassage({ book, chapter, index, names, lang, cardId }: LivePassageP
       card={card}
       cards={card ? [card] : cards}
       more={!card && !complete && !problem}
-      book={names.title}
+      book={names.title.text}
       sourceLang={sourceLang}
       lang={lang}
       blocks={card ? cardPassage(chapter.blocks, card) : complete ? chapter.blocks : textSoFar(chapter.blocks, cards)}
