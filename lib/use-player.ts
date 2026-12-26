@@ -7,7 +7,7 @@ import { wordAtTime } from "./spoken";
 export type Clip = { audio: string | Blob; starts: number[] };
 
 /** A moment of silence. See toggle. */
-const SILENCE =
+export const SILENCE =
   "data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==";
 
 /** Plays one recording at a time. */

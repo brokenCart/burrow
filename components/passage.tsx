@@ -7,16 +7,19 @@ import type { Picture } from "@/lib/alice";
 import { getClip, MAX_SPOKEN } from "@/lib/clips";
 import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { savePassage } from "@/lib/db";
+import { speechParts } from "@/lib/chapter-speech";
 import { isSameWord, sentenceAt, type Side, type TappedWord, wordAt } from "@/lib/page-text";
 import { pieces, readingUnits } from "@/lib/reading";
 import { placeKey, setStored, useStored } from "@/lib/stored";
 import type { Block, Card, Sentence, Translation } from "@/lib/types";
 import { uiText } from "@/lib/ui-text";
 import { setLanguage, useLanguage } from "@/lib/use-language";
+import { useChapterPlayer } from "@/lib/use-chapter-player";
 import { usePlayer } from "@/lib/use-player";
 import { useSelectedText } from "@/lib/use-selected-text";
 import { useWordCursor } from "@/lib/use-word-cursor";
-import { BackIcon } from "./icons";
+import { ChapterBar } from "./chapter-bar";
+import { BackIcon, PauseIcon, PlayIcon } from "./icons";
 import { LineArt } from "./line-art";
 import { ListenSheet } from "./listen-sheet";
 import { ReadingSettings } from "./reading-settings";
@@ -27,6 +30,8 @@ import { type Lookup, WordSheet } from "./word-sheet";
 const VIEWS = ["translation", "both", "original"] as const;
 type View = (typeof VIEWS)[number];
 const VIEW_KEY = "burrow-view";
+/** Room for the controls along the bottom while a chapter is read aloud. */
+const BAR = 104;
 
 /** A chapter to read, in the reader's language, the author's, or both. The cards lead into it. */
 export function Passage({
@@ -36,6 +41,8 @@ export function Passage({
   chapterTitle,
   titleLang,
   cards,
+  more = false,
+  book,
   end,
   sourceLang,
   lang,
@@ -53,6 +60,10 @@ export function Passage({
   chapterTitle: string;
   titleLang: string;
   cards: Pick<Card, "id" | "sentenceIds">[];
+  /** The rest of the chapter is on its way. */
+  more?: boolean;
+  /** What the book is called. */
+  book: string;
   /** What comes after the text. */
   end: ReactNode;
   sourceLang: LanguageCode;
@@ -140,13 +151,15 @@ export function Passage({
     window.scrollBy({ top: box.top + through - place.top, behavior: "instant" });
   }
 
-  const show = (next: View) =>
+  const show = (next: View) => {
+    if ((next === "original") !== (view === "original")) chapter.player.stop();
     keepingPlace(() => {
       clear();
       setTapped(undefined);
       keyboard.clear();
       setStored(VIEW_KEY, next);
     });
+  };
 
   /** The page opens again in the new language, at the sentence in the address. */
   function changeLanguage(next: LanguageCode) {
@@ -168,6 +181,7 @@ export function Passage({
     setTapped(same ? undefined : word);
     if (word && !same) onTapWord(word);
     setTooLong(false);
+    if (word) chapter.player.pause();
     if (!player.current?.loading) player.dismiss();
   }
 
@@ -192,6 +206,50 @@ export function Passage({
   const textOf = (id: string, side: Side) =>
     (side === "translation" ? translated.get(id) : sentences.get(id)?.text) ?? "";
   const join = (ids: string[], side: Side) => ids.map((id) => textOf(id, side)).join(" ");
+
+  /** The side that is read aloud, and the recordings it is cut into. The last one waits until it can't grow any more. */
+  const spokenSide: Side = view === "original" ? "original" : "translation";
+  const parts = speechParts([...sentences.keys()].map((id) => ({ id, text: textOf(id, spokenSide) })), MAX_SPOKEN);
+  const chapter = useChapterPlayer(
+    {
+      parts: more ? parts.slice(0, -1) : parts,
+      more,
+      load: (text) => getClip(text, spokenSide === "translation" ? lang : sourceLang, false),
+    },
+    [number && t.chapter(number), chapterTitle].filter(Boolean).join(": "),
+    book,
+  );
+  const spoken = chapter.playing && chapter.sentenceId;
+
+  function listenToChapter() {
+    if (chapter.playing) return chapter.player.toggle();
+    const from = sentenceAt(article.current!, header.current!.getBoundingClientRect().bottom);
+    if (!from) return;
+    clear();
+    setTapped(undefined);
+    player.dismiss();
+    chapter.player.start(from);
+  }
+
+  /** Follows the reading, unless the reader has scrolled away from it. */
+  const lastSpoken = useRef<HTMLElement>(null);
+  const followSpoken = useEffectEvent(() => {
+    const at = spoken ? article.current!.querySelector<HTMLElement>(`[data-sentence="${spoken}"][data-side="${spokenSide}"]`) : null;
+    const before = lastSpoken.current?.getBoundingClientRect();
+    lastSpoken.current = at;
+    if (!at) return;
+    const card = cards.find(({ sentenceIds }) => sentenceIds.includes(spoken!));
+    // Nothing scrolls while the phone is locked, but more of the chapter still has to be made in time.
+    if (card) onReading?.(card.id);
+    const [top, bottom] = [header.current!.getBoundingClientRect().bottom, innerHeight - BAR];
+    const box = at.getBoundingClientRect();
+    if (before && (before.bottom < top || before.top > innerHeight)) return;
+    if (box.top >= top && box.bottom <= bottom) return;
+    const still = document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    at.scrollIntoView({ behavior: still ? "instant" : "smooth" });
+  });
+  useEffect(() => followSpoken(), [spoken]);
+
   const selectedText = () =>
     selected?.parts.map(({ sentenceId, start, end }) => textOf(sentenceId, selected.side).slice(start, end)).join(" ") ?? "";
 
@@ -214,6 +272,7 @@ export function Passage({
     const text = selectedText();
     setTapped(undefined);
     setTooLong(text.length > MAX_SPOKEN);
+    chapter.player.pause();
     if (text.length > MAX_SPOKEN) return player.dismiss();
     player.toggle(text, () => getClip(text, side === "translation" ? lang : sourceLang, false));
   }
@@ -260,7 +319,7 @@ export function Passage({
           id={side === "translation" || view === "original" ? id : undefined}
           data-sentence={id}
           data-side={side}
-          className="scroll-mt-32"
+          className={`scroll-mt-32 ${spoken === id && side === spokenSide ? "read-aloud" : ""}`}
         >
           {pieces(rest, marked && [marked.start, marked.end]).map((piece, i) => {
             let content: ReactNode = piece.marked && open ? <mark className="tapped">{piece.text}</mark> : piece.text;
@@ -327,6 +386,14 @@ export function Passage({
             {number && chapterTitle && ": "}
             <span lang={titleLang}>{chapterTitle}</span>
           </h1>
+          <button
+            type="button"
+            aria-label={!chapter.playing ? t.listenChapter : chapter.playing.paused ? t.listen : t.pause}
+            onClick={listenToChapter}
+            className="flex size-tap shrink-0 items-center justify-center"
+          >
+            {chapter.playing && !chapter.playing.paused ? <PauseIcon /> : <PlayIcon />}
+          </button>
           <ReadingSettings ui={ui} lang={lang} onLanguage={changeLanguage} keepPlace={keepingPlace} />
         </div>
         <fieldset hidden={oneText} className="flex gap-6 border-b-[1.5px] border-rule">
@@ -406,7 +473,7 @@ export function Passage({
           {t.wordKeys}
         </p>
       )}
-      <footer className={`px-gutter pb-[calc(env(safe-area-inset-bottom)+2.5rem)] ${tapped ? "mb-40" : ""}`}>
+      <footer className={`px-gutter pb-[calc(env(safe-area-inset-bottom)+2.5rem)] ${tapped || chapter.playing || chapter.failed ? "mb-40" : ""}`}>
         {end}
       </footer>
       {tapped && !selected && (
@@ -424,6 +491,7 @@ export function Passage({
           }}
         />
       )}
+      {!tapped && !player.current && !player.failed && !tooLong && <ChapterBar chapter={chapter} ui={ui} />}
       <ListenSheet
         player={player}
         tooLong={tooLong}

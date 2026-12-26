@@ -45,6 +45,7 @@ function ReadyPassage({ meanings: src, ...props }: Shared & PassageText & { lang
     <Passage
       {...props}
       titleLang={lang}
+      book={uiText(lang).t.alice.title}
       onTapWord={retry}
       find={({ side, text }) =>
         typeof meanings === "string" ? meanings : meanings[side === "translation" ? lang : sourceLang]?.[wordKey(text)]

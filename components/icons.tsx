@@ -30,6 +30,12 @@ export const PauseIcon = () => (
   </svg>
 );
 
+export const SkipIcon = () => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className="size-5">
+    <path d="M4 4v16l12-8zM17 4h3v16h-3z" />
+  </svg>
+);
+
 export const ReadyIcon = () => (
   <svg {...line} className="size-4">
     <path d="m4 12.5 5.5 5.5L20 6.5" />

@@ -264,6 +264,8 @@ function LivePassage({ book, chapter, index, lang }: { book: Book; chapter: Chap
       chapterTitle={name.title}
       titleLang={names.lang}
       cards={cards}
+      more={!complete && !problem}
+      book={names.title}
       sourceLang={sourceLang}
       lang={lang}
       blocks={complete ? chapter.blocks : textSoFar(chapter.blocks, cards)}

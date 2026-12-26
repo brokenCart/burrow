@@ -14,7 +14,8 @@ Made for the Sarvam Year-End Hackathon, in the "Read More Books" track.
 - **Works in 11 languages:** Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, Odia and English, for both the book and the interface.
 - **Shows the original beside the translation.** Select text in either one to listen to it, save it or copy it.
 - **Explains words.** Tap one, in either language, for its meaning in that sentence. With a keyboard, use the arrow keys and Enter.
-- **Reads aloud,** highlighting each word as it is spoken.
+- **Reads aloud.** On a card each word is highlighted as it is spoken. A whole chapter can be listened to from any sentence, at five speeds, with the buttons on the lock screen.
+- **Suits your eyes.** Change the text size or read on a dark page.
 - **Works offline.** Install it from the browser menu. Alice in the languages you have picked, and everything already prepared from your own books, opens without a connection.
 
 The first chapter of *Alice's Adventures in Wonderland* comes ready in all 11 languages, with audio and word meanings and no sign-in.
@@ -66,7 +67,9 @@ Import the repository into Vercel and add every name from `.env.example`, with `
 ## Known limits
 
 - Each reader gets 3 new chapters, 50 word meanings and 20 recordings a day. A chapter of more than about 20,000 characters counts as two or more. All readers together share ₹50 of Sarvam use a day. Both start again at midnight in India. A request that fails doesn't count against the reader, up to 20 a day.
-- Only chapter 1 of Alice is included.
+- Listening to a whole chapter takes one recording for about every 600 characters, so a long chapter can take more than one day's 20. Those already made are kept, and it goes on from there the next day.
+- While a chapter is read aloud, the highlighted sentence is worked out from the length of the text. It can be a second or two off.
+- Only chapter 1 of Alice is included. Its cards come with audio, but listening to the chapter itself needs sign-in.
 - The translations, cards and meanings are made by a language model. They can contain mistakes, and a name may be written in more than one way.
 - The interface text in languages other than English, and Alice in languages other than Hindi and English, have not been checked by native speakers.
 - The lines of a poem are kept in the original, but not in its translation.

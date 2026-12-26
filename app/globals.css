@@ -193,6 +193,14 @@
     box-decoration-break: clone;
   }
 
+  /* The sentence being read aloud. Paler than a tapped word, because there is more of it. */
+  .read-aloud {
+    padding-block: 0.1em;
+    background: color-mix(in srgb, var(--color-tapped) 50%, var(--color-white));
+    color: var(--color-ink);
+    box-decoration-break: clone;
+  }
+
   /* Headlines shrink when their longest word would not fit across the card. */
   .fit-poster,
   .fit-display,
