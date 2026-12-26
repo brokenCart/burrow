@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ChooseLanguage } from "@/components/choose-language";
 import { OfflineSetup } from "@/components/offline-setup";
 import { ALICE_CHAPTERS } from "@/lib/alice";
-import { HOLD_PAGE, SITE } from "@/lib/config/site";
+import { CATCH_INSTALL, HOLD_PAGE, SITE } from "@/lib/config/site";
 import { fontVariables } from "./fonts";
 import "./globals.css";
 
@@ -26,7 +26,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // The script below marks this element before React gets to it.
     <html lang="hi" className={fontVariables} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: HOLD_PAGE }} />
+        <script dangerouslySetInnerHTML={{ __html: `${HOLD_PAGE};${CATCH_INSTALL}` }} />
       </head>
       <body>
         {children}

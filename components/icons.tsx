@@ -69,3 +69,24 @@ export const ShareIcon = () => (
     <circle cx="18" cy="18.8" r="3" />
   </svg>
 );
+
+export const DownloadIcon = () => (
+  <svg {...line} className="size-4">
+    <path d="M12 3v12M6.5 10l5.5 5.5 5.5-5.5M4 20.5h16" />
+  </svg>
+);
+
+/** The Share button of iPhones. */
+export const SendIcon = () => (
+  <svg {...line} strokeWidth={2} className="size-6 shrink-0">
+    <path d="M12 15V2.5M8 6l4-4 4 4M8 9.5H5v12h14v-12h-3" />
+  </svg>
+);
+
+/** The sign beside "Add to Home Screen" on iPhones. */
+export const AddIcon = () => (
+  <svg {...line} strokeWidth={2} className="size-6 shrink-0">
+    <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+    <path d="M12 8v8M8 12h8" />
+  </svg>
+);

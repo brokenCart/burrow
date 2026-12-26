@@ -49,6 +49,15 @@ export const HOLD_PAGE = [
   `if(${JSON.stringify(SIZES.map(String))}.indexOf(g("${SIZE_KEY}"))>=0)r.style.setProperty("${SCALE}",g("${SIZE_KEY}")/100)`,
 ].join(";");
 
+/** Says that Chrome's offer to install the app has come or gone. */
+export const INSTALL_OFFERED = "burrow-install";
+
+/**
+ * Runs in the page's head, because Chrome can make its offer before the app has started.
+ * Holding it back lets the button in the library make it. See lib/install.ts.
+ */
+export const CATCH_INSTALL = `addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.installOffer=e;dispatchEvent(new Event("${INSTALL_OFFERED}"))})`;
+
 /** Where the service worker keeps fonts. */
 export const FONT_CACHE = "burrow-fonts";
 
