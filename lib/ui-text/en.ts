@@ -13,6 +13,7 @@ export const en: UiText = {
   yourBooks: "Your books",
   addBook: "Add an EPUB book",
   addingBook: "Reading the book…",
+  askBookLanguage: "Which language is this book in?",
   bookStays: "The book stays on this device. Only the part being prepared is sent.",
   addFailed: {
     unreadable: "This file didn’t open. Check that it’s an EPUB without copy protection (DRM).",

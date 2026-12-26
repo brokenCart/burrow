@@ -12,6 +12,7 @@ export const gu: UiText = {
   yourBooks: "તમારાં પુસ્તકો",
   addBook: "EPUB પુસ્તક ઉમેરો",
   addingBook: "પુસ્તક વંચાઈ રહ્યું છે…",
+  askBookLanguage: "આ પુસ્તક કઈ ભાષામાં છે?",
   bookStays: "પુસ્તક આ ડિવાઇસ પર જ રહે છે. ફક્ત જે ભાગ તૈયાર કરવાનો હોય તે જ મોકલાય છે.",
   addFailed: {
     unreadable: "આ ફાઇલ ખૂલી નહીં. તે કૉપી-સુરક્ષા (DRM) વગરની EPUB છે કે નહીં તે જુઓ.",

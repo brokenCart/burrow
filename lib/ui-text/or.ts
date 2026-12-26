@@ -12,6 +12,7 @@ export const or: UiText = {
   yourBooks: "ଆପଣଙ୍କ ବହି",
   addBook: "EPUB ବହି ଯୋଡ଼ନ୍ତୁ",
   addingBook: "ବହିଟି ପଢ଼ାଯାଉଛି…",
+  askBookLanguage: "ଏହି ବହିଟି କେଉଁ ଭାଷାରେ ଅଛି?",
   bookStays: "ବହିଟି ଏହି ଡିଭାଇସରେ ହିଁ ରହେ। ଯେଉଁ ଅଂଶ ପ୍ରସ୍ତୁତ କରିବାକୁ ଅଛି, କେବଳ ସେତିକି ପଠାଯାଏ।",
   addFailed: {
     unreadable: "ଏହି ଫାଇଲ ଖୋଲିଲା ନାହିଁ। ଏହା କପି-ସୁରକ୍ଷା (DRM) ନଥିବା EPUB କି ନୁହେଁ ଦେଖନ୍ତୁ।",

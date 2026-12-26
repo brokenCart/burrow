@@ -2,6 +2,7 @@ import JSZip from "jszip";
 import { isSameTitle } from "../chapter-names";
 import type { Block, Book, Chapter, Sentence, TextRange } from "../types";
 import { collapse, type Entry, isChapterLabel, isForReading, readContents, resolveLink, takeChapterList, withoutStop } from "./contents";
+import { bookLanguage } from "./language";
 import { splitSentences } from "./sentences";
 
 /** The browser's DOMParser, or jsdom's when running in Node. */
@@ -22,6 +23,8 @@ export async function parseEpub(
   data: ArrayBuffer | Uint8Array,
   bookId: string,
   dom: DomParser = new DOMParser(),
+  /** For a book that doesn't say which language it is in. */
+  chosenLang?: string,
 ): Promise<ParsedEpub> {
   const zip = await JSZip.loadAsync(data);
 
@@ -36,7 +39,7 @@ export async function parseEpub(
   if (!opfPath) throw new Error("This EPUB does not say where its contents are.");
 
   const opf = dom.parseFromString(await readText(opfPath), "text/xml");
-  const sourceLang = (textOf(opf, "language") ?? "en").toLowerCase();
+  const sourceLang = chosenLang ?? bookLanguage(textOf(opf, "language"));
 
   const manifest = new Map(
     byTag(opf, "item").map((item) => [
@@ -71,7 +74,10 @@ export async function parseEpub(
     if (!item || !/html/.test(item.type)) continue;
 
     const path = resolvePath(opfPath, item.href);
-    const doc = dom.parseFromString(toHtml(await readText(path)), "text/html");
+    // A page that is listed but missing is no reason to refuse the rest of the book.
+    const source = await readText(path).catch(() => undefined);
+    if (source === undefined) continue;
+    const doc = dom.parseFromString(toHtml(source), "text/html");
     // Project Gutenberg's notices and licence are not part of the book.
     for (const notice of doc.querySelectorAll(".pg-boilerplate, #pg-header, #pg-footer")) notice.remove();
     const isContents = isContentsPage(doc);

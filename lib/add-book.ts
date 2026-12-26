@@ -1,5 +1,6 @@
-import { LANGUAGES } from "./config/languages";
+import { LANGUAGES, type LanguageCode } from "./config/languages";
 import { getBook, saveBook } from "./db";
+import { UNKNOWN } from "./epub/language";
 import { parseEpub } from "./epub/parse";
 
 const MAX_MEGABYTES = 100;
@@ -8,13 +9,16 @@ const IMAGE_TYPES: Record<string, string> = {
 };
 
 export class AddBookError extends Error {
-  constructor(readonly reason: "unreadable" | "tooBig" | "language" | "storage") {
+  constructor(readonly reason: "unreadable" | "tooBig" | "language" | "unknownLanguage" | "storage") {
     super(reason);
   }
 }
 
-/** Reads an EPUB on this device and saves it here. Nothing is uploaded. Returns the book's ID. */
-export async function addBook(file: File): Promise<string> {
+/**
+ * Reads an EPUB on this device and saves it here. Nothing is uploaded. Returns the book's ID.
+ * If it fails with "unknownLanguage", ask the reader and call it again with their answer.
+ */
+export async function addBook(file: File, chosenLang?: LanguageCode): Promise<string> {
   if (file.size > MAX_MEGABYTES * 1024 * 1024) throw new AddBookError("tooBig");
 
   let id: string;
@@ -28,7 +32,7 @@ export async function addBook(file: File): Promise<string> {
     const saved = (await getBook(id).catch(() => undefined))?.book;
     if (saved?.cover) return id;
 
-    const epub = await parseEpub(data, id);
+    const epub = await parseEpub(data, id, undefined, chosenLang);
     // A book saved before covers were kept only gains its cover: what was made for it depends on its text.
     book = saved ? { ...saved, cover: epub.book.cover } : epub.book;
     const sources = new Set(book.chapters.flatMap((c) => c.blocks.flatMap((b) => (b.type === "img" ? [b.src] : []))));
@@ -43,10 +47,10 @@ export async function addBook(file: File): Promise<string> {
     throw new AddBookError("unreadable");
   }
 
-  const sourceLang = book.sourceLang.split(/[-_]/)[0]!;
-  if (!(sourceLang in LANGUAGES)) throw new AddBookError("language");
+  if (book.sourceLang === UNKNOWN) throw new AddBookError("unknownLanguage");
+  if (!(book.sourceLang in LANGUAGES)) throw new AddBookError("language");
   try {
-    await saveBook({ ...book, sourceLang }, images);
+    await saveBook(book, images);
   } catch {
     throw new AddBookError("storage");
   }

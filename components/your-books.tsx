@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { addBook, AddBookError } from "@/lib/add-book";
-import type { LanguageCode } from "@/lib/config/languages";
+import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { deleteBook, getImage, listBooks, type StoredBook } from "@/lib/db";
 import { useInAppBrowser } from "@/lib/sign-in";
 import { forget, getStored, placeKey } from "@/lib/stored";
@@ -57,19 +57,26 @@ export function YourBooks({ ui, onRemove }: { ui: LanguageCode; onRemove: () => 
   const inApp = useInAppBrowser();
   const [books, setBooks] = useState<StoredBook[]>([]);
   const [state, setState] = useState<"ready" | "adding" | AddBookError["reason"]>("ready");
+  /** The last file chosen, kept in case the reader has to say which language it is in. */
+  const [file, setFile] = useState<File>();
 
   useEffect(() => {
     listBooks().then(setBooks, () => {});
   }, []);
 
-  async function add(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
+  function choose(event: ChangeEvent<HTMLInputElement>) {
+    const chosen = event.target.files?.[0];
     // So that choosing the same file again counts as a change.
     event.target.value = "";
-    if (!file) return;
+    if (!chosen) return;
+    setFile(chosen);
+    void add(chosen);
+  }
+
+  async function add(chosen: File, lang?: LanguageCode) {
     setState("adding");
     try {
-      router.push(`/book/${await addBook(file)}`);
+      router.push(`/book/${await addBook(chosen, lang)}`);
     } catch (error) {
       setState(error instanceof AddBookError ? error.reason : "unreadable");
     }
@@ -109,19 +116,30 @@ export function YourBooks({ ui, onRemove }: { ui: LanguageCode; onRemove: () => 
           ))}
         </ul>
       )}
-      <input ref={input} type="file" accept=".epub,application/epub+zip" onChange={add} hidden />
+      <input ref={input} type="file" accept=".epub,application/epub+zip" onChange={choose} hidden />
       <OutlineButton onClick={() => input.current!.click()} disabled={state === "adding" || inApp} className="mt-3">
         {t.addBook}
       </OutlineButton>
-      <p role="status" className={`mt-2 text-label ${state in t.addFailed || inApp ? "" : "text-muted"}`}>
+      <p role="status" className={`mt-2 text-label ${state in t.addFailed || state === "unknownLanguage" || inApp ? "" : "text-muted"}`}>
         {inApp
           ? t.openInBrowser
           : state === "ready"
             ? t.bookStays
             : state === "adding"
               ? t.addingBook
-              : t.addFailed[state]}
+              : state === "unknownLanguage"
+                ? t.askBookLanguage
+                : t.addFailed[state]}
       </p>
+      {state === "unknownLanguage" && file && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {(Object.keys(LANGUAGES) as LanguageCode[]).map((lang) => (
+            <OutlineButton key={lang} lang={lang} onClick={() => add(file, lang)}>
+              {LANGUAGES[lang].name}
+            </OutlineButton>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

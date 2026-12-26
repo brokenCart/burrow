@@ -12,6 +12,7 @@ export const mr: UiText = {
   yourBooks: "तुमची पुस्तकं",
   addBook: "EPUB पुस्तक जोडा",
   addingBook: "पुस्तक वाचलं जात आहे…",
+  askBookLanguage: "हे पुस्तक कोणत्या भाषेत आहे?",
   bookStays: "पुस्तक याच डिव्हाइसवर राहतं. फक्त तयार करायचा भागच पाठवला जातो.",
   addFailed: {
     unreadable: "ही फाइल उघडली नाही. ती कॉपी-संरक्षण (DRM) नसलेली EPUB आहे का ते पाहा.",

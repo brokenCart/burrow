@@ -10,7 +10,7 @@ const dom = new (new JSDOM().window.DOMParser)();
 const text = (chapter: Chapter) =>
   chapter.blocks.map((b) => (b.type === "p" ? b.sentences.map((s) => s.text).join(" ") : `[${b.src}]`));
 
-async function makeEpub(pages: Record<string, string>, spine = Object.keys(pages)) {
+async function makeEpub(pages: Record<string, string>, spine = Object.keys(pages), language = "<dc:language>en</dc:language>") {
   const zip = new JSZip();
   zip.file(
     "META-INF/container.xml",
@@ -18,7 +18,7 @@ async function makeEpub(pages: Record<string, string>, spine = Object.keys(pages
   );
   zip.file(
     "OPS/book.opf",
-    `<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Test</dc:title><dc:language>en</dc:language></metadata><manifest>${Object.keys(pages)
+    `<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Test</dc:title>${language}</metadata><manifest>${Object.keys(pages)
       .map((name) => `<item id="${name}" href="text/${name}.xhtml" media-type="application/xhtml+xml"/>`)
       .join("")}</manifest><spine>${spine.map((name) => `<itemref idref="${name}"/>`).join("")}</spine></package>`,
   );
@@ -231,4 +231,30 @@ describe("other EPUBs", () => {
       "No readable chapters",
     );
   });
+});
+
+describe("the language of a book", () => {
+  const languageOf = async (language: string, chosen?: string) =>
+    (await parseEpub(await makeEpub({ one: page("<h1>One</h1><p>A cat sat here.</p>") }, ["one"], language), "x", dom, chosen)).book.sourceLang;
+
+  it.each([
+    ["en-GB", "en"], ["en_US", "en"], ["eng", "en"], ["hin", "hi"], ["ory", "or"], ["English", "en"], ["fr", "fr"],
+    ["und", "und"], ["", "und"], ["not a language", "und"],
+  ])("reads %j as %s", async (declared, code) => {
+    expect(await languageOf(`<dc:language>${declared}</dc:language>`)).toBe(code);
+  });
+
+  it("is unknown when the book doesn't say, unless the reader does", async () => {
+    expect(await languageOf("")).toBe("und");
+    expect(await languageOf("", "ta")).toBe("ta");
+  });
+});
+
+it("reads the rest of a book that is missing a page", async () => {
+  const zip = await JSZip.loadAsync(
+    await makeEpub({ one: page("<h1>One</h1><p>A cat sat here.</p>"), gone: "", two: page("<h1>Two</h1><p>Then it left.</p>") }),
+  );
+  zip.remove("OPS/text/gone.xhtml");
+  const { book } = await parseEpub(await zip.generateAsync({ type: "uint8array" }), "x", dom);
+  expect(book.chapters.map(({ title }) => title)).toEqual(["One", "Two"]);
 });
