@@ -51,6 +51,7 @@ export function Passage({
   end,
   sourceLang,
   lang,
+  meaningLang = lang,
   blocks,
   translations,
   pictures,
@@ -76,6 +77,8 @@ export function Passage({
   end: ReactNode;
   sourceLang: LanguageCode;
   lang: LanguageCode;
+  /** The language that words are explained in, if it isn't that of the text. */
+  meaningLang?: LanguageCode;
   blocks: Block[];
   translations: Pick<Translation, "sentenceId" | "text">[];
   pictures: Record<string, Picture>;
@@ -225,7 +228,7 @@ export function Passage({
   const join = (ids: string[], side: Side) => ids.map((id) => textOf(id, side)).join(" ");
 
   const wordLang = tapped?.side === "original" ? sourceLang : lang;
-  const matchLang = tapped?.side === "original" ? lang : sourceLang;
+  const matchLang = tapped?.side === "original" ? meaningLang : sourceLang;
 
   /** Every word that is looked up goes into the reader's list, once its meaning is there. */
   const meaning = tapped && meaningIn(find(tapped));
@@ -235,7 +238,7 @@ export function Passage({
     const sentence = textOf(sentenceId, side);
     const href = `${page}?in=${lang}#${sentenceId}`;
     // Without storage the reader still sees the meaning. It just isn't kept.
-    saveWord({ bookId, word, wordLang, lang, meaning, matchLang, sentence, href }).catch(() => {});
+    saveWord({ bookId, word, wordLang, lang: meaningLang, meaning, matchLang, sentence, href }).catch(() => {});
   });
   useEffect(() => keepWord(), [tapped, meaning]);
 
@@ -505,7 +508,7 @@ export function Passage({
           word={tapped}
           wordLang={wordLang}
           matchLang={matchLang}
-          meaningLang={lang}
+          meaningLang={meaningLang}
           found={find(tapped)}
           ui={ui}
           onRetry={() => onTapWord(tapped)}

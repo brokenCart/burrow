@@ -286,6 +286,31 @@ it("translates for a signed-in reader within the limits", async () => {
   expect(sarvamCalls()).toHaveLength(1);
 });
 
+describe("/api/define", () => {
+  const book = { bookTitle: "Test", sourceLang: "en", wordLang: "en", word: "fell" };
+  const answerWith = (content: string) => () => Response.json({ choices: [{ finish_reason: "stop", message: { content } }] });
+
+  it("explains a word of the original that isn't translated yet", async () => {
+    const { cookie } = await signIn("1");
+    sarvam = answerWith("[1] fell = गिरना | ऊपर से नीचे आ जाना");
+    const response = await post("define", cookie, { ...book, lang: "hi", original: "She fell." });
+    expect(await response.json()).toEqual({ meaning: { match: "गिरना", text: "ऊपर से नीचे आ जाना" } });
+  });
+
+  it("explains a word of a book in the reader's own language", async () => {
+    const { cookie } = await signIn("1");
+    sarvam = answerWith("[1] fell = dropped | came down quickly");
+    const response = await post("define", cookie, { ...book, lang: "en", translation: "She fell." });
+    expect(await response.json()).toEqual({ meaning: { match: "dropped", text: "came down quickly" } });
+  });
+
+  it("refuses a word that isn't in the sentence", async () => {
+    const { cookie } = await signIn("1");
+    expect((await post("define", cookie, { ...book, lang: "hi", original: "She sat." })).status).toBe(400);
+    expect((await post("define", cookie, { ...book, lang: "hi", translation: "वह गिर गई।" })).status).toBe(400);
+  });
+});
+
 describe("when Sarvam fails", () => {
   /** What was given back to the reader: the name of the count, and how much. */
   const givenBack = () =>

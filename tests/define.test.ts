@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BadAnswerError } from "@/lib/sarvam/chat";
+import { definePrompt } from "@/lib/prompts/define";
 import { readMeanings } from "@/lib/sarvam/define";
 
 const hindi = { lang: "hi", sourceLang: "en", wordLang: "hi" } as const;
@@ -27,5 +28,23 @@ describe("readMeanings", () => {
     expect(read("[1] घर = house | रहने की जगह", ["घर", "पानी"])).toThrow(BadAnswerError);
     expect(read("[1] घर = घर | रहने की जगह", ["घर"])).toThrow(BadAnswerError);
     expect(read("[1] घर = house | a place to live", ["घर"])).toThrow(BadAnswerError);
+  });
+});
+
+describe("definePrompt", () => {
+  const book = { bookTitle: "Test", sourceLang: "en", lang: "hi", wordLang: "en" } as const;
+
+  it("leaves out a translation that isn't there, and asks for no match in it", () => {
+    const { system, user } = definePrompt({ ...book, sentences: [{ original: "She fell.", words: ["fell"] }] });
+    expect(user).toContain("English: She fell.\nWords:\n[1] fell");
+    expect(user).not.toMatch(/undefined|Hindi:/);
+    expect(system).toContain("Hindi match: the Hindi word or short phrase that");
+  });
+
+  it("points to the translation when there is one", () => {
+    const sentences = [{ original: "She fell.", translation: "वह गिर गई।", words: ["fell"] }];
+    const { system, user } = definePrompt({ ...book, sentences });
+    expect(user).toContain("English: She fell.\nHindi: वह गिर गई।\nWords:");
+    expect(system).toContain("Hindi match: the word or short phrase in the Hindi sentence that");
   });
 });

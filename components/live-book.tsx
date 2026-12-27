@@ -9,7 +9,7 @@ import { LIMITS } from "@/lib/config/limits";
 import { ALICE } from "@/lib/alice-book";
 import { wordOnCard } from "@/lib/card-words";
 import { type Problem, problemOf } from "@/lib/live";
-import { originalAddress } from "@/lib/make-chapter";
+import { originalAddress, sentencesOf } from "@/lib/make-chapter";
 import { readChapter } from "@/lib/read-chapter";
 import { cardPassage, textSoFar } from "@/lib/reading";
 import { cardSpeech } from "@/lib/spoken";
@@ -339,14 +339,18 @@ function LivePassage({ book, chapter, index, names, lang, cardId }: LivePassageP
   const { cards, translations, problem, retry } = made;
   const complete = whole || made.complete;
   const pictures = usePictures(book.id, chapter);
+  /** Someone who reads the original still has its words explained in their own language. */
+  const meaningLang = lang === sourceLang ? wanted : lang;
   const textOf = useCallback(
-    ({ sentenceId: id }: TappedWord) => ({
-      original: chapter.blocks.flatMap((b) => (b.type === "p" ? b.sentences : [])).find((s) => s.id === id)?.text ?? "",
-      translation: translations.find((item) => item.sentenceId === id)?.text ?? "",
-    }),
-    [chapter, translations],
+    ({ sentenceId: id }: TappedWord) => {
+      const original = sentencesOf(chapter).find((s) => s.id === id)?.text;
+      if (lang !== sourceLang) return { original, translation: translations.find((item) => item.sentenceId === id)?.text };
+      // Only the original is on the screen. The route looks for a word in the reader's language in the translation.
+      return meaningLang === sourceLang ? { translation: original } : { original };
+    },
+    [chapter, translations, lang, sourceLang, meaningLang],
   );
-  const { find, load } = useLiveMeanings({ ...book, sourceLang }, lang, textOf);
+  const { find, load } = useLiveMeanings({ ...book, sourceLang }, meaningLang, textOf);
   const feed = `/book/${book.id}/${chapter.id}`;
   const next = book.chapters[index + 1];
   const name = names.chapters[index]!;
@@ -403,6 +407,7 @@ function LivePassage({ book, chapter, index, names, lang, cardId }: LivePassageP
       book={names.title.text}
       sourceLang={sourceLang}
       lang={lang}
+      meaningLang={meaningLang}
       blocks={card ? cardPassage(chapter.blocks, card) : complete ? chapter.blocks : textSoFar(chapter.blocks, cards)}
       translations={translations}
       pictures={pictures}

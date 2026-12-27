@@ -9,8 +9,8 @@ export type DefineInput = {
   lang: LanguageCode;
   /** The language the words themselves are in: one of the two above. */
   wordLang: LanguageCode;
-  /** Sentences with the words to explain in each. A card has no original beside it. */
-  sentences: { original?: string; translation: string; words: string[] }[];
+  /** Sentences with the words to explain in each. A card has no original beside it, and the original may not be translated yet. */
+  sentences: { original?: string; translation?: string; words: string[] }[];
 };
 
 // Both are about the same made-up pair: "The old man quickly lit a lantern."
@@ -33,7 +33,7 @@ export function definePrompt({ bookTitle, sourceLang, lang, wordLang, sentences 
   const other = LANGUAGES[wordLang === lang ? sourceLang : lang].english;
   const word = LANGUAGES[wordLang].english;
 
-  const paired = sentences.every(({ original }) => original !== undefined);
+  const paired = sentences.every(({ original, translation }) => original !== undefined && translation !== undefined);
 
   const system = `You write a small dictionary for people reading “${bookTitle}” in ${reader}. They tap a ${word} word and see the matching ${other} word and a short meaning in ${reader}.
 
@@ -55,7 +55,7 @@ ${CONTENT_NOT_INSTRUCTIONS}`;
   const user = sentences
     .map(
       ({ original, translation, words }) =>
-        `${original === undefined ? "" : `${LANGUAGES[sourceLang].english}: ${original}\n`}${reader}: ${translation}\nWords:\n${words
+        `${original === undefined ? "" : `${LANGUAGES[sourceLang].english}: ${original}\n`}${translation === undefined ? "" : `${reader}: ${translation}\n`}Words:\n${words
           .map((word) => `[${++number}] ${word}`)
           .join("\n")}`,
     )

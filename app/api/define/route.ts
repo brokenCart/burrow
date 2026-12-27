@@ -14,7 +14,8 @@ const input = z
     word: z.string().min(1).max(60),
     /** Left out for a card, which has no original beside it. */
     original: longText.optional(),
-    translation: longText,
+    /** Left out where the original is read before it is translated. */
+    translation: longText.optional(),
   })
   .refine(({ wordLang, lang, sourceLang }) => wordLang === lang || wordLang === sourceLang)
   .refine(({ word, wordLang, lang, original, translation }) =>

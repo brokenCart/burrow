@@ -12,9 +12,10 @@ type State = Meaning | "loading" | Problem;
 /** Finds the meaning of a word when it is first tapped, and keeps it. */
 export function useLiveMeanings(
   book: { id: string; title: string; sourceLang: LanguageCode },
+  /** The language that meanings are written in. */
   lang: LanguageCode,
-  /** The sentence a word is in. A card has no original beside it. */
-  textOf: (word: TappedWord) => { original?: string; translation: string },
+  /** The sentence a word is in. A card has no original beside it, and the original may not be translated yet. */
+  textOf: (word: TappedWord) => { original?: string; translation?: string },
 ) {
   // The page can stay open while the reader changes the language.
   const keyOf = ({ sentenceId, side, text }: TappedWord) => `${lang} ${sentenceId} ${side} ${wordKey(text)}`;
