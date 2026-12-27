@@ -197,7 +197,7 @@ export function Passage({
     setTapped(same ? undefined : word);
     if (word && !same) onTapWord(word);
     setTooLong(false);
-    if (word) chapter.player.pause();
+    if (word || chapter.failed) chapter.player.pause();
     if (!player.current?.loading) player.dismiss();
   }
 

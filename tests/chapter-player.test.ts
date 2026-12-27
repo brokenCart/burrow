@@ -179,3 +179,12 @@ it("says why a recording couldn't be made, and can try it again", async () => {
   player.stop();
   expect(player.state).toEqual({});
 });
+
+it("puts away why a recording couldn't be made when the reader does something else", async () => {
+  player = new ChapterPlayer({ ...source, load: () => Promise.reject(new LiveError({ problem: "signIn" })) }, 1);
+  player.start("c");
+  await settle();
+  expect(player.state.failed).toEqual({ problem: "signIn" });
+  player.pause();
+  expect(player.state).toEqual({});
+});

@@ -84,9 +84,10 @@ export class ChapterPlayer {
     if (this.state.sentenceId) this.show({});
   }
 
+  /** Pauses, or puts away what went wrong. */
   pause() {
-    // There is nothing to go back to yet.
-    if (this.state.playing?.loading) this.stop();
+    // There is nothing to go back to: not yet, or not any more.
+    if (this.state.playing?.loading || this.state.failed) this.stop();
     else this.audio?.pause();
   }
 
