@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AlicePassage, type PassageText } from "@/components/alice-passage";
 import { ALICE_CHAPTERS } from "@/lib/alice";
+import { sentencesOf } from "@/lib/make-chapter";
 import { cardPassage } from "@/lib/reading";
 
 export const dynamicParams = false;
@@ -34,7 +35,10 @@ export default async function CardPage({ params }: PageProps<"/alice/[chapterId]
   return (
     <AlicePassage
       {...rest}
+      chapterId={chapterId}
       feed={`/alice/${chapterId}`}
+      cardIds={cards.map(({ id }) => id)}
+      sentences={sentencesOf(chapter).length}
       card={{ id, sentenceIds }}
       nextCardId={cards[at + 1]?.id}
       blocks={cardPassage(chapter.blocks, { sentenceIds, imageId })}

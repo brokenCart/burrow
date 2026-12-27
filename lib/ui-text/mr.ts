@@ -114,4 +114,11 @@ export const mr: UiText = {
   both: "दोन्ही",
   chapterEnd: (n) => `प्रकरण ${n} इथे संपलं`,
   demoEnd: "डेमो संपला. आता तुम्ही तुमची स्वतःची पुस्तकं वाचून पाहू शकता.",
+  finished: "वाचून झालं",
+  chaptersFinished: (done, total) => `वाचून झालेली प्रकरणं: ${total} पैकी ${done}`,
+  chapterSummary: (sentences, words) =>
+    `तुम्ही ${sentences} वाक्यं वाचली${words > 0 ? ` आणि ${words === 1 ? "1 शब्दाचा अर्थ पाहिला" : `${words} शब्दांचे अर्थ पाहिले`}` : ""}.`,
+  daysRead: (n) => `तुम्ही आतापर्यंत ${n} दिवस वाचलं आहे.`,
+  iFinished: (part) => `मी ${part} वाचून संपवलं`,
+  readInThis: "मराठीत वाचलं",
 };

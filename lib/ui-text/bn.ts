@@ -114,4 +114,11 @@ export const bn: UiText = {
   both: "দুটোই",
   chapterEnd: (n) => `অধ্যায় ${n} এখানেই শেষ`,
   demoEnd: "ডেমো শেষ হলো। এবার আপনার নিজের বই পড়ে দেখতে পারেন।",
+  finished: "পড়া শেষ",
+  chaptersFinished: (done, total) => `পড়া শেষ: ${total}টির মধ্যে ${done}টি অধ্যায়`,
+  chapterSummary: (sentences, words) =>
+    `আপনি ${sentences}টি বাক্য পড়েছেন${words > 0 ? ` আর ${words}টি শব্দের অর্থ দেখেছেন` : ""}।`,
+  daysRead: (n) => `আপনি এ পর্যন্ত ${n} দিন পড়েছেন।`,
+  iFinished: (part) => `আমি ${part} পড়ে ফেলেছি`,
+  readInThis: "বাংলায় পড়া",
 };

@@ -48,6 +48,13 @@ export const ReadyIcon = () => (
   </svg>
 );
 
+export const FinishedIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden className="size-4">
+    <circle cx="12" cy="12" r="11" fill="currentColor" />
+    <path d="m6.5 12.5 4 4 7-8.5" fill="none" stroke="var(--color-white)" strokeWidth="2.5" />
+  </svg>
+);
+
 export const PartlyIcon = () => (
   <svg {...line} className="size-4">
     <circle cx="12" cy="12" r="9" />

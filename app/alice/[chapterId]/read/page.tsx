@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AlicePassage, type PassageText } from "@/components/alice-passage";
 import { ALICE_CHAPTERS } from "@/lib/alice";
+import { sentencesOf } from "@/lib/make-chapter";
 
 export const dynamicParams = false;
 export const generateStaticParams = () => Object.keys(ALICE_CHAPTERS).map((chapterId) => ({ chapterId }));
@@ -19,5 +20,16 @@ export default async function ReadPage({ params }: PageProps<"/alice/[chapterId]
   );
   // A card covers the same sentences in every language.
   const cards = languages.hi!.cards.map(({ id, sentenceIds }) => ({ id, sentenceIds }));
-  return <AlicePassage {...rest} feed={`/alice/${chapterId}`} blocks={chapter.blocks} cards={cards} languages={texts} />;
+  return (
+    <AlicePassage
+      {...rest}
+      chapterId={chapterId}
+      feed={`/alice/${chapterId}`}
+      blocks={chapter.blocks}
+      cards={cards}
+      cardIds={cards.map(({ id }) => id)}
+      sentences={sentencesOf(chapter).length}
+      languages={texts}
+    />
+  );
 }

@@ -114,4 +114,11 @@ export const pa: UiText = {
   both: "ਦੋਵੇਂ",
   chapterEnd: (n) => `ਅਧਿਆਇ ${n} ਇੱਥੇ ਪੂਰਾ ਹੋਇਆ`,
   demoEnd: "ਡੈਮੋ ਖ਼ਤਮ ਹੋਇਆ। ਹੁਣ ਤੁਸੀਂ ਆਪਣੀਆਂ ਕਿਤਾਬਾਂ ਪੜ੍ਹ ਕੇ ਦੇਖ ਸਕਦੇ ਹੋ।",
+  finished: "ਪੜ੍ਹ ਲਿਆ",
+  chaptersFinished: (done, total) => `ਪੜ੍ਹੇ ਹੋਏ ਅਧਿਆਇ: ${total} ਵਿੱਚੋਂ ${done}`,
+  chapterSummary: (sentences, words) =>
+    `ਤੁਸੀਂ ${sentences} ਵਾਕ ਪੜ੍ਹੇ${words > 0 ? ` ਅਤੇ ${words === 1 ? "1 ਸ਼ਬਦ ਦਾ ਅਰਥ ਦੇਖਿਆ" : `${words} ਸ਼ਬਦਾਂ ਦੇ ਅਰਥ ਦੇਖੇ`}` : ""}।`,
+  daysRead: (n) => `ਤੁਸੀਂ ਹੁਣ ਤੱਕ ${n} ਦਿਨ ਪੜ੍ਹਿਆ ਹੈ।`,
+  iFinished: (part) => `ਮੈਂ ${part} ਪੜ੍ਹ ਲਿਆ`,
+  readInThis: "ਪੰਜਾਬੀ ਵਿੱਚ ਪੜ੍ਹਿਆ",
 };

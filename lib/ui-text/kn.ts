@@ -114,4 +114,11 @@ export const kn: UiText = {
   both: "ಎರಡೂ",
   chapterEnd: (n) => `ಅಧ್ಯಾಯ ${n} ಇಲ್ಲಿಗೆ ಮುಗಿಯಿತು`,
   demoEnd: "ಡೆಮೊ ಮುಗಿಯಿತು. ಈಗ ನಿಮ್ಮದೇ ಪುಸ್ತಕಗಳನ್ನು ಓದಿ ನೋಡಬಹುದು.",
+  finished: "ಓದಿ ಮುಗಿದಿದೆ",
+  chaptersFinished: (done, total) => `ಓದಿ ಮುಗಿಸಿದ ಅಧ್ಯಾಯಗಳು: ${total} ರಲ್ಲಿ ${done}`,
+  chapterSummary: (sentences, words) =>
+    `ನೀವು ${sentences} ವಾಕ್ಯಗಳನ್ನು ಓದಿದ್ದೀರಿ${words > 0 ? ` ಮತ್ತು ${words === 1 ? "1 ಪದದ ಅರ್ಥ ನೋಡಿದ್ದೀರಿ" : `${words} ಪದಗಳ ಅರ್ಥ ನೋಡಿದ್ದೀರಿ`}` : ""}.`,
+  daysRead: (n) => `ನೀವು ಇಲ್ಲಿಯವರೆಗೆ ${n} ದಿನ ಓದಿದ್ದೀರಿ.`,
+  iFinished: (part) => `ನಾನು ${part} ಓದಿ ಮುಗಿಸಿದೆ`,
+  readInThis: "ಕನ್ನಡದಲ್ಲಿ ಓದಿದೆ",
 };

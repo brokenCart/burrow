@@ -20,13 +20,13 @@ import { useBook, useMadeChapter, usePictures, useProgress } from "@/lib/use-boo
 import { useLanguage } from "@/lib/use-language";
 import { useLiveMeanings } from "@/lib/use-live-meanings";
 import { isOneStory, type Names, useNames } from "@/lib/use-names";
-import { placeKey, useStored } from "@/lib/stored";
+import { placeKey, useFinished, useStored } from "@/lib/stored";
 import { useTitle } from "@/lib/use-title";
 import { useUnlimited } from "@/lib/use-unlimited";
 import { LinkButton } from "./button";
 import { ChapterEnd } from "./chapter-end";
 import { COLORS, Feed, FeedHeader } from "./feed";
-import { BackIcon, PartlyIcon, ReadyIcon } from "./icons";
+import { BackIcon, FinishedIcon, PartlyIcon, ReadyIcon } from "./icons";
 import { LanguagePicker } from "./language-picker";
 import { Missing } from "./message";
 import { Passage } from "./passage";
@@ -55,6 +55,7 @@ export function BookPage({ bookId }: { bookId: string }) {
   const { lang: ui, t } = uiText(wanted);
   const progress = useProgress(book, wanted);
   const place = useStored(placeKey(bookId));
+  const finished = useFinished(bookId);
   const names = useNames(book, wanted);
   const unlimited = useUnlimited();
   useTitle(names?.title.text);
@@ -81,6 +82,9 @@ export function BookPage({ bookId }: { bookId: string }) {
       <div key={wanted} className="px-gutter pt-4">
         <Soft as="h1" {...names.title} className="font-reading text-headline font-medium text-balance" />
         {names.author && <Soft as="p" {...names.author} className="mt-1.5" />}
+        {finished.length > 0 && (
+          <p className="mt-1.5 text-muted">{t.chaptersFinished(finished.length, book.chapters.length)}</p>
+        )}
         {place && (
           <LinkButton href={place} className="mt-5 w-full">
             {t.resume}
@@ -95,6 +99,7 @@ export function BookPage({ bookId }: { bookId: string }) {
               {chapters.map(({ index, number, title, lang }) => {
                 const { id } = book.chapters[index]!;
                 const made = progress[id] ?? "none";
+                const isFinished = finished.includes(id);
                 // Chapters with cards stand out from the ones that still have to be made.
                 const weight = made === "none" ? "" : "font-semibold";
                 const heading = title && <Soft text={title} lang={lang} className={`min-w-0 break-words ${weight}`} />;
@@ -103,10 +108,10 @@ export function BookPage({ bookId }: { bookId: string }) {
                     <Link href={`/book/${bookId}/${id}`} className="flex min-h-14 flex-col justify-center py-3 hover:bg-ink/5">
                       <span className="flex items-baseline justify-between gap-4">
                         {number ? <span className={title ? "text-label text-muted" : weight}>{t.chapter(number)}</span> : heading}
-                        {made !== "none" && (
+                        {(isFinished || made !== "none") && (
                           <span className="flex shrink-0 items-baseline gap-1.5 text-label font-semibold text-handle [&>svg]:-mt-1 [&>svg]:self-center">
-                            {made === "ready" ? <ReadyIcon /> : <PartlyIcon />}
-                            {made === "ready" ? t.chapterReady : t.chapterPartly}
+                            {isFinished ? <FinishedIcon /> : made === "ready" ? <ReadyIcon /> : <PartlyIcon />}
+                            {isFinished ? t.finished : made === "ready" ? t.chapterReady : t.chapterPartly}
                           </span>
                         )}
                       </span>
@@ -374,7 +379,24 @@ function LivePassage({ book, chapter, index, names, lang, cardId }: LivePassageP
   // Someone reading the original instead of the cards goes on with it in the next chapter.
   const nextPage = next && `/book/${book.id}/${next.id}${whole && inLang ? `/read${inLang}` : ""}`;
   const end = complete ? (
-    <ChapterEnd ui={ui} number={name.number} next={nextPage ?? "none"} />
+    <ChapterEnd
+      ui={ui}
+      number={name.number}
+      next={nextPage ?? "none"}
+      finish={{
+        bookId: book.id,
+        chapterId: chapter.id,
+        feed,
+        lang,
+        sentences: sentencesOf(chapter).length,
+        title: names.title,
+        author: names.author,
+        number: name.number,
+        chapterTitle: name.title,
+        picture: chapter.blocks.flatMap(({ id }) => pictures[id] ?? []).at(-1),
+        cardIds: card && cards.map(({ id }) => id),
+      }}
+    />
   ) : (
     <div role="status">
       {problem ? (
@@ -394,6 +416,7 @@ function LivePassage({ book, chapter, index, names, lang, cardId }: LivePassageP
     </div>
   );
 
+  const shown = card ? cardPassage(chapter.blocks, card) : complete ? chapter.blocks : textSoFar(chapter.blocks, cards);
   return (
     <Passage
       bookId={book.id}
@@ -408,7 +431,8 @@ function LivePassage({ book, chapter, index, names, lang, cardId }: LivePassageP
       sourceLang={sourceLang}
       lang={lang}
       meaningLang={meaningLang}
-      blocks={card ? cardPassage(chapter.blocks, card) : complete ? chapter.blocks : textSoFar(chapter.blocks, cards)}
+      blocks={shown}
+      made={sentencesOf({ blocks: shown }).length / (sentencesOf(chapter).length || 1)}
       translations={translations}
       pictures={pictures}
       find={find}

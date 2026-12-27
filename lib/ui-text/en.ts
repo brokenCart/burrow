@@ -115,4 +115,11 @@ export const en: UiText = {
   both: "Both",
   chapterEnd: (n) => `That’s the end of chapter ${n}`,
   demoEnd: "The demo is over. You can try your own books now.",
+  finished: "Finished",
+  chaptersFinished: (done, total) => `${done} of ${total} chapters finished`,
+  chapterSummary: (sentences, words) =>
+    `You read ${sentences} ${sentences === 1 ? "sentence" : "sentences"}${words > 0 ? ` and looked up ${words} ${words === 1 ? "word" : "words"}` : ""}.`,
+  daysRead: (n) => `You’ve read on ${n} ${n === 1 ? "day" : "days"}.`,
+  iFinished: (part) => `I finished ${part}`,
+  readInThis: "Read in English",
 };

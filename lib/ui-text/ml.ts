@@ -114,4 +114,11 @@ export const ml: UiText = {
   both: "രണ്ടും",
   chapterEnd: (n) => `അധ്യായം ${n} ഇവിടെ അവസാനിക്കുന്നു`,
   demoEnd: "ഡെമോ കഴിഞ്ഞു. ഇനി നിങ്ങളുടെ സ്വന്തം പുസ്തകങ്ങൾ വായിച്ചു നോക്കാം.",
+  finished: "വായിച്ചുതീർന്നു",
+  chaptersFinished: (done, total) => `വായിച്ചുതീർത്ത അധ്യായങ്ങൾ: ${total}-ൽ ${done}`,
+  chapterSummary: (sentences, words) =>
+    `നിങ്ങൾ ${sentences} വാക്യങ്ങൾ വായിച്ചു${words > 0 ? `, ${words === 1 ? "1 വാക്കിന്റെ അർത്ഥം നോക്കി" : `${words} വാക്കുകളുടെ അർത്ഥം നോക്കി`}` : ""}.`,
+  daysRead: (n) => `നിങ്ങൾ ഇതുവരെ ${n} ദിവസം വായിച്ചു.`,
+  iFinished: (part) => `ഞാൻ ${part} വായിച്ചുതീർത്തു`,
+  readInThis: "മലയാളത്തിൽ വായിച്ചു",
 };

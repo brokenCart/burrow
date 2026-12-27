@@ -8,7 +8,7 @@ const SECTION = { sentences: 20, most: 30 };
 /** Sarvam's answers have a length limit, so long sentences go in smaller batches. */
 const BATCH = { sentences: 12, characters: 2000 };
 
-export const sentencesOf = (chapter: Chapter) =>
+export const sentencesOf = (chapter: Pick<Chapter, "blocks">) =>
   chapter.blocks.flatMap((block) => (block.type === "p" ? block.sentences : []));
 
 /** Cuts a chapter into parts that are prepared one at a time, at the end of a paragraph if one is near. */

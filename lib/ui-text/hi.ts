@@ -115,6 +115,16 @@ export const hi = {
   both: "दोनों",
   chapterEnd: (n: number) => `अध्याय ${n} यहाँ पूरा हुआ`,
   demoEnd: "डेमो ख़त्म हुआ। अब आप अपनी किताबें पढ़कर देख सकते हैं।",
+  /** For a chapter that the reader has read to the end. */
+  finished: "पढ़ लिया",
+  chaptersFinished: (done: number, total: number) => `पढ़े हुए अध्याय: ${total} में से ${done}`,
+  chapterSummary: (sentences: number, words: number) =>
+    `आपने ${sentences} वाक्य पढ़े${words > 0 ? ` और ${words === 1 ? "1 शब्द का अर्थ देखा" : `${words} शब्दों के अर्थ देखे`}` : ""}।`,
+  daysRead: (n: number) => `आपने अब तक ${n} दिन पढ़ा है।`,
+  /** On a picture that the reader shares, so it is the reader who says it. The part is a chapter's number or name. */
+  iFinished: (part: string) => `मैंने ${part} पढ़ लिया`,
+  /** The language this file is in. */
+  readInThis: "हिन्दी में पढ़ा",
 };
 
 export type UiText = typeof hi;

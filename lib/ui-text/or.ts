@@ -114,4 +114,11 @@ export const or: UiText = {
   both: "ଉଭୟ",
   chapterEnd: (n) => `ଅଧ୍ୟାୟ ${n} ଏଠାରେ ଶେଷ ହେଲା`,
   demoEnd: "ଡେମୋ ସରିଗଲା। ଏବେ ଆପଣ ନିଜ ବହି ପଢ଼ି ଦେଖିପାରିବେ।",
+  finished: "ପଢ଼ା ସରିଛି",
+  chaptersFinished: (done, total) => `ପଢ଼ି ସାରିଥିବା ଅଧ୍ୟାୟ: ${total}ଟିରୁ ${done}ଟି`,
+  chapterSummary: (sentences, words) =>
+    `ଆପଣ ${sentences}ଟି ବାକ୍ୟ ପଢ଼ିଲେ${words > 0 ? ` ଓ ${words}ଟି ଶବ୍ଦର ଅର୍ଥ ଦେଖିଲେ` : ""}।`,
+  daysRead: (n) => `ଆପଣ ଏପର୍ଯ୍ୟନ୍ତ ${n} ଦିନ ପଢ଼ିଛନ୍ତି।`,
+  iFinished: (part) => `ମୁଁ ${part} ପଢ଼ି ସାରିଲି`,
+  readInThis: "ଓଡ଼ିଆରେ ପଢ଼ିଲି",
 };

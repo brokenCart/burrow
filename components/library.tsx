@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Picture } from "@/lib/alice";
 import { SITE } from "@/lib/config/site";
 import { uiText } from "@/lib/ui-text";
+import { useReadingDays } from "@/lib/stored";
 import { lastRead, useBooks } from "@/lib/use-books";
 import { useLanguage } from "@/lib/use-language";
 import { Account } from "./account";
@@ -25,6 +26,7 @@ export function Library({ picture, demo }: { picture: Picture; demo: Demo }) {
   /** Removing a book also removes what was saved from it, so those lists are read again. */
   const [removed, setRemoved] = useState(0);
   const { books, remove } = useBooks();
+  const days = useReadingDays();
   const last = books && lastRead(books)?.book;
   const others = books?.map(({ book }) => book).filter(({ id }) => id !== last?.id) ?? [];
 
@@ -79,6 +81,7 @@ export function Library({ picture, demo }: { picture: Picture; demo: Demo }) {
         {last && <DemoBook demo={demo} />}
 
         <div>
+          {days > 0 && <p className="mb-3 text-label text-muted">{t.daysRead(days)}</p>}
           <Account ui={ui} />
           <LegalLinks ui={ui} />
         </div>

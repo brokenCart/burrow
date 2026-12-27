@@ -114,4 +114,11 @@ export const gu: UiText = {
   both: "બંને",
   chapterEnd: (n) => `પ્રકરણ ${n} અહીં પૂરું થયું`,
   demoEnd: "ડેમો પૂરો થયો. હવે તમે તમારાં પોતાનાં પુસ્તકો વાંચી શકો છો.",
+  finished: "વંચાઈ ગયું",
+  chaptersFinished: (done, total) => `વાંચેલાં પ્રકરણો: ${total} માંથી ${done}`,
+  chapterSummary: (sentences, words) =>
+    `તમે ${sentences} વાક્યો વાંચ્યાં${words > 0 ? ` અને ${words === 1 ? "1 શબ્દનો અર્થ જોયો" : `${words} શબ્દોના અર્થ જોયા`}` : ""}.`,
+  daysRead: (n) => `તમે અત્યાર સુધી ${n} દિવસ વાંચ્યું છે.`,
+  iFinished: (part) => `મેં ${part} વાંચી લીધું`,
+  readInThis: "ગુજરાતીમાં વાંચ્યું",
 };

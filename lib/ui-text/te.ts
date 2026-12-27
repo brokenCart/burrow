@@ -114,4 +114,11 @@ export const te: UiText = {
   both: "రెండూ",
   chapterEnd: (n) => `అధ్యాయం ${n} ఇక్కడితో ముగిసింది`,
   demoEnd: "డెమో ముగిసింది. ఇప్పుడు మీ సొంత పుస్తకాలు చదివి చూడవచ్చు.",
+  finished: "చదవడం పూర్తయింది",
+  chaptersFinished: (done, total) => `చదివిన అధ్యాయాలు: ${total}లో ${done}`,
+  chapterSummary: (sentences, words) =>
+    `మీరు ${sentences} వాక్యాలు చదివారు${words > 0 ? `, ${words === 1 ? "1 పదం అర్థం చూశారు" : `${words} పదాల అర్థాలు చూశారు`}` : ""}.`,
+  daysRead: (n) => `మీరు ఇప్పటివరకు ${n} ${n === 1 ? "రోజు" : "రోజులు"} చదివారు.`,
+  iFinished: (part) => `నేను ${part} చదివేశాను`,
+  readInThis: "తెలుగులో చదివాను",
 };

@@ -11,7 +11,7 @@ import { speechParts } from "@/lib/chapter-speech";
 import { isSameWord, sentenceAt, type Side, type TappedWord, wordAt } from "@/lib/page-text";
 import { pieces, readingUnits } from "@/lib/reading";
 import { smoothly } from "@/lib/smoothly";
-import { setPlace, setStored, useStored } from "@/lib/stored";
+import { openedPassage, setPlace, setStored, useStored } from "@/lib/stored";
 import type { Block, Card, Sentence, Translation } from "@/lib/types";
 import { uiText } from "@/lib/ui-text";
 import { setLanguage, useLanguage } from "@/lib/use-language";
@@ -24,6 +24,7 @@ import { BackIcon, PauseIcon, PlayIcon } from "./icons";
 import { LanguagePicker } from "./language-picker";
 import { LineArt } from "./line-art";
 import { ListenSheet } from "./listen-sheet";
+import { ReadingProgress } from "./reading-progress";
 import { ReadingSettings, Setting } from "./reading-settings";
 import { type Done, SelectionBar } from "./selection-bar";
 import { SelectionLayer } from "./selection-layer";
@@ -47,6 +48,7 @@ export function Passage({
   card,
   cards,
   more = false,
+  made = 1,
   book,
   end,
   sourceLang,
@@ -71,6 +73,8 @@ export function Passage({
   cards: Pick<Card, "id" | "sentenceIds">[];
   /** The rest of the chapter is on its way. */
   more?: boolean;
+  /** How much of the chapter the text is so far, up to 1. */
+  made?: number;
   /** What the book is called. */
   book: string;
   /** What comes after the text. */
@@ -128,6 +132,7 @@ export function Passage({
     if (!at) return;
     // A chapter opened in the original stays in it, because there may be nothing in the reader's language yet.
     setPlace(bookId, `${page}${!card && oneText && lang !== ui ? `?in=${lang}` : ""}#${at}`);
+    if (card) openedPassage(bookId, card.id);
     // So that opening the page again leads here too. With its own state, Next.js takes no notice.
     history.replaceState(history.state, "", `#${at}`);
     const covering = cards.find(({ sentenceIds }) => sentenceIds.includes(at));
@@ -455,6 +460,7 @@ export function Passage({
             </label>
           ))}
         </fieldset>
+        {!card && <ReadingProgress article={article} made={made} />}
       </header>
 
       <article

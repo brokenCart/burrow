@@ -20,6 +20,11 @@ export type PassageText = Pick<ChapterText, "chapterTitle" | "meanings"> & Pick<
 type Shared = Pick<PassageProps, "bookId" | "feed" | "number" | "sourceLang" | "blocks" | "card" | "cards" | "pictures"> & {
   /** Missing after the last card, and for a whole chapter. */
   nextCardId?: string;
+  chapterId: string;
+  /** All the cards of the chapter. */
+  cardIds: string[];
+  /** How many sentences the whole chapter has. */
+  sentences: number;
 };
 
 const never = () => () => {};
@@ -40,21 +45,40 @@ export function AlicePassage({
   return <ReadyPassage key={`${lang} ${shared.card?.id}`} {...shared} {...text} lang={lang} />;
 }
 
-function ReadyPassage({ meanings: src, nextCardId, ...props }: Shared & PassageText & { lang: LanguageCode }) {
-  const { lang, sourceLang, feed, card } = props;
+function ReadyPassage({ meanings: src, nextCardId, chapterId, cardIds, sentences, ...props }: Shared & PassageText & { lang: LanguageCode }) {
+  const { bookId, lang, sourceLang, feed, card, number, chapterTitle, pictures } = props;
   const wanted = useLanguage();
   const { lang: ui } = uiText(wanted);
   // A saved passage can be in another language than the reader's.
   const inLang = lang === wanted ? "" : `?in=${lang}`;
-  const end = <ChapterEnd ui={ui} number={props.number} />;
+  const { title, author } = uiText(lang).t.alice;
+  const end = (
+    <ChapterEnd
+      ui={ui}
+      number={number}
+      finish={{
+        bookId,
+        chapterId,
+        feed,
+        lang,
+        sentences,
+        title: { text: title, lang },
+        author: { text: author, lang },
+        number,
+        chapterTitle,
+        picture: Object.values(pictures).at(-1),
+        cardIds: card && cardIds,
+      }}
+    />
+  );
   const { meanings, retry } = useMeanings(src);
-  useTitle(props.chapterTitle);
+  useTitle(chapterTitle);
 
   return (
     <Passage
       {...props}
       titleLang={lang}
-      book={uiText(lang).t.alice.title}
+      book={title}
       onTapWord={retry}
       find={({ side, text }) =>
         typeof meanings === "string" ? meanings : meanings[side === "translation" ? lang : sourceLang]?.[wordKey(text)]

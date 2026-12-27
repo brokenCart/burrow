@@ -34,6 +34,7 @@ export const en: LegalText = {
           [
             "Your books, their pictures, and the translations, cards, meanings and recordings made for them",
             "Your saved passages, the words you looked up, and your place in each book",
+            "The chapters you have finished, and how many days you have read",
             "Your settings, such as language, text size and page color",
           ],
           "None of this is stored on a server, so Burrow can’t get it back for you if it is deleted.",

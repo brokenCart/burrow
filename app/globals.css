@@ -294,6 +294,26 @@
     }
   }
 
+  /* See FallingLetters. */
+  .falling {
+    position: absolute;
+    top: -5rem;
+    line-height: 1;
+    animation: falling linear both;
+  }
+  @keyframes falling {
+    from {
+      transform: rotate(var(--from));
+    }
+    75% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      transform: translate(var(--drift), calc(100svh + 5rem)) rotate(var(--to));
+    }
+  }
+
   /* See Soft. */
   .soft {
     transition: opacity 250ms ease-out;
