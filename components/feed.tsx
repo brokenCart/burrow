@@ -327,7 +327,12 @@ export function Feed({
             <CardShape color={COLORS[cards.length % COLORS.length]!}>{coming}</CardShape>
           </div>
         ) : (
-          <footer className="snap-end px-gutter pt-8 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] md:px-12">{end}</footer>
+          // Room for the hint about the keys, which would cover the button.
+          <footer
+            className={`snap-end px-gutter pt-8 md:px-12 ${keyboard.cursor ? "pb-[calc(env(safe-area-inset-bottom)+6.5rem)]" : "pb-[calc(env(safe-area-inset-bottom)+2.5rem)]"}`}
+          >
+            {end}
+          </footer>
         )}
       </main>
       {keyboard.cursor && !tapped && <WordKeysHint>{t.wordKeys}</WordKeysHint>}

@@ -500,7 +500,7 @@ export function Passage({
         )}
       </article>
       {keyboard.cursor && !tapped && !selected && <WordKeysHint>{t.wordKeys}</WordKeysHint>}
-      <footer className={`px-gutter pb-[calc(env(safe-area-inset-bottom)+2.5rem)] ${tapped || chapter.playing || chapter.failed ? "mb-[calc(10rem*var(--text-scale,1))]" : ""}`}>
+      <footer className={`px-gutter pb-[calc(env(safe-area-inset-bottom)+2.5rem)] ${tapped || chapter.playing || chapter.failed ? "mb-[calc(10rem*var(--text-scale,1))]" : keyboard.cursor ? "mb-16" : ""}`}>
         {end}
       </footer>
       {tapped && !selected && (
