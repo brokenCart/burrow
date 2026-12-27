@@ -28,23 +28,27 @@ async function read(bookId: string, chapterId: string): Promise<Book> {
   if (!chapter.unread) return stored.book;
 
   const lang = stored.book.sourceLang as LanguageCode;
-  const parts = await cutPages(await file.arrayBuffer(), chapter.pages, MOST_PDF_BYTES).catch((error: unknown) => {
+  const [first, last] = chapter.pages;
+  const done = chapter.partlyRead ?? { last: first - 1, pages: [] };
+  const parts = await cutPages(await file.arrayBuffer(), [done.last + 1, last], MOST_PDF_BYTES).catch((error: unknown) => {
     // What opens a PDF isn't kept for offline use.
     throw navigator.onLine === false ? new LiveError({ problem: "offline" }) : error;
   });
   // Only a single page can still be too large, and it would be refused.
   if (parts.some(({ data }) => data.length > MOST_PDF_BYTES)) throw new LiveError({ problem: "invalid" });
 
-  const pages: ReadPage[] = [];
   for (const { data, pages: count } of parts) {
     const answer = await ask<{ pages: ReadPage[] }>("pages", { lang, pages: count, pdf: toBase64(data) });
-    pages.push(...answer.pages);
+    done.pages.push(...answer.pages);
+    done.last += count;
+    // Each part counts against the reader's day, so it is kept even if the next one fails.
+    if (done.last < last) await saveChapter(bookId, { ...chapter, partlyRead: done });
   }
   return saveChapter(bookId, {
     id: chapter.id,
     title: chapter.title,
     pages: chapter.pages,
-    blocks: pagesToBlocks(pages, chapter.id, chapter.title, lang),
+    blocks: pagesToBlocks(done.pages, chapter.id, chapter.title, lang),
   });
 }
 

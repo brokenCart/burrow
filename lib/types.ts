@@ -1,3 +1,5 @@
+import type { ReadPage } from "./sarvam/pages";
+
 /** A half-open [start, end) range of characters in the sentence text. */
 export type TextRange = [start: number, end: number];
 
@@ -24,6 +26,8 @@ export type Chapter = {
   pages?: [first: number, last: number];
   /** The pages haven't been read yet, so there are no blocks. */
   unread?: true;
+  /** What was read before the rest failed, so that it isn't paid for again. The last page is counted from 1. */
+  partlyRead?: { last: number; pages: ReadPage[] };
   blocks: Block[];
 };
 
