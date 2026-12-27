@@ -35,7 +35,7 @@ export function Library({ picture, demo }: { picture: Picture; demo: Demo }) {
 
   return (
     <main lang={ui} className="md:grid md:min-h-svh md:grid-cols-2">
-      <div className="flex h-[62svh] min-h-96 flex-col bg-card-red md:h-auto">
+      <div className="flex h-[62svh] min-h-96 flex-col bg-card-red md:sticky md:top-0 md:z-10 md:h-svh">
         <header className="relative z-10 flex flex-wrap items-start justify-between gap-x-4 px-gutter pt-[calc(env(safe-area-inset-top)+0.75rem)]">
           <h1 lang="en" className="text-headline font-bold">
             {SITE.name}
