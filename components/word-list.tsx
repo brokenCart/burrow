@@ -73,7 +73,7 @@ export function WordList() {
               {["35%", "25%", "40%"].map((width) => (
                 <div key={width} className="py-4">
                   <Lines last={width} className="font-reading text-word" />
-                  <Lines last="75%" />
+                  <Lines last="75%" className="text-meaning" />
                   <Lines last="85%" className="mt-2 font-reading text-original" />
                 </div>
               ))}
@@ -117,7 +117,7 @@ export function WordList() {
                           {t.showMeaning}
                         </OutlineButton>
                       ) : (
-                        <p role={hidden ? "status" : undefined}>
+                        <p role={hidden ? "status" : undefined} className="text-meaning">
                           {meaning.match && matchLang !== wordLang && (
                             <>
                               <span lang={matchLang} className="mr-1.5 font-semibold">

@@ -141,7 +141,7 @@ export const LibrarySkeleton = () => (
     <div className="flex items-center gap-4">
       <Bone className="h-28 w-21 shrink-0" />
       <div className="flex-1">
-        <Lines last="70%" className="font-reading text-word" />
+        <Lines last="70%" className="font-reading text-subhead" />
         <Lines last="45%" className="mt-1" />
       </div>
     </div>

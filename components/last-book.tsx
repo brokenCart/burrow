@@ -24,7 +24,7 @@ export function LastBook({ book, onRemove }: { book: Book; onRemove: () => void 
       <div className="flex items-start gap-4">
         <BookCover book={book} title={title} stage={stage} className="h-28 w-21 text-headline" />
         <div className="min-w-0 flex-1 self-center">
-          <Soft key={stage} as="h2" {...title} className="line-clamp-4 font-reading text-word font-medium text-balance break-words" />
+          <Soft key={stage} as="h2" {...title} className="line-clamp-4 font-reading text-subhead font-medium text-balance break-words" />
           {name?.author && (
             <Soft key={`author ${stage}`} as="p" {...name.author} className="mt-1 line-clamp-2" />
           )}

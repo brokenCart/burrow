@@ -27,9 +27,15 @@
   /* The lines under a card's headline. */
   --text-card: calc(1.125rem * var(--text-scale, 1));
   --text-card--line-height: 1.6;
-  /* The word at the top of its meaning. */
-  --text-word: 1.5rem;
+  /* A word that is looked up, its match in the other language, and its meaning. */
+  --text-word: calc(1.5rem * var(--text-scale, 1));
   --text-word--line-height: 1.4;
+  --text-match: calc(0.9375rem * var(--text-scale, 1));
+  --text-match--line-height: 1.4;
+  --text-meaning: calc(1.0625rem * var(--text-scale, 1));
+  --text-meaning--line-height: 1.5;
+  --text-subhead: 1.5rem;
+  --text-subhead--line-height: 1.4;
   --text-title: 1.0625rem;
   --text-title--line-height: 1.4;
   --text-body: 1.0625rem;

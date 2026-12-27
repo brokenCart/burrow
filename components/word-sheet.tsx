@@ -58,11 +58,11 @@ export function WordSheet({
       <div className="mx-auto min-h-34 max-w-2xl px-gutter pt-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
         <div className="flex items-start gap-2">
           <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4">
-          <p lang={wordLang} className="font-reading text-word font-medium">
+          <p lang={wordLang} className="min-w-0 font-reading text-word font-medium wrap-break-word">
             {word.text}
           </p>
           {meaning?.match && matchLang !== wordLang && (
-            <p lang={matchLang} className="text-label text-rule">
+            <p lang={matchLang} className="text-match text-rule">
               {meaning.match}
             </p>
           )}
@@ -70,7 +70,7 @@ export function WordSheet({
           <SheetClose label={t.close} onClick={onClose} />
         </div>
         {meaning ? (
-          <p lang={meaningLang} className="arrive mt-1">
+          <p lang={meaningLang} className="arrive mt-1 text-meaning">
             {meaning.text}
           </p>
         ) : typeof found === "object" && "problem" in found ? (
@@ -80,7 +80,7 @@ export function WordSheet({
         ) : found === "loading" ? (
           <div className="late mt-1">
             <p className="sr-only">{t.loadingMeaning}</p>
-            <Lines count={2} />
+            <Lines count={2} className="text-meaning" />
           </div>
         ) : (
           <p className="mt-1">

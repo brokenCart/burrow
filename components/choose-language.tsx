@@ -56,7 +56,7 @@ export function ChooseLanguage({ picture }: { picture: Picture }) {
               ref={question}
               id="choose-language"
               tabIndex={-1}
-              className="font-reading text-word font-medium text-balance outline-none"
+              className="font-reading text-subhead font-medium text-balance outline-none"
             >
               {t.chooseLanguage}
             </h2>
