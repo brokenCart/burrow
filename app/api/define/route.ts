@@ -12,12 +12,13 @@ const input = z
     lang: language,
     wordLang: language,
     word: z.string().min(1).max(60),
-    original: longText,
+    /** Left out for a card, which has no original beside it. */
+    original: longText.optional(),
     translation: longText,
   })
   .refine(({ wordLang, lang, sourceLang }) => wordLang === lang || wordLang === sourceLang)
   .refine(({ word, wordLang, lang, original, translation }) =>
-    (wordLang === lang ? translation : original).includes(word),
+    (wordLang === lang ? translation : original)?.includes(word),
   );
 
 export const POST = sarvamRoute(

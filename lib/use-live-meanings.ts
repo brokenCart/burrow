@@ -8,14 +8,16 @@ import type { TappedWord } from "./page-text";
 import { type Meaning, wordKey } from "./words";
 
 type State = Meaning | "loading" | Problem;
-const keyOf = ({ sentenceId, side, text }: TappedWord) => `${sentenceId} ${side} ${wordKey(text)}`;
 
 /** Finds the meaning of a word when it is first tapped, and keeps it. */
 export function useLiveMeanings(
   book: { id: string; title: string; sourceLang: LanguageCode },
   lang: LanguageCode,
-  textOf: (sentenceId: string) => { original: string; translation: string },
+  /** The sentence a word is in. A card has no original beside it. */
+  textOf: (word: TappedWord) => { original?: string; translation: string },
 ) {
+  // The page can stay open while the reader changes the language.
+  const keyOf = ({ sentenceId, side, text }: TappedWord) => `${lang} ${sentenceId} ${side} ${wordKey(text)}`;
   const [found, setFound] = useState<Record<string, State>>({});
 
   async function load(word: TappedWord) {
@@ -36,7 +38,7 @@ export function useLiveMeanings(
         lang,
         wordLang,
         word: word.text,
-        ...textOf(word.sentenceId),
+        ...textOf(word),
       });
       set(meaning);
       await saveMeaning([...place], meaning).catch(() => {});

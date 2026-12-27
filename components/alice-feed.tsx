@@ -6,7 +6,9 @@ import type { ChapterText, ReadyChapter } from "@/lib/alice";
 import type { LanguageCode } from "@/lib/config/languages";
 import { currentLanguage, pickReady, useLanguage } from "@/lib/use-language";
 import { uiText } from "@/lib/ui-text";
+import { useMeanings } from "@/lib/use-meanings";
 import { useTitle } from "@/lib/use-title";
+import { wordKey } from "@/lib/words";
 import { ChapterEnd } from "./chapter-end";
 import { Feed } from "./feed";
 
@@ -21,6 +23,7 @@ export function AliceFeed({
   const wanted = useLanguage();
   const router = useRouter();
   const { lang, text } = pickReady(languages, wanted);
+  const { meanings, retry } = useMeanings(text.meanings);
   useTitle(text.title);
 
   useEffect(() => {
@@ -38,6 +41,8 @@ export function AliceFeed({
       titleLang={lang}
       cards={text.cards}
       clipOf={({ id }) => ({ audio: text.audio[id]!, starts: text.timings[id]! })}
+      find={(word) => (typeof meanings === "string" ? meanings : meanings[lang]?.[wordKey(word.text)])}
+      onTapWord={retry}
       end={<ChapterEnd ui={uiText(lang).lang} number={number} />}
     />
   );

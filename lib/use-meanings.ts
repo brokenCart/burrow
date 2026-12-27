@@ -5,16 +5,21 @@ import type { Meanings } from "./words";
 
 /** Loads the prepared meanings as soon as a passage opens, so that taps answer at once. */
 export function useMeanings(src: string) {
-  const [meanings, setMeanings] = useState<Meanings | "loading" | "failed">("loading");
+  const [loaded, setLoaded] = useState<{ src: string; result: Meanings | "loading" | "failed" }>();
+  // The ones of another language don't count.
+  const meanings = loaded?.src === src ? loaded.result : "loading";
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const stop = new AbortController();
     fetch(src, { signal: stop.signal })
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
-      .then(setMeanings, () => {
-        if (!stop.signal.aborted) setMeanings("failed");
-      });
+      .then(
+        (result: Meanings) => setLoaded({ src, result }),
+        () => {
+          if (!stop.signal.aborted) setLoaded({ src, result: "failed" });
+        },
+      );
     return () => stop.abort();
   }, [src, attempt]);
 
@@ -23,7 +28,7 @@ export function useMeanings(src: string) {
     /** Tries again after a failure. */
     retry() {
       if (meanings !== "failed") return;
-      setMeanings("loading");
+      setLoaded(undefined);
       setAttempt((n) => n + 1);
     },
   };

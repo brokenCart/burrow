@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { parseEpub } from "@/lib/epub/parse";
 import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import type { Card, Chapter, Translation } from "@/lib/types";
+import { type Meanings, wordKey, wordsIn } from "@/lib/words";
 
 const read = async <T>(name: string): Promise<T> =>
   JSON.parse(await readFile(`public/books/alice/${name}`, "utf8")) as T;
@@ -40,6 +41,12 @@ describe.each(Object.keys(LANGUAGES) as LanguageCode[])("Alice in %s", async (la
   it("has the same cards and pictures as Hindi, because they share an address", () => {
     const shape = (list: Card[]) => list.map(({ id, sentenceIds, imageId }) => ({ id, sentenceIds, imageId }));
     expect(shape(cards)).toEqual(shape(hindi.cards));
+  });
+
+  it("has a meaning for every word on its cards", async () => {
+    const meanings = (await read<Meanings>(`c1.${lang}.meanings.json`))[lang]!;
+    const words = cards.flatMap((card) => [card.headline, card.body]).flatMap((text) => wordsIn(text, lang));
+    expect(words.filter(({ text }) => !meanings[wordKey(text)]).map(({ text }) => text)).toEqual([]);
   });
 
   it("quotes only lines that are in the card's own passage", () => {

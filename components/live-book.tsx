@@ -7,8 +7,10 @@ import { getClip } from "@/lib/clips";
 import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { LIMITS } from "@/lib/config/limits";
 import { ALICE } from "@/lib/alice-book";
+import { wordOnCard } from "@/lib/card-words";
 import { cardPassage, textSoFar } from "@/lib/reading";
 import { cardSpeech } from "@/lib/spoken";
+import type { TappedWord } from "@/lib/page-text";
 import type { Book, Chapter } from "@/lib/types";
 import { uiText } from "@/lib/ui-text";
 import { useBook, useMadeChapter, usePictures, useProgress } from "@/lib/use-book";
@@ -150,6 +152,10 @@ function LiveFeed({ book, chapter, index, names }: Opened) {
   const [reading, setReading] = useState<string>();
   const { cards, complete, working, problem, retry } = useMadeChapter(book, chapter, lang, reading);
   const pictures = usePictures(book.id, chapter);
+  const sourceLang = book.sourceLang as LanguageCode;
+  const { find, load } = useLiveMeanings({ ...book, sourceLang }, lang, (word) => ({
+    translation: wordOnCard(cards ?? [], word, lang)?.sentence ?? "",
+  }));
 
   /** The reader watched the first cards being made. */
   const [waited, setWaited] = useState(false);
@@ -203,11 +209,13 @@ function LiveFeed({ book, chapter, index, names }: Opened) {
       {...header}
       bookId={book.id}
       feed={`/book/${book.id}/${chapter.id}`}
-      sourceLang={book.sourceLang}
+      sourceLang={sourceLang}
       chapter={chapter}
       cards={cards}
       pictures={pictures}
       clipOf={(card) => getClip(cardSpeech(card), lang, true)}
+      find={find}
+      onTapWord={load}
       onReading={setReading}
       waited={waited}
       coming={
@@ -267,7 +275,7 @@ function LivePassage({ book, chapter, index, names, lang, cardId }: LivePassageP
   const complete = whole || made.complete;
   const pictures = usePictures(book.id, chapter);
   const textOf = useCallback(
-    (id: string) => ({
+    ({ sentenceId: id }: TappedWord) => ({
       original: chapter.blocks.flatMap((b) => (b.type === "p" ? b.sentences : [])).find((s) => s.id === id)?.text ?? "",
       translation: translations.find((item) => item.sentenceId === id)?.text ?? "",
     }),

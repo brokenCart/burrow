@@ -233,14 +233,14 @@
   }
 
   /* Card lines sit close together, so the color is a flat band no taller than the word. */
-  .spoken {
+  .spoken,
+  [data-feed] mark.tapped {
     --band: var(--color-tapped);
     padding-block: 0;
     background: linear-gradient(var(--band), var(--band)) 0 18% / 100% 72% no-repeat;
   }
 
-  .bg-card-red .spoken,
-  .bg-card-blue .spoken {
+  :is(.bg-card-red, .bg-card-blue) :is(.spoken, mark.tapped) {
     --band: var(--color-white);
   }
 

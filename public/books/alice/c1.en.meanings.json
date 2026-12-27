@@ -1832,6 +1832,99 @@
   },
   "work": {
    "text": "doing a task"
+  },
+  "says": {
+   "text": "puts words on something"
+  },
+  "waits": {
+   "text": "stays still to see what happens"
+  },
+  "sits": {
+   "text": "sits down to rest"
+  },
+  "runs": {
+   "text": "moves fast on feet"
+  },
+  "chases": {
+   "text": "goes after something quickly"
+  },
+  "falls": {
+   "text": "goes down quickly through air"
+  },
+  "keeps": {
+   "text": "does something without stopping"
+  },
+  "land": {
+   "text": "the solid earth below"
+  },
+  "works": {
+   "text": "figures something out"
+  },
+  "wonders": {
+   "text": "thinks about something with doubt"
+  },
+  "imagines": {
+   "text": "thinks of something in mind"
+  },
+  "tries": {
+   "text": "makes an effort to do"
+  },
+  "speaks": {
+   "text": "says words aloud"
+  },
+  "decides": {
+   "text": "makes a final choice"
+  },
+  "begins": {
+   "text": "starts doing something"
+  },
+  "dozes": {
+   "text": "almost sleeps while awake"
+  },
+  "dreams": {
+   "text": "sees things in sleep"
+  },
+  "landing": {
+   "text": "reaching the ground below"
+  },
+  "jumps": {
+   "text": "pushes off the ground quickly"
+  },
+  "sees": {
+   "text": "looks at and views"
+  },
+  "finds": {
+   "text": "comes across something by chance"
+  },
+  "opens": {
+   "text": "moves something to make way"
+  },
+  "hidden": {
+   "text": "kept out of sight"
+  },
+  "leading": {
+   "text": "pointing toward a place"
+  },
+  "returns": {
+   "text": "goes to a place again"
+  },
+  "labeled": {
+   "text": "has words written on it"
+  },
+  "tastes": {
+   "text": "tries flavor with tongue"
+  },
+  "drinks": {
+   "text": "takes liquid into mouth"
+  },
+  "shrinks": {
+   "text": "grows less in size"
+  },
+  "fears": {
+   "text": "is scared something bad will happen"
+  },
+  "cannot": {
+   "text": "is not able to do"
   }
  }
 }

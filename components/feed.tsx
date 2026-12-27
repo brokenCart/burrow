@@ -1,17 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Picture } from "@/lib/alice";
 import type { LanguageCode } from "@/lib/config/languages";
 import { drawCard, sharePicture } from "@/lib/card-picture";
+import { cardTextId, wordOnCard } from "@/lib/card-words";
+import { saveWord } from "@/lib/db";
 import { headlineSize, longestWord } from "@/lib/headline";
+import { isSameWord, type TappedWord, wordAt } from "@/lib/page-text";
 import { setPlace } from "@/lib/stored";
 import { spokenWords } from "@/lib/spoken";
 import { uiText } from "@/lib/ui-text";
 import type { Card, Chapter } from "@/lib/types";
 import { type Clip, usePlayer } from "@/lib/use-player";
+import { useWordCursor } from "@/lib/use-word-cursor";
 import { LinkButton, OutlineButton } from "./button";
+import { CardText } from "./card-text";
 import { BackIcon, PauseIcon, PlayIcon, ShareIcon } from "./icons";
 import { LanguagePicker } from "./language-picker";
 import { LineArt } from "./line-art";
@@ -19,7 +24,8 @@ import { ProblemNote } from "./problem-note";
 import { ReadingSettings } from "./reading-settings";
 import { CardShape } from "./skeleton";
 import { Soft } from "./soft";
-import { SpokenText } from "./spoken-text";
+import { WordKeysEntry, WordKeysHint } from "./word-keys";
+import { type Lookup, meaningIn, WordSheet } from "./word-sheet";
 
 export const COLORS = ["bg-card-red", "bg-card-blue"];
 
@@ -75,6 +81,8 @@ export function Feed({
   cards,
   pictures,
   clipOf,
+  find,
+  onTapWord,
   onReading,
   waited = false,
   coming,
@@ -84,12 +92,16 @@ export function Feed({
   bookId: string;
   /** The address of this feed. */
   feed: string;
-  sourceLang: string;
+  sourceLang: LanguageCode;
   chapter: Chapter;
   cards: Card[];
   /** Keyed by image block ID. */
   pictures: Record<string, Picture>;
   clipOf: (card: Card) => Clip | Promise<Clip>;
+  /** The meaning of a tapped word, or how far finding it has got. */
+  find: (word: TappedWord) => Lookup;
+  /** Called on every tap on a word, so that its meaning can be loaded. */
+  onTapWord: (word: TappedWord) => void;
   onReading?: (cardId: string) => void;
   /** The reader was watching the first cards being made. */
   waited?: boolean;
@@ -100,9 +112,13 @@ export function Feed({
 }) {
   const { lang } = header;
   const { lang: ui, t } = uiText(lang);
-  const { current, word, failed, toggle, stop, dismiss } = usePlayer();
+  const { current, word, failed, toggle, togglePause, stop, dismiss } = usePlayer();
   const playing = current?.id;
   const main = useRef<HTMLElement>(null);
+  /** The word whose meaning is open. */
+  const [tapped, setTapped] = useState<TappedWord>();
+  const keyboard = useWordCursor(main, toggleMeaning, () => setTapped(undefined));
+  const { clear: clearCursor } = keyboard;
   const [shared, setShared] = useState<{ id: string; state: "drawing" | "downloaded" | "failed" }>();
   /** The cards after these fade in, because the reader may be looking at where they appear. */
   const [atFirst] = useState(waited ? 0 : cards.length);
@@ -144,109 +160,203 @@ export function Feed({
   }, [bookId, feed, lang, cards.length, onReading]);
 
   // A card stops talking when the reader swipes past it.
-  useEffect(() => {
-    const card = playing && document.getElementById(playing);
-    if (!card) return;
-    const observer = new IntersectionObserver(([entry]) => entry!.isIntersecting || stop(), { threshold: 0.3 });
-    observer.observe(card);
-    return () => observer.disconnect();
-  }, [playing, stop]);
+  useEffect(() => (playing ? whenPast(playing, stop) : undefined), [playing, stop]);
 
   // The words on the card are no longer the ones being spoken, so listening again starts in the new language.
-  useEffect(() => dismiss, [lang, dismiss]);
+  useEffect(
+    () => () => {
+      dismiss();
+      setTapped(undefined);
+      clearCursor();
+    },
+    [lang, dismiss, clearCursor],
+  );
+
+  function tap(event: MouseEvent) {
+    // Buttons and links do their own work, and selecting text isn't a tap.
+    if ((event.target as Element).closest("a, button") || getSelection()?.isCollapsed === false) return;
+    clearCursor();
+    toggleMeaning(wordAt(event.clientX, event.clientY));
+  }
+
+  /** Opens the meaning of a word, or closes it if it is open. */
+  function toggleMeaning(word: TappedWord | undefined) {
+    const same = word && isSameWord(word, tapped);
+    setTapped(same ? undefined : word);
+    if (!word || same) return;
+    onTapWord(word);
+    if (current && !current.paused) togglePause();
+  }
+
+  function listen(card: Card) {
+    setTapped(undefined);
+    clearCursor();
+    void toggle(card.id, () => clipOf(card));
+  }
+
+  const place = tapped && wordOnCard(cards, tapped, lang);
+  const tappedCard = place?.card.id;
+  useEffect(() => {
+    if (!tappedCard) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setTapped(undefined);
+    };
+    document.addEventListener("keydown", close);
+    const stopWatching = whenPast(tappedCard, () => setTapped(undefined));
+    return () => {
+      document.removeEventListener("keydown", close);
+      stopWatching?.();
+    };
+  }, [tappedCard]);
+
+  /** Every word that is looked up goes into the reader's list, once its meaning is there. */
+  const meaning = tapped && meaningIn(find(tapped));
+  const keepWord = useEffectEvent(() => {
+    if (!tapped || !meaning || !place) return;
+    const { card, sentence } = place;
+    const href = `${feed}#${card.id}`;
+    // Without storage the reader still sees the meaning. It just isn't kept.
+    saveWord({ bookId, word: tapped.text, wordLang: lang, lang, meaning, matchLang: sourceLang, sentence, href }).catch(() => {});
+  });
+  useEffect(() => keepWord(), [tapped, meaning]);
+
+  const cardText = (card: Card, part: "headline" | "body", word: number) => (
+    <CardText
+      id={cardTextId(card.id, part)}
+      text={card[part]}
+      word={word}
+      tapped={tapped}
+      cursor={keyboard.cursor}
+      cursorRef={keyboard.element}
+    />
+  );
 
   return (
-    <main ref={main} data-feed lang={ui}>
-      {cards.map((card, index) => {
-        const picture = card.imageId ? pictures[card.imageId] : undefined;
-        const image = chapter.blocks.find((block) => block.id === card.imageId);
-        const isCurrent = playing === card.id;
-        const isPlaying = isCurrent && !current?.paused;
-        const spoken = isCurrent ? word : -1;
-        const color = COLORS[index % COLORS.length]!;
-        const sharing = shared?.id === card.id ? shared.state : undefined;
-        const arrive = index >= atFirst ? "arrive" : "";
-        const problem = failed?.id === card.id ? failed.problem : undefined;
-        const headline = (
-          <h2
-            lang={lang}
-            style={{ "--longest": longestWord(card.headline) } as CSSProperties}
-            className={`fit-${headlineSize(card.headline, !!picture)} font-reading font-medium text-balance`}
-          >
-            <SpokenText text={card.headline} word={spoken} />
-          </h2>
-        );
-        return (
-          <article
-            key={card.id}
-            id={card.id}
-            className="flex min-h-[calc(100svh-4.75rem)] snap-start flex-col md:grid md:grid-cols-2"
-          >
-            <div className={`flex flex-1 flex-col ${color}`}>
-              {index === 0 && <FeedHeader {...header} />}
-              {picture ? (
-                <div className={`relative mx-gutter my-3 min-h-48 flex-1 ${arrive}`}>
-                  <LineArt
-                    picture={picture}
-                    alt={(image?.type === "img" && image.alt) || ""}
-                    lang={sourceLang}
-                    loading={index === 0 ? "eager" : "lazy"}
-                    className="absolute inset-0 size-full object-contain"
-                  />
+    <>
+      <main ref={main} data-feed lang={ui} onClick={tap} onKeyDown={keyboard.onKeyDown} className="peer">
+        {cards.map((card, index) => {
+          const picture = card.imageId ? pictures[card.imageId] : undefined;
+          const image = chapter.blocks.find((block) => block.id === card.imageId);
+          const isCurrent = playing === card.id;
+          const isPlaying = isCurrent && !current?.paused;
+          const spoken = isCurrent ? word : -1;
+          const color = COLORS[index % COLORS.length]!;
+          const sharing = shared?.id === card.id ? shared.state : undefined;
+          const arrive = index >= atFirst ? "arrive" : "";
+          const problem = failed?.id === card.id ? failed.problem : undefined;
+          const headline = (
+            <h2
+              lang={lang}
+              style={{ "--longest": longestWord(card.headline) } as CSSProperties}
+              className={`fit-${headlineSize(card.headline, !!picture)} font-reading font-medium text-balance`}
+            >
+              {cardText(card, "headline", spoken)}
+            </h2>
+          );
+          return (
+            <article
+              key={card.id}
+              id={card.id}
+              className="flex min-h-[calc(100svh-4.75rem)] snap-start flex-col md:grid md:grid-cols-2"
+            >
+              <div className={`flex flex-1 flex-col ${color}`}>
+                {index === 0 && (
+                  <>
+                    <FeedHeader {...header} />
+                    <WordKeysEntry keyboard={keyboard} label={t.wordKeys} />
+                  </>
+                )}
+                {picture ? (
+                  <div className={`relative mx-gutter my-3 min-h-48 flex-1 ${arrive}`}>
+                    <LineArt
+                      picture={picture}
+                      alt={(image?.type === "img" && image.alt) || ""}
+                      lang={sourceLang}
+                      loading={index === 0 ? "eager" : "lazy"}
+                      className="absolute inset-0 size-full object-contain"
+                    />
+                  </div>
+                ) : (
+                  <div className={`px-gutter py-5 md:my-auto md:px-12 ${arrive}`}>
+                    <div className="@container">{headline}</div>
+                  </div>
+                )}
+              </div>
+              <div className={`flex flex-col bg-white px-gutter py-6 md:justify-center md:px-12 ${arrive}`}>
+                {picture && (
+                  <div className="@container mb-2">{headline}</div>
+                )}
+                <div className="flex max-w-prose items-start gap-2">
+                  <p lang={lang} className="min-w-0 flex-1 text-card wrap-break-word">
+                    {cardText(card, "body", spoken - spokenWords(card.headline).length)}
+                  </p>
+                  <button
+                    type="button"
+                    aria-label={t.share}
+                    title={t.share}
+                    disabled={sharing === "drawing"}
+                    onClick={() => share(card, color)}
+                    className="-mt-2 -mr-3 flex size-tap shrink-0 items-center justify-center rounded-control hover:bg-ink/5 active:bg-ink/10 disabled:text-muted"
+                  >
+                    <ShareIcon />
+                  </button>
                 </div>
-              ) : (
-                <div className={`px-gutter py-5 md:my-auto md:px-12 ${arrive}`}>
-                  <div className="@container">{headline}</div>
+                <div className="mt-6 flex max-w-md gap-2.5">
+                  <LinkButton href={`${feed}/${card.id}`} className="flex-1">
+                    {t.readPassage}
+                  </LinkButton>
+                  <OutlineButton className="min-w-27" onClick={() => listen(card)}>
+                    {isPlaying ? <PauseIcon /> : <PlayIcon />}
+                    {isPlaying ? t.pause : t.listen}
+                  </OutlineButton>
                 </div>
-              )}
-            </div>
-            <div className={`flex flex-col bg-white px-gutter py-6 md:justify-center md:px-12 ${arrive}`}>
-              {picture && (
-                <div className="@container mb-2">{headline}</div>
-              )}
-              <div className="flex max-w-prose items-start gap-2">
-                <p lang={lang} className="min-w-0 flex-1 text-card wrap-break-word">
-                  <SpokenText text={card.body} word={spoken - spokenWords(card.headline).length} />
-                </p>
-                <button
-                  type="button"
-                  aria-label={t.share}
-                  title={t.share}
-                  disabled={sharing === "drawing"}
-                  onClick={() => share(card, color)}
-                  className="-mt-2 -mr-3 flex size-tap shrink-0 items-center justify-center rounded-control hover:bg-ink/5 active:bg-ink/10 disabled:text-muted"
-                >
-                  <ShareIcon />
-                </button>
+                <div role="status" className="mt-3 text-label empty:mt-0">
+                  {isCurrent && current?.loading && t.preparingAudio}
+                  {problem === "playback" && t.audioFailed}
+                  {!isCurrent && !problem && sharing === "downloaded" && t.pictureSaved}
+                  {!isCurrent && !problem && sharing === "failed" && t.pictureFailed}
+                  {problem && problem !== "playback" && <ProblemNote why={problem} what="audio" ui={ui} />}
+                </div>
               </div>
-              <div className="mt-6 flex max-w-md gap-2.5">
-                <LinkButton href={`${feed}/${card.id}`} className="flex-1">
-                  {t.readPassage}
-                </LinkButton>
-                <OutlineButton className="min-w-27" onClick={() => toggle(card.id, () => clipOf(card))}>
-                  {isPlaying ? <PauseIcon /> : <PlayIcon />}
-                  {isPlaying ? t.pause : t.listen}
-                </OutlineButton>
-              </div>
-              <div role="status" className="mt-3 text-label empty:mt-0">
-                {isCurrent && current?.loading && t.preparingAudio}
-                {problem === "playback" && t.audioFailed}
-                {!isCurrent && !problem && sharing === "downloaded" && t.pictureSaved}
-                {!isCurrent && !problem && sharing === "failed" && t.pictureFailed}
-                {problem && problem !== "playback" && <ProblemNote why={problem} what="audio" ui={ui} />}
-              </div>
-            </div>
-          </article>
-        );
-      })}
-      {coming ? (
-        // With a new key the browser lets go of it, and stays with the card that takes its place.
-        <div key={cards.length} className="snap-start [overflow-anchor:none]">
-          <CardShape color={COLORS[cards.length % COLORS.length]!}>{coming}</CardShape>
+            </article>
+          );
+        })}
+        {coming ? (
+          // With a new key the browser lets go of it, and stays with the card that takes its place.
+          <div key={cards.length} className="snap-start [overflow-anchor:none]">
+            <CardShape color={COLORS[cards.length % COLORS.length]!}>{coming}</CardShape>
+          </div>
+        ) : (
+          <footer className="snap-end px-gutter pt-8 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] md:px-12">{end}</footer>
+        )}
+      </main>
+      {keyboard.cursor && !tapped && <WordKeysHint>{t.wordKeys}</WordKeysHint>}
+      {tapped && (
+        <div lang={ui}>
+          <WordSheet
+            word={tapped}
+            wordLang={lang}
+            matchLang={sourceLang}
+            meaningLang={lang}
+            found={find(tapped)}
+            ui={ui}
+            onRetry={() => onTapWord(tapped)}
+            onClose={() => {
+              setTapped(undefined);
+              keyboard.focus();
+            }}
+          />
         </div>
-      ) : (
-        <footer className="snap-end px-gutter pt-8 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] md:px-12">{end}</footer>
       )}
-    </main>
+    </>
   );
+}
+
+/** Watches a card, and says when most of it has left the screen. */
+function whenPast(cardId: string, onPast: () => void) {
+  const card = document.getElementById(cardId);
+  if (!card) return;
+  const observer = new IntersectionObserver(([entry]) => entry!.isIntersecting || onPast(), { threshold: 0.3 });
+  observer.observe(card);
+  return () => observer.disconnect();
 }

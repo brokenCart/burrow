@@ -13,6 +13,7 @@ import { existsSync } from "node:fs";
 import { RUPEES } from "../lib/config/limits";
 import { LANGUAGES, type LanguageCode } from "../lib/config/languages";
 import { VOICES } from "../lib/config/voices";
+import { splitSentences } from "../lib/epub/sentences";
 import type { DefineInput } from "../lib/prompts/define";
 import { createSarvamClient } from "../lib/sarvam/chat";
 import { defineWords } from "../lib/sarvam/define";
@@ -44,15 +45,24 @@ const originals = new Map(
   chapter.blocks.flatMap((block) => (block.type === "p" ? block.sentences.map((s) => [s.id, s.text] as const) : [])),
 );
 
-/** Each distinct word, listed under the first sentence that uses it. */
-function batches(translations: Translation[], wordLang: LanguageCode, done: Record<string, unknown>) {
+/** Each distinct word, listed under the first sentence or card that uses it. */
+function batches({ translations, cards }: Made, lang: LanguageCode, wordLang: LanguageCode, done: Record<string, unknown>) {
   const seen = new Set(Object.keys(done));
   const result: DefineInput["sentences"][] = [];
   let count = Infinity;
-  for (const { sentenceId, text: translation } of translations) {
-    const original = originals.get(sentenceId)!;
+  const texts: { original?: string; translation: string }[] = translations.map(({ sentenceId, text: translation }) => ({
+    original: originals.get(sentenceId)!,
+    translation,
+  }));
+  // The cards say things in their own words, always in the reader's language, so there is no original to match.
+  if (wordLang === lang) {
+    for (const text of cards.flatMap(({ headline, body }) => [headline, body])) {
+      texts.push(...splitSentences(text, lang).map((range) => ({ translation: text.slice(...range) })));
+    }
+  }
+  for (const { original, translation } of texts) {
     const words: string[] = [];
-    for (const { text } of wordsIn(wordLang === "en" ? original : translation, wordLang)) {
+    for (const { text } of wordsIn((wordLang === "en" && original) || translation, wordLang)) {
       const key = wordKey(text);
       if (seen.has(key)) continue;
       seen.add(key);
@@ -73,10 +83,10 @@ function batches(translations: Translation[], wordLang: LanguageCode, done: Reco
 
 async function makeMeanings(lang: LanguageCode) {
   const path = `${DIR}/c1.${lang}.meanings.json`;
-  const { translations } = await readMade(lang);
+  const made = await readMade(lang);
   const saved: Meanings = existsSync(path) ? await readJson<Meanings>(path) : {};
   const wordLangs: LanguageCode[] = lang === "en" ? ["en"] : [lang, "en"];
-  const todo = wordLangs.flatMap((wordLang) => batches(translations, wordLang, (saved[wordLang] ??= {})));
+  const todo = wordLangs.flatMap((wordLang) => batches(made, lang, wordLang, (saved[wordLang] ??= {})));
 
   const worker = async () => {
     for (let batch = todo.shift(); batch; batch = todo.shift()) {

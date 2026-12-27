@@ -28,6 +28,7 @@ import { ReadingSettings, Setting } from "./reading-settings";
 import { type Done, SelectionBar } from "./selection-bar";
 import { SelectionLayer } from "./selection-layer";
 import { Soft } from "./soft";
+import { WordKeysEntry, WordKeysHint } from "./word-keys";
 import { type Lookup, meaningIn, WordSheet } from "./word-sheet";
 
 const VIEWS = ["translation", "both", "original"] as const;
@@ -459,14 +460,7 @@ export function Passage({
         onKeyDown={keyboard.onKeyDown}
         className="peer relative isolate flex pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none] flex-col gap-8 px-gutter pt-5 pb-12 wrap-break-word"
       >
-        {/* Where the Tab key enters the text. It has a fixed place, so that focusing it never scrolls the page. */}
-        <span
-          role="button"
-          tabIndex={keyboard.cursor ? -1 : 0}
-          aria-label={t.wordKeys}
-          onFocus={keyboard.start}
-          className="fixed top-0 left-0 size-px opacity-0"
-        />
+        <WordKeysEntry keyboard={keyboard} label={t.wordKeys} />
         {blocks.map((block, index) => {
           const arrive = index >= atFirst ? "arrive" : "";
           if (block.type === "img") {
@@ -501,14 +495,7 @@ export function Passage({
           </SelectionLayer>
         )}
       </article>
-      {keyboard.cursor && !tapped && !selected && (
-        <p
-          role="status"
-          className="panel fixed inset-x-0 bottom-0 z-20 hidden bg-ink px-gutter pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] text-center text-label text-white peer-has-[[data-cursor]:focus]:block"
-        >
-          {t.wordKeys}
-        </p>
-      )}
+      {keyboard.cursor && !tapped && !selected && <WordKeysHint>{t.wordKeys}</WordKeysHint>}
       <footer className={`px-gutter pb-[calc(env(safe-area-inset-bottom)+2.5rem)] ${tapped || chapter.playing || chapter.failed ? "mb-40" : ""}`}>
         {end}
       </footer>

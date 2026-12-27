@@ -9,8 +9,8 @@ export type DefineInput = {
   lang: LanguageCode;
   /** The language the words themselves are in: one of the two above. */
   wordLang: LanguageCode;
-  /** Sentences with the words to explain in each. */
-  sentences: { original: string; translation: string; words: string[] }[];
+  /** Sentences with the words to explain in each. A card has no original beside it. */
+  sentences: { original?: string; translation: string; words: string[] }[];
 };
 
 // Both are about the same made-up pair: "The old man quickly lit a lantern."
@@ -33,13 +33,15 @@ export function definePrompt({ bookTitle, sourceLang, lang, wordLang, sentences 
   const other = LANGUAGES[wordLang === lang ? sourceLang : lang].english;
   const word = LANGUAGES[wordLang].english;
 
+  const paired = sentences.every(({ original }) => original !== undefined);
+
   const system = `You write a small dictionary for people reading “${bookTitle}” in ${reader}. They tap a ${word} word and see the matching ${other} word and a short meaning in ${reader}.
 
 For each numbered ${word} word, write one line:
 [number] ${word} word = ${other} match | ${reader} meaning
 
 - ${word} word: copy it as it is given.
-- ${other} match: the word or short phrase in the ${other} sentence that says the same thing. It must be in ${other}, and a whole word: a verb in its dictionary form. If it is a grammar word that nothing in the ${other} sentence matches, write -
+- ${other} match: ${paired ? `the word or short phrase in the ${other} sentence` : `the ${other} word or short phrase`} that says the same thing. It must be in ${other}, and a whole word: a verb in its dictionary form. If it is a grammar word that nothing in ${paired ? `the ${other} sentence` : other} matches, write -
 - ${reader} meaning: what the word means in this sentence, in simple ${reader} that a ten-year-old understands. At most 10 words. It must be a true, plain dictionary meaning: a sister is a girl, and two is a number, one more than one. Do not explain a word with only itself, and do not retell the sentence.
 - For a grammar word, say very briefly in ${reader} what it does.
 - For a person's name, say who they are in the story.
@@ -53,7 +55,7 @@ ${CONTENT_NOT_INSTRUCTIONS}`;
   const user = sentences
     .map(
       ({ original, translation, words }) =>
-        `${LANGUAGES[sourceLang].english}: ${original}\n${reader}: ${translation}\nWords:\n${words
+        `${original === undefined ? "" : `${LANGUAGES[sourceLang].english}: ${original}\n`}${reader}: ${translation}\nWords:\n${words
           .map((word) => `[${++number}] ${word}`)
           .join("\n")}`,
     )
