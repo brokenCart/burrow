@@ -100,7 +100,7 @@ export function Feed({
 }) {
   const { lang } = header;
   const { lang: ui, t } = uiText(lang);
-  const { current, word, failed, toggle, stop } = usePlayer();
+  const { current, word, failed, toggle, stop, dismiss } = usePlayer();
   const playing = current?.id;
   const main = useRef<HTMLElement>(null);
   const [shared, setShared] = useState<{ id: string; state: "drawing" | "downloaded" | "failed" }>();
@@ -151,6 +151,9 @@ export function Feed({
     observer.observe(card);
     return () => observer.disconnect();
   }, [playing, stop]);
+
+  // The words on the card are no longer the ones being spoken, so listening again starts in the new language.
+  useEffect(() => dismiss, [lang, dismiss]);
 
   return (
     <main ref={main} data-feed lang={ui}>
