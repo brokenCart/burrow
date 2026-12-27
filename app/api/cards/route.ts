@@ -25,11 +25,11 @@ export const POST = sarvamRoute(
     chapter: `${bookId} ${chapterId} ${lang}`,
     characters: sentences.reduce((sum, { text }) => sum + text.length, 0),
   }),
-  async (client, { translations, ...request }, { chat }) => {
+  async (client, { translations, ...request }, spending) => {
     const { cards, error } = await makeCards(
       client,
       { ...request, translations: translations.map((item) => ({ ...item, lang: request.lang })) },
-      chat,
+      spending,
     );
     if (!error) return Response.json({ cards });
     logError("/api/cards, some of them", error);

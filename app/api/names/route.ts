@@ -2,7 +2,7 @@ import { z } from "zod";
 import { language, sarvamRoute, title } from "@/lib/api";
 import { translateNames } from "@/lib/sarvam/names";
 
-// Sarvam gets 45 seconds, and a second try.
+// Sarvam gets 45 seconds for each step.
 export const maxDuration = 120;
 
 const input = z
@@ -11,7 +11,7 @@ const input = z
     author: title.optional(),
     sourceLang: language,
     lang: language,
-    // One line each, because the answer is read line by line.
+    // One line each, because Sarvam gets several at once.
     names: z.array(title.regex(/^.*\p{L}.*$/u)).min(1).max(40),
   })
   .refine(({ sourceLang, lang }) => sourceLang !== lang);
@@ -20,5 +20,5 @@ const input = z
 export const POST = sarvamRoute(
   input,
   ({ names }) => ({ kind: "names", count: names.length }),
-  async (client, request, { chat }) => Response.json({ names: await translateNames(client, request, chat) }),
+  async (client, request, spending) => Response.json({ names: await translateNames(client, request, spending) }),
 );

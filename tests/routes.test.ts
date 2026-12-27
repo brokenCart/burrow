@@ -16,6 +16,7 @@ const routes = {
   names: (await import("@/app/api/names/route")).POST,
   define: (await import("@/app/api/define/route")).POST,
   speak: (await import("@/app/api/speak/route")).POST,
+  pages: (await import("@/app/api/pages/route")).POST,
 };
 
 const s = (n: number, text: string) => ({ id: `c1-p1-s${n}`, text });
@@ -28,6 +29,7 @@ const inputs = {
   define: { bookTitle: "Test", sourceLang: "en", lang: "hi", wordLang: "en", word: "fell", original: "She fell.", translation: "वह गिर गई।" },
   names: { bookTitle: "Test", sourceLang: "en", lang: "hi", names: ["The Storm", "The Road"] },
   speak: { text: "वह गिर गई।", lang: "hi", timed: false },
+  pages: { lang: "hi", pages: 3, pdf: Buffer.from("%PDF-1.7").toString("base64") },
 };
 type Route = keyof typeof routes;
 const names = Object.keys(routes) as Route[];
@@ -219,7 +221,7 @@ describe.each(names)("/api/%s", (route) => {
   it("refuses bad input without counting it", async () => {
     const { cookie } = await signIn("1");
     await refused(await post(route, cookie, { ...inputs[route], lang: "xx" }), 400, "invalid");
-    await refused(await post(route, cookie, "x".repeat(200_000)), 413, "invalid");
+    await refused(await post(route, cookie, "x".repeat(5_000_000)), 413, "invalid");
     expect(evaluate).not.toHaveBeenCalled();
   });
 });
@@ -239,6 +241,44 @@ it("counts nothing for an account without limits, and asks nobody whether it may
   vi.stubEnv("UNLIMITED_EMAILS", "");
 });
 
+describe("/api/pages", () => {
+  const job = (status: string, pagesTotal: number) => (url: string) =>
+    url.endsWith("/parse")
+      ? { job_id: "j1", status: "pending" }
+      : url.endsWith("/status")
+        ? { job_id: "j1", status, usage: { pages_total: pagesTotal } }
+        : {
+            job_id: "j1", type: "digitise", status, usage: {},
+            documents: [{ pages: [
+              { page_num: 2, blocks: [{ layout_tag: "paragraph", text: "तीन।", reading_order: 1 }] },
+              { page_num: 1, blocks: [{ layout_tag: "paragraph", text: "दो।", reading_order: 2 }, { layout_tag: "headline", text: "एक", reading_order: 1 }] },
+            ] }],
+          };
+  const read = async (answers: (url: string) => object) => {
+    const { cookie } = await signIn("1");
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => Response.json(answers(input instanceof Request ? input.url : String(input)))));
+    return post("pages", cookie);
+  };
+
+  it("sends the text of each page in reading order", async () => {
+    const response = await read(job("completed", 3));
+    expect(await response.json()).toEqual({
+      pages: [[{ tag: "headline", text: "एक" }, { tag: "paragraph", text: "दो।" }], [{ tag: "paragraph", text: "तीन।" }]],
+    });
+  });
+
+  it.each([["some pages couldn't be read", "partially_completed", 3], ["there were more pages than it was told", "completed", 20]])(
+    "refuses when %s", async (_, status, total) => expect((await read(job(status, total))).status).toBe(502),
+  );
+
+  it("takes only PDFs, and no more pages than Sarvam reads at once", async () => {
+    const { cookie } = await signIn("1");
+    expect((await post("pages", cookie, { ...inputs.pages, pages: 21 })).status).toBe(400);
+    expect((await post("pages", cookie, { ...inputs.pages, pdf: Buffer.from("PK").toString("base64") })).status).toBe(400);
+    expect(sarvamCalls()).toEqual([]);
+  });
+});
+
 it("translates for a signed-in reader within the limits", async () => {
   const { cookie } = await signIn("1");
   const response = await post("translate", cookie);
@@ -252,7 +292,7 @@ describe("when Sarvam fails", () => {
     evaluate.mock.calls.filter(([script]) => String(script).includes("failures")).map(([, , args]) => (args as unknown[]).slice(1, 3));
 
   it.each([
-    ["translate", ["chapters", 9]], ["cards", ["chapters", 9]], ["names", ["names", 2]], ["define", ["meanings", 1]], ["speak", ["clips", 1]],
+    ["translate", ["chapters", 9]], ["cards", ["chapters", 9]], ["names", ["names", 2]], ["define", ["meanings", 1]], ["speak", ["clips", 1]], ["pages", ["pages", 3]],
   ] as const)("does not count /api/%s against the reader", async (route, use) => {
     const { cookie } = await signIn("1");
     sarvam = () => Response.json({ error: { message: "down" } }, { status: 500 });
@@ -276,6 +316,7 @@ describe("when Sarvam fails", () => {
     };
     const content = JSON.stringify({ line: "none", headline: "शीर्षक", body1: "एक।", body2: "दो।" });
     sarvam = (sent) =>
+      sent.includes("sarvam-prism") ? Response.json({ answers: { faithful: { type: "noul", noul: 0.9 } } }) :
       sent.includes("Sentence 1.") ? Response.json({ choices: [{ finish_reason: "stop", message: { content } }] }) : Response.json({}, { status: 429 });
     const response = await post("cards", cookie, body);
     expect(response.status).toBe(200);

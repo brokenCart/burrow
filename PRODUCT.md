@@ -10,7 +10,7 @@ Mobile-first PWA with standalone display. Screens are checked at 390px wide.
 
 ## Stack
 
-Next.js 16 (App Router), strict TypeScript, Tailwind CSS, deployed on Vercel. Serwist for the service worker, `idb` for IndexedDB, `jszip` for EPUB files, `zod` for validation, Vitest for parsing and alignment tests. `sarvamai` is called only from server route handlers. Better Auth handles Google sign-in without a database, and Upstash Redis only counts usage. No other database, sign-in method or state library.
+Next.js 16 (App Router), strict TypeScript, Tailwind CSS, deployed on Vercel. Serwist for the service worker, `idb` for IndexedDB, `jszip` for EPUB files, `pdfjs-dist` for PDFs, `zod` for validation, Vitest for parsing and alignment tests. `sarvamai` is called only from server route handlers. Better Auth handles Google sign-in without a database, and Upstash Redis only counts usage. No other database, sign-in method or state library.
 
 ## Users
 
@@ -38,7 +38,7 @@ The cards lead people into the book; they don't replace it. Every card links to 
 
 ## Operating Context
 
-- **Library:** go on with the book read last, open another, upload an EPUB, or choose a language. Alice is there as a demo, and comes first only for a reader with no books.
+- **Library:** go on with the book read last, open another, upload an EPUB or a PDF, or choose a language. Alice is there as a demo, and comes first only for a reader with no books.
 - **Feed:** swipe through one scene per card, with a picture, a short headline and two simple lines. Read the passage or listen. A card can be shared as a picture, which is drawn on the reader's device.
 - **Names:** the title, author and chapter names of a reader's own book are translated once for each language, and kept. The title and author are translated in the library, and the chapter names when the book is opened. Until then, or if that fails, they stay as the book has them. The name of a part is shown once, above its chapters.
 - **Passage:** switch between the reader's language, both, and the original. A card opens only its own text, with the next passage after it. A link at the end opens the whole chapter as one page. Both remember the sentence the reader got to. Tap a word for its meaning, here or on a card. The text size, a dark page and the language can be changed there, and in the library, on the cards and in the chapter list too. The chapter can be read aloud from any sentence, within the daily limit on audio clips.
@@ -52,11 +52,11 @@ The cards lead people into the book; they don't replace it. Every card links to 
 ## Capabilities and Constraints
 
 - **Languages:** Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, Odia and English. The interface is in all of them. A first visit asks which one to use.
-- **Input:** EPUB only. PDF is out of scope.
-- **Privacy:** books are parsed in the browser and stored in IndexedDB. Only the text being processed is sent to the server. The server saves usage counts only, never names, emails or book text.
+- **Input:** EPUB and PDF, scanned or not. A PDF is cut into chapters of at most 20 whole pages on the device, and Document AI reads a chapter's pages when it is first opened. Pictures, tables and footnotes in a PDF are left out.
+- **Privacy:** books are parsed in the browser and stored in IndexedDB. Only the text being processed, or the pages of a PDF, is sent to the server. Sarvam keeps those pages for up to 45 days, and the privacy policy says so. The server saves usage counts only, never names, emails or book text.
 - **Sign-in:** none for opening the app or using the Alice demo. Google sign-in is required for anything that calls Sarvam live, and is requested at that moment with a one-line reason.
-- **Starting limits per user per day:** 3 chapters, 50 word meanings, 20 audio clips, 1,000 names of books and chapters. A site-wide cap of ₹50 a day also applies. Requests that fail don't count, up to 20 a day. Limits reset at midnight IST; anything already generated stays readable.
-- **Card truth:** cards say only what their source sentences say. A headline in quotation marks must translate a real line.
+- **Starting limits per user per day:** 3 chapters, 50 word meanings, 20 audio clips, 40 pages of PDFs, 300 names of books and chapters. A site-wide cap of ₹50 a day also applies. Requests that fail don't count, up to 20 a day. Limits reset at midnight IST; anything already generated stays readable.
+- **Card truth:** cards say only what their source sentences say. Sarvam Prism checks each new card against them before it is shown. A headline in quotation marks must translate a real line.
 - **Pictures:** the book's own illustrations only; no generated images. A scene without one gets a typographic card.
 - **Failures:** show the real error, never placeholder results.
 - **Selection:** highlights only the text the reader selected. The matching text in the other language, shown in `docs/design.png`, was dropped because it could not be made accurate enough in every language. If time runs short, saved items go first, then a second book.

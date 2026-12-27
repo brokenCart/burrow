@@ -58,6 +58,7 @@ export function YourBooks({
 }) {
   const { t } = uiText(ui);
   const router = useRouter();
+  const failures = { ...t.addFailed, offline: t.problems.offline };
   const input = useRef<HTMLInputElement>(null);
   const inApp = useInAppBrowser();
   const [state, setState] = useState<"ready" | "adding" | AddBookError["reason"]>("ready");
@@ -94,11 +95,11 @@ export function YourBooks({
           ))}
         </ul>
       )}
-      <input ref={input} type="file" accept=".epub,application/epub+zip" onChange={choose} hidden />
+      <input ref={input} type="file" accept=".epub,application/epub+zip,.pdf,application/pdf" onChange={choose} hidden />
       <OutlineButton onClick={() => input.current!.click()} disabled={state === "adding" || inApp} className="mt-3">
         {t.addBook}
       </OutlineButton>
-      <p role="status" className={`mt-2 text-label ${state in t.addFailed || state === "unknownLanguage" || inApp ? "" : "text-muted"}`}>
+      <p role="status" className={`mt-2 text-label ${state in failures || state === "unknownLanguage" || inApp ? "" : "text-muted"}`}>
         {inApp
           ? t.openInBrowser
           : state === "ready"
@@ -107,7 +108,7 @@ export function YourBooks({
               ? t.addingBook
               : state === "unknownLanguage"
                 ? t.askBookLanguage
-                : t.addFailed[state]}
+                : failures[state]}
       </p>
       {state === "unknownLanguage" && file && (
         <div className="mt-3 flex flex-wrap gap-2">

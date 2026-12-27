@@ -74,7 +74,7 @@ async function generateCards(lang: LanguageCode, translations: Translation[]): P
           sentences: batch,
           translations: translations.filter((t) => ids.has(t.sentenceId)),
         },
-        budget.hooks,
+        { chat: budget.hooks, reserve: budget.reserve },
       );
       if (error) throw error;
       return cards;

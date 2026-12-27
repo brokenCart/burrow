@@ -2,6 +2,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { RUPEES } from "../lib/config/limits";
 import { MAX_OUTPUT_TOKENS, type ChatHooks, type Usage } from "../lib/sarvam/chat";
+import type { Reserve } from "../lib/usage";
 
 /** What the languages after Hindi have cost. Hindi's own total is in usage.json. */
 const LEDGER = "scripts/output/usage-languages.json";
@@ -75,8 +76,14 @@ export async function openBudget() {
     writeFileSync(LEDGER, JSON.stringify(total, null, 2) + "\n");
   }
 
+  /** For calls whose price is small and known. */
+  const reserve: Reserve = async (rupees) => {
+    spend(rupees);
+    return async () => {};
+  };
+
   const line = (label: string, t: Totals) =>
     `${label}: ${t.calls} calls, ${t.inputTokens} input + ${t.outputTokens} output tokens (${t.reasoningTokens} reasoning), ₹${t.rupees.toFixed(2)}`;
 
-  return { hooks, spend, run, total, report: () => `${line("This run", run)}\n${line("All runs", total)}` };
+  return { hooks, spend, reserve, run, total, report: () => `${line("This run", run)}\n${line("All runs", total)}` };
 }

@@ -4,7 +4,9 @@ import { cutScenes, spokenLines } from "../cards";
 import { cardsPrompt, type CardsInput } from "../prompts/cards";
 import { tidyQuotes } from "../punctuation";
 import type { Card, Sentence, Translation } from "../types";
-import { askJson, BadAnswerError, type ChatHooks } from "./chat";
+import type { Spending } from "../usage";
+import { askJson, BadAnswerError } from "./chat";
+import { matchesPassage } from "./prism";
 
 type Input = Omit<CardsInput, "scene" | "lines"> & {
   chapterId: string;
@@ -19,18 +21,21 @@ type Input = Omit<CardsInput, "scene" | "lines"> & {
  *
  * Each scene is a separate request, so a card cannot borrow from another scene. If one
  * fails, the others are paid for already, so they still come back, with the error.
+ *
+ * Prism compares every card with its passage. One that doesn't match is written again, and
+ * if that doesn't match either, the card quotes the passage instead.
  */
 export async function makeCards(
   client: SarvamAIClient,
   { sentences, translations, chapterId, ...input }: Input,
-  hooks?: ChatHooks,
+  { chat: hooks, reserve }: Spending,
 ): Promise<{ cards: Card[]; error?: unknown }> {
   // Many English books put speech in ‘ ’. As “ ”, its lines can be found and quoted.
   const textOf = new Map(
     translations.map((t) => [t.sentenceId, input.lang === "en" ? tidyQuotes(t.text, "en") : t.text]),
   );
 
-  const makeCard = (sceneSentences: Sentence[]): Promise<Card> => {
+  const makeCard = async (sceneSentences: Sentence[]): Promise<Card> => {
     const scene = sceneSentences.map(({ id, text }) => ({ text, translation: textOf.get(id) ?? "" }));
     const lines = spokenLines(scene.map((s) => s.translation).join(" "));
 
@@ -41,7 +46,8 @@ export async function makeCards(
       maxTokens: 600,
       hooks,
     };
-    return askJson(
+    const place = { id: `${sceneSentences[0]!.id}-card`, chapterId, sentenceIds: sceneSentences.map((s) => s.id) };
+    const write = () => askJson(
       request,
       "card",
       z.object({
@@ -59,15 +65,15 @@ export async function makeCards(
         if (!headline || !body1 || !body2) {
           throw new BadAnswerError("A card has no headline or no body.");
         }
-        return {
-          id: `${sceneSentences[0]!.id}-card`,
-          chapterId,
-          sentenceIds: sceneSentences.map((s) => s.id),
-          headline,
-          body: `${body1} ${body2}`,
-        };
+        return { ...place, headline, body: `${body1} ${body2}` };
       },
     );
+    const passage = scene.map((s) => s.text).join(" ");
+    for (let tries = 0; tries < 2; tries++) {
+      const card = await write();
+      if (await matchesPassage(client, passage, card, reserve)) return card;
+    }
+    return { ...place, ...quoteScene(scene.map((s) => s.translation), lines) };
   };
 
   const results = await Promise.allSettled(cutScenes(sentences).map(makeCard));
@@ -76,4 +82,18 @@ export async function makeCards(
   if (!failed) return { cards };
   if (cards.length === 0) throw failed.reason;
   return { cards, error: failed.reason };
+}
+
+const shorten = (text: string, words: number) => {
+  const all = text.trim().split(/\s+/);
+  return all.length <= words ? text.trim() : `${all.slice(0, words).join(" ").replace(/[,;:—–-]+$/, "")}…`;
+};
+
+/** A card with nothing but the passage's own words: a line that is spoken in it, and how it begins. */
+export function quoteScene(translations: string[], lines: string[]): Pick<Card, "headline" | "body"> {
+  const [first = "", ...rest] = translations;
+  const headline = lines[0] ? `“${lines[0]}”` : shorten(first.replace(/[“”।]/g, ""), 8);
+  // Without a spoken line the headline is the first sentence, so the text goes on from there.
+  const body = lines[0] || !rest.length ? translations.slice(0, 2) : rest.slice(0, 2);
+  return { headline, body: shorten(body.join(" "), 40) };
 }

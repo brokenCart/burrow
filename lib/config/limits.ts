@@ -5,8 +5,10 @@ export const LIMITS = {
     chapters: 3,
     meanings: 50,
     clips: 20,
-    /** Names of books, authors and chapters to translate. Enough for a very long book in three languages. */
-    names: 1000,
+    /** Names of books, authors and chapters to translate. About ₹0.05 each. */
+    names: 300,
+    /** Pages of a PDF to read. A chapter has 20 at most. */
+    pages: 40,
   },
   /**
    * A request that fails doesn't count, but Sarvam may still charge for it. After this many
@@ -23,10 +25,16 @@ export const LIMITS = {
   siteRupeesPerDay: 50,
 } as const;
 
-/** What Sarvam charges, from https://docs.sarvam.ai/api/getting-started/pricing on 26 December 2026. */
+/** What Sarvam charges, from https://docs.sarvam.ai/api/getting-started/pricing on 27 December 2026. */
 export const RUPEES = {
   perInputToken: 10 / 1_000_000,
   perOutputToken: 25 / 1_000_000,
+  perPrismToken: 4 / 1_000_000,
+  perCharacterTranslated: 2 / 1000,
+  perPageRead: 0.5,
   perCharacterSpoken: 2 / 1000,
   perSecondHeard: 0.49 / 60,
 } as const;
+
+/** The largest part of a PDF to send at once. As text it takes a third more, and Vercel allows 4.5 MB. */
+export const MOST_PDF_BYTES = 3_200_000;

@@ -20,6 +20,10 @@ export type Chapter = {
   title: string;
   /** The line it opens with, if the book marks that as a heading. */
   heading?: string;
+  /** The first and last page, counted from 1, if the book is a PDF. */
+  pages?: [first: number, last: number];
+  /** The pages haven't been read yet, so there are no blocks. */
+  unread?: true;
   blocks: Block[];
 };
 

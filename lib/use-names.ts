@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ALICE } from "./alice-book";
 import { type ChapterName, chapterNames, isSameTitle, namesOfChapters } from "./chapter-names";
 import type { LanguageCode } from "./config/languages";
+import { numberedLabel } from "./epub/contents";
 import { getNames, type TranslatedNames } from "./db";
 import { type From, namesLeft, translateNext } from "./make-names";
 import type { Book } from "./types";
@@ -26,7 +27,7 @@ const showing =
 /** What to call a book and its chapters on screen. */
 function namesOf(book: Book, lang: LanguageCode, translated: TranslatedNames) {
   const isAlice = book.id === ALICE.id;
-  const { alice } = uiText(lang).t;
+  const { alice, pages: pagesText } = uiText(lang).t;
   const { title, author } = isAlice ? alice : book;
   const names: ChapterName[] = isAlice
     ? chapterNames(alice.chapters)
@@ -34,18 +35,26 @@ function namesOf(book: Book, lang: LanguageCode, translated: TranslatedNames) {
       isOneStory(book)
       ? [{ title: book.chapters[0]!.title || title }]
       : namesOfChapters(book.chapters);
+  // Counting parts that are only some pages would give the chapters among them the wrong numbers.
+  const hasParts = book.chapters.some((chapter) => chapter.pages && !chapter.title);
   const shown = isAlice ? (text: string): Name => ({ text, lang }) : showing(book, lang, translated);
   return {
     title: shown(title),
     author: author ? shown(author) : undefined,
-    chapters: names.map((name) => ({
-      number: name.number,
-      title: shown(name.title).text,
-      lang: shown(name.title).lang,
-      part: name.part ? shown(name.part) : undefined,
-      /** Some books name a chapter after themselves. */
-      isBookTitle: isSameTitle(name.title, title),
-    })),
+    chapters: names.map((name, index) => {
+      const { title: own, pages } = book.chapters[index] ?? { title: name.title };
+      const isPart = !own && !!pages && !isOneStory(book);
+      const range = [...new Set(pages)].join("–");
+      const { text, lang: titleLang } = isPart ? { text: pagesText(range), lang } : shown(name.title);
+      return {
+        number: hasParts && !numberedLabel(own) ? undefined : name.number,
+        title: text,
+        lang: titleLang,
+        part: name.part ? shown(name.part) : undefined,
+        /** Some books name a chapter after themselves. */
+        isBookTitle: !isPart && isSameTitle(name.title, title),
+      };
+    }),
   };
 }
 

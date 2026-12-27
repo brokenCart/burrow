@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getClip } from "@/lib/clips";
 import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { LIMITS } from "@/lib/config/limits";
 import { ALICE } from "@/lib/alice-book";
 import { wordOnCard } from "@/lib/card-words";
+import { type Problem, problemOf } from "@/lib/live";
 import { originalAddress } from "@/lib/make-chapter";
+import { readChapter } from "@/lib/read-chapter";
 import { cardPassage, textSoFar } from "@/lib/reading";
 import { cardSpeech } from "@/lib/spoken";
 import type { TappedWord } from "@/lib/page-text";
@@ -122,14 +124,17 @@ export function BookPage({ bookId }: { bookId: string }) {
 }
 
 type Opened = { book: Book; chapter: Chapter; index: number; names: Names };
+type Found = Opened & { /** Takes the book with a chapter that was just read. */ onRead: (book: Book) => void };
 
 /** Finds the book and the chapter: undefined while they load, null if they aren't there. */
-function useOpened(bookId: string, chapterId: string, lang: LanguageCode): Opened | null | undefined {
-  const book = useBook(bookId);
+function useOpened(bookId: string, chapterId: string, lang: LanguageCode): Found | null | undefined {
+  const stored = useBook(bookId);
+  const [read, setRead] = useState<Book>();
+  const book = read?.id === bookId ? read : stored;
   const index = book?.chapters.findIndex((chapter) => chapter.id === chapterId) ?? -1;
   const names = useNames(book, lang, Math.max(index, 0));
   if (book === null || (book && index < 0)) return null;
-  return book && names && { book, chapter: book.chapters[index]!, index, names };
+  return book && names && { book, chapter: book.chapters[index]!, index, names, onRead: setRead };
 }
 
 export function LiveFeedPage({ bookId, chapterId }: { bookId: string; chapterId: string }) {
@@ -137,6 +142,7 @@ export function LiveFeedPage({ bookId, chapterId }: { bookId: string; chapterId:
   if (opened === undefined) return <CardsSkeleton color={COLORS[0]!} />;
   if (opened === null) return <Missing />;
   if (bookId === ALICE.id) return <ReadyAlice page={chapterId} />;
+  if (isUnread(opened.chapter)) return <ReadPages {...opened} />;
   return <LiveFeed {...opened} />;
 }
 
@@ -145,6 +151,74 @@ function ReadyAlice({ page }: { page: string }) {
   const router = useRouter();
   useEffect(() => router.replace(`/alice/${page}${location.search}${location.hash}`), [router, page]);
   return page.includes("/") ? <TextSkeleton /> : <CardsSkeleton color={COLORS[0]!} />;
+}
+
+const headerOf = (book: Book, names: Names, index: number, lang: LanguageCode) => {
+  const { title, author, chapters } = names;
+  const name = chapters[index]!;
+  return {
+    title: title.text,
+    titleLang: title.lang,
+    author: author?.text,
+    authorLang: author?.lang,
+    number: name.number,
+    chapterTitle: name.isBookTitle ? undefined : name.title,
+    chapterLang: name.lang,
+    lang,
+    back: isOneStory(book) ? "/" : `/book/${book.id}`,
+  };
+};
+
+/** Shown while there is no card yet: what is being done, or why it can't be. */
+function BeforeCards({ header, note, working }: { header: ReturnType<typeof headerOf>; note?: ReactNode; working?: string }) {
+  const { lang: ui } = uiText(header.lang);
+  return note ? (
+    <main lang={ui} className={`flex min-h-svh flex-col ${COLORS[0]}`}>
+      <FeedHeader {...header} />
+      <div role="status" className="my-auto px-gutter py-10 text-title md:px-12">
+        {note}
+      </div>
+    </main>
+  ) : (
+    <main lang={ui} data-loading={working ? undefined : ""}>
+      <CardShape color={COLORS[0]!} header={<FeedHeader {...header} />}>
+        <div role="status" className="mt-8 text-title">
+          {working && <Working>{working}</Working>}
+        </div>
+      </CardShape>
+    </main>
+  );
+}
+
+/** Whether a PDF's chapter has no text to show: its pages weren't read yet, or have only pictures. */
+const isUnread = ({ pages, blocks }: Chapter) => !!pages && !blocks.length;
+
+/** Has the pages of a PDF's chapter read, which the cards and the passage both need first. */
+function ReadPages({ book, chapter, index, names, onRead }: Found) {
+  const lang = useLanguage();
+  const { lang: ui, t } = uiText(lang);
+  const [problem, setProblem] = useState<Problem>();
+  useTitle(names.title.text);
+  const reading = !!chapter.unread && !problem;
+  useEffect(() => {
+    if (!reading) return;
+    let current = true;
+    readChapter(book, chapter).then(
+      (next) => current && onRead(next),
+      (error) => current && setProblem(problemOf(error)),
+    );
+    return () => void (current = false);
+  }, [reading, book, chapter, onRead]);
+
+  const next = book.chapters[index + 1];
+  // Reading them again would find no more, so the reader can only go on.
+  const why = chapter.unread ? problem : ({ problem: "invalid" } as const);
+  const note = why && (
+    <ProblemNote why={why} what="chapter" ui={ui} onRetry={() => setProblem(undefined)}>
+      {!chapter.unread && next && <LinkButton href={`/book/${book.id}/${next.id}`}>{t.nextChapter}</LinkButton>}
+    </ProblemNote>
+  );
+  return <BeforeCards header={headerOf(book, names, index, lang)} note={note} working={t.readingPages} />;
 }
 
 function LiveFeed({ book, chapter, index, names }: Opened) {
@@ -174,17 +248,7 @@ function LiveFeed({ book, chapter, index, names }: Opened) {
   const next = book.chapters[index + 1];
   const name = names.chapters[index]!;
   useTitle(names.title.text);
-  const header = {
-    title: names.title.text,
-    titleLang: names.title.lang,
-    author: names.author?.text,
-    authorLang: names.author?.lang,
-    number: name.number,
-    chapterTitle: name.isBookTitle ? undefined : name.title,
-    chapterLang: name.lang,
-    lang,
-    back: isOneStory(book) ? "/" : `/book/${book.id}`,
-  };
+  const header = headerOf(book, names, index, lang);
   const feed = `/book/${book.id}/${chapter.id}`;
   const note = problem && (
     <ProblemNote why={problem} what="chapter" ui={ui} onRetry={retry}>
@@ -195,22 +259,7 @@ function LiveFeed({ book, chapter, index, names }: Opened) {
   );
 
   if (!hasCards) {
-    return note ? (
-      <main lang={ui} className={`flex min-h-svh flex-col ${COLORS[0]}`}>
-        <FeedHeader {...header} />
-        <div role="status" className="my-auto px-gutter py-10 text-title md:px-12">
-          {note}
-        </div>
-      </main>
-    ) : (
-      <main lang={ui} data-loading={working ? undefined : ""}>
-        <CardShape color={COLORS[0]!} header={<FeedHeader {...header} />}>
-          <div role="status" className="mt-8 text-title">
-            {working && <Working>{t.firstCards}</Working>}
-          </div>
-        </CardShape>
-      </main>
-    );
+    return <BeforeCards header={header} note={note} working={working ? t.firstCards : undefined} />;
   }
   return (
     <Feed
@@ -271,6 +320,7 @@ export function LivePassagePage({ bookId, chapterId, cardId }: { bookId: string;
   if (opened === undefined) return <TextSkeleton />;
   if (opened === null) return <Missing />;
   if (bookId === ALICE.id) return <ReadyAlice page={`${chapterId}/${cardId ?? "read"}`} />;
+  if (isUnread(opened.chapter)) return <ReadPages {...opened} />;
   return <LivePassage key={`${lang} ${cardId}`} {...opened} lang={lang} cardId={cardId} />;
 }
 

@@ -13,7 +13,7 @@ export const problemOf = (error: unknown): Problem =>
   error instanceof LiveError ? error.why : { problem: "unavailable" };
 
 /** Sends something to one of the routes that call Sarvam. Throws LiveError if it is refused or fails. */
-export async function ask<Result>(route: "cards" | "translate" | "names" | "define" | "speak", body: object): Promise<Result> {
+export async function ask<Result>(route: "pages" | "cards" | "translate" | "names" | "define" | "speak", body: object): Promise<Result> {
   let response: Response;
   try {
     response = await fetch(`/api/${route}`, {

@@ -76,6 +76,7 @@ export type Use =
   | { kind: "meaning" }
   | { kind: "clip" }
   | { kind: "names"; count: number }
+  | { kind: "pages"; count: number }
   /** Work on a chapter. The same chapter counts once a day, however many requests it takes, unless it is very long. */
   | { kind: "chapter"; chapter: string; characters: number };
 
@@ -90,8 +91,8 @@ export async function countUse(reader: string, use: Use): Promise<() => Promise<
       ? (["meanings", 1, perDay.meanings] as const)
       : use.kind === "clip"
         ? (["clips", 1, perDay.clips] as const)
-        : use.kind === "names"
-          ? (["names", use.count, perDay.names] as const)
+        : use.kind === "names" || use.kind === "pages"
+          ? ([use.kind, use.count, perDay[use.kind]] as const)
           : ([
               "chapters",
               use.characters,
@@ -125,7 +126,7 @@ export async function reserve(rupees: number): Promise<(spent: number) => Promis
   };
 }
 
-type Reserve = typeof reserve;
+export type Reserve = typeof reserve;
 
 /** Counts what each request to the language model costs. */
 const chatHooks = (reserve: Reserve): ChatHooks => ({

@@ -2,7 +2,7 @@ import { type DBSchema, type IDBPDatabase, type IDBPTransaction, openDB, type St
 import type { LanguageCode } from "./config/languages";
 import { withHeading, withoutMarks, withoutMarksAround } from "./heading";
 import { cardSpeech } from "./spoken";
-import type { Book, Card, Translation } from "./types";
+import type { Book, Card, Chapter, Translation } from "./types";
 import { type Meaning, wordKey } from "./words";
 
 export type StoredBook = { book: Book; addedAt: number };
@@ -186,6 +186,20 @@ function recordingsOf(book: Book | undefined, places: ChapterKey[], results: Cha
   });
   return ([lang, text]: AudioKey) =>
     cards.has(`${lang} ${text}`) || !!passages.get(lang)?.some((passage) => passage.includes(text));
+}
+
+/** Where a PDF is kept among the pictures of its book, so that it is removed with them. */
+export const PDF_FILE = "book.pdf";
+
+/** Puts a chapter of a saved book in place of the one with the same ID, and returns the book. */
+export async function saveChapter(bookId: string, chapter: Chapter): Promise<Book> {
+  const tx = (await db()).transaction("books", "readwrite");
+  const stored = await tx.store.get(bookId);
+  if (!stored) throw new Error("The book is no longer on this device.");
+  const book = { ...stored.book, chapters: stored.book.chapters.map((old) => (old.id === chapter.id ? chapter : old)) };
+  await tx.store.put({ ...stored, book }, bookId);
+  await tx.done;
+  return book;
 }
 
 export const getBook = async (id: string) => (await db()).get("books", id);

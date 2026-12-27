@@ -24,7 +24,7 @@ const questions: Part = {
 // A change here has to be made in every other language too.
 export const en: LegalText = {
   privacy: {
-    updated: "Last changed on 26 December 2026",
+    updated: "Last changed on 27 December 2026",
     intro:
       "Your books and everything made from them stay on your own device. Burrow has no user database, no ads and no tracking. To make cards, translations and audio, it sends the text being prepared to Sarvam AI.",
     parts: [
@@ -46,6 +46,7 @@ export const en: LegalText = {
           [
             "For cards and translations: the sentences being prepared and a few around them, with the book and chapter titles",
             "For the names in your library: the title, the author and the chapter names",
+            "For a PDF: the pages of the chapter you open, so that their text can be read. Sarvam keeps these pages and their text for 45 days",
             "For a meaning: the word, its sentence, the translation of that sentence and the book’s title",
             "For audio: the text to be read aloud. A card’s recording is also sent back once, to find when each word is spoken",
           ],

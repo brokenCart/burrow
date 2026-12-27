@@ -12,7 +12,7 @@ export type Problem = {
   resetsAt?: string;
 };
 
-/** The most a request body can hold, in bytes. */
+/** The most a request body can hold, in bytes, unless it brings pages of a PDF. */
 const MAX_BODY = 100_000;
 
 const refuse = (status: number, problem: Problem["problem"]) => Response.json({ problem } satisfies Problem, { status });
@@ -42,6 +42,7 @@ export function sarvamRoute<Schema extends z.ZodType>(
   schema: Schema,
   useOf: (input: z.output<Schema>) => Use,
   run: (client: SarvamAIClient, input: z.output<Schema>, spending: Spending) => Promise<Response>,
+  maxBody = MAX_BODY,
 ) {
   return async (request: Request): Promise<Response> => {
     try {
@@ -49,7 +50,7 @@ export function sarvamRoute<Schema extends z.ZodType>(
       if (!reader) return refuse(401, "signIn");
 
       const body = await request.text();
-      if (body.length > MAX_BODY) return refuse(413, "invalid");
+      if (body.length > maxBody) return refuse(413, "invalid");
       const input = schema.safeParse(parse(body));
       if (!input.success) return refuse(400, "invalid");
 
