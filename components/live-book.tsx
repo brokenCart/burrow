@@ -214,7 +214,7 @@ function ReadPages({ book, chapter, index, names, onRead }: Found) {
   // Reading them again would find no more, so the reader can only go on.
   const why = chapter.unread ? problem : ({ problem: "invalid" } as const);
   const note = why && (
-    <ProblemNote why={why} what="chapter" ui={ui} onRetry={() => setProblem(undefined)}>
+    <ProblemNote why={why} what="pages" ui={ui} onRetry={() => setProblem(undefined)}>
       {!chapter.unread && next && <LinkButton href={`/book/${book.id}/${next.id}`}>{t.nextChapter}</LinkButton>}
     </ProblemNote>
   );

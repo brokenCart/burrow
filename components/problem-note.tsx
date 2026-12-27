@@ -18,7 +18,7 @@ export function ProblemNote({
   children,
 }: {
   why: Problem;
-  what: "chapter" | "meaning" | "audio";
+  what: "chapter" | "pages" | "meaning" | "audio";
   ui: LanguageCode;
   onRetry?: () => void;
   /** Another way to go on. */

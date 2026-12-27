@@ -60,9 +60,9 @@ export const en: UiText = {
   playingText: "Reading the selected text",
   tooLong: "That’s too much to read aloud at once. Select fewer sentences.",
   loadingMeaning: "Finding the meaning…",
-  limitOf: { chapter: "new chapters", meaning: "word meanings", audio: "audio" },
+  limitOf: { chapter: "new chapters", pages: "PDF pages", meaning: "word meanings", audio: "audio" },
   problems: {
-    signIn: "Burrow pays for each new card, meaning and recording, so every reader has a free daily limit. Sign in to continue.",
+    signIn: "Burrow pays for each new card, PDF page, meaning and recording, so every reader has a free daily limit. Sign in to continue.",
     readerLimit: (what, time) => `You’ve reached today’s limit for ${what}. It resets at ${time}. You can keep reading everything already made.`,
     siteLimit: (time) => `Burrow has reached today’s limit for all readers. It resets at ${time}. You can keep reading everything already made.`,
     offline: "Couldn’t connect. Check your internet and try again.",
