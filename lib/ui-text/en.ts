@@ -114,5 +114,5 @@ export const en: UiText = {
   dark: "Dark",
   both: "Both",
   chapterEnd: (n) => `That’s the end of chapter ${n}`,
-  nextLater: "The next chapter isn’t ready yet.",
+  demoEnd: "The demo is over. You can try your own books now.",
 };

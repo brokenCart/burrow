@@ -114,7 +114,7 @@ export const hi = {
   dark: "गहरा",
   both: "दोनों",
   chapterEnd: (n: number) => `अध्याय ${n} यहाँ पूरा हुआ`,
-  nextLater: "अगला अध्याय अभी तैयार नहीं है।",
+  demoEnd: "डेमो ख़त्म हुआ। अब आप अपनी किताबें पढ़कर देख सकते हैं।",
 };
 
 export type UiText = typeof hi;
