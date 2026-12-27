@@ -102,6 +102,7 @@ export const mr: UiText = {
   toCard: "कार्डकडे परत जा",
   nextPassage: "पुढचा उतारा",
   wholeChapter: "पूर्ण प्रकरण वाचा",
+  readOriginal: "मूळ मजकूर वाचा",
   view: "कोणत्या भाषेत वाचायचं",
   readingSettings: "वाचनाची सेटिंग",
   textSize: "अक्षरांचा आकार",

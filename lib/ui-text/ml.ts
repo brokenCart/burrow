@@ -102,6 +102,7 @@ export const ml: UiText = {
   toCard: "കാർഡിലേക്ക് മടങ്ങൂ",
   nextPassage: "അടുത്ത ഭാഗം",
   wholeChapter: "മുഴുവൻ അധ്യായം വായിക്കൂ",
+  readOriginal: "മൂലകൃതി വായിക്കൂ",
   view: "ഏതു ഭാഷയിൽ വായിക്കണം",
   readingSettings: "വായനാ ക്രമീകരണങ്ങൾ",
   textSize: "അക്ഷര വലുപ്പം",

@@ -102,6 +102,7 @@ export const kn: UiText = {
   toCard: "ಕಾರ್ಡ್‌ಗೆ ಹಿಂತಿರುಗಿ",
   nextPassage: "ಮುಂದಿನ ಭಾಗ",
   wholeChapter: "ಪೂರ್ತಿ ಅಧ್ಯಾಯ ಓದಿ",
+  readOriginal: "ಮೂಲ ಪಠ್ಯ ಓದಿ",
   view: "ಯಾವ ಭಾಷೆಯಲ್ಲಿ ಓದಬೇಕು",
   readingSettings: "ಓದುವ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
   textSize: "ಅಕ್ಷರ ಗಾತ್ರ",

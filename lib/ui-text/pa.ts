@@ -102,6 +102,7 @@ export const pa: UiText = {
   toCard: "ਕਾਰਡ ’ਤੇ ਵਾਪਸ ਜਾਓ",
   nextPassage: "ਅਗਲਾ ਅੰਸ਼",
   wholeChapter: "ਪੂਰਾ ਅਧਿਆਇ ਪੜ੍ਹੋ",
+  readOriginal: "ਮੂਲ ਲਿਖਤ ਪੜ੍ਹੋ",
   view: "ਕਿਸ ਭਾਸ਼ਾ ਵਿੱਚ ਪੜ੍ਹਨਾ ਹੈ",
   readingSettings: "ਪੜ੍ਹਨ ਦੀਆਂ ਸੈਟਿੰਗਾਂ",
   textSize: "ਅੱਖਰਾਂ ਦਾ ਆਕਾਰ",

@@ -103,6 +103,7 @@ export const en: UiText = {
   toCard: "Back to the card",
   nextPassage: "Next passage",
   wholeChapter: "Read the whole chapter",
+  readOriginal: "Read the original",
   view: "Languages to show",
   readingSettings: "Reading settings",
   textSize: "Text size",

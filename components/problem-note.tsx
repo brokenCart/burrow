@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { LanguageCode } from "@/lib/config/languages";
 import type { Problem } from "@/lib/live";
 import { signIn, useInAppBrowser } from "@/lib/sign-in";
@@ -15,11 +15,14 @@ export function ProblemNote({
   what,
   ui,
   onRetry,
+  children,
 }: {
   why: Problem;
   what: "chapter" | "meaning" | "audio";
   ui: LanguageCode;
   onRetry?: () => void;
+  /** Another way to go on. */
+  children?: ReactNode;
 }) {
   const { t } = uiText(ui);
   const inApp = useInAppBrowser();
@@ -50,15 +53,14 @@ export function ProblemNote({
         (inApp ? (
           <p className="font-semibold">{t.openInBrowser}</p>
         ) : (
-          <>
-            <OutlineButton onClick={start} disabled={state === "leaving"}>
-              {t.signIn}
-            </OutlineButton>
-            <LegalLinks ui={ui} />
-          </>
+          <OutlineButton onClick={start} disabled={state === "leaving"}>
+            {t.signIn}
+          </OutlineButton>
         ))}
       {state === "failed" && <p>{t.signInFailed}</p>}
       {canRetry && <OutlineButton onClick={onRetry} disabled={!online}>{t.tryAgain}</OutlineButton>}
+      {children}
+      {problem === "signIn" && !inApp && <LegalLinks ui={ui} />}
     </div>
   );
 }

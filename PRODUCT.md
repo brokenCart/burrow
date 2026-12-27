@@ -47,6 +47,7 @@ The cards lead people into the book; they don't replace it. Every card links to 
 - Chapters are processed one at a time, when opened. Cards appear as each batch arrives.
 - While something loads, its shape stands in for it, but only if it takes longer than a moment. When the reader changes the language or the view, the old text stays until the new one is ready, and fades into it.
 - The app shell, the Alice demo and previously opened books work offline. Anything that needs the network is disabled offline, with the reason given.
+- When a chapter can't be prepared, because the reader isn't signed in, has reached the limit or something failed, the note says why and links to the chapter in the book's own language.
 
 ## Capabilities and Constraints
 

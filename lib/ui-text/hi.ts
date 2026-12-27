@@ -103,6 +103,7 @@ export const hi = {
   toCard: "कार्ड पर लौटें",
   nextPassage: "अगला अंश",
   wholeChapter: "पूरा अध्याय पढ़ें",
+  readOriginal: "मूल पाठ पढ़ें",
   view: "किस भाषा में पढ़ना है",
   readingSettings: "पढ़ने की सेटिंग",
   textSize: "अक्षरों का आकार",

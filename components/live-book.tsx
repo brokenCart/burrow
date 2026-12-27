@@ -8,6 +8,7 @@ import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { LIMITS } from "@/lib/config/limits";
 import { ALICE } from "@/lib/alice-book";
 import { wordOnCard } from "@/lib/card-words";
+import { originalAddress } from "@/lib/make-chapter";
 import { cardPassage, textSoFar } from "@/lib/reading";
 import { cardSpeech } from "@/lib/spoken";
 import type { TappedWord } from "@/lib/page-text";
@@ -184,7 +185,14 @@ function LiveFeed({ book, chapter, index, names }: Opened) {
     lang,
     back: isOneStory(book) ? "/" : `/book/${book.id}`,
   };
-  const note = problem && <ProblemNote why={problem} what="chapter" ui={ui} onRetry={retry} />;
+  const feed = `/book/${book.id}/${chapter.id}`;
+  const note = problem && (
+    <ProblemNote why={problem} what="chapter" ui={ui} onRetry={retry}>
+      <OriginalLink href={originalAddress(feed, book, chapter, cards ?? [], lang)}>
+        {lang === sourceLang ? t.wholeChapter : t.readOriginal}
+      </OriginalLink>
+    </ProblemNote>
+  );
 
   if (!hasCards) {
     return note ? (
@@ -208,7 +216,7 @@ function LiveFeed({ book, chapter, index, names }: Opened) {
     <Feed
       {...header}
       bookId={book.id}
-      feed={`/book/${book.id}/${chapter.id}`}
+      feed={feed}
       sourceLang={sourceLang}
       chapter={chapter}
       cards={cards}
@@ -235,6 +243,13 @@ function LiveFeed({ book, chapter, index, names }: Opened) {
     />
   );
 }
+
+/** Nothing has to be made for the author's own text, so it can be read whatever went wrong. */
+const OriginalLink = ({ href, children }: { href: string; children: string }) => (
+  <Link href={href} className="flex min-h-tap items-center font-semibold underline underline-offset-4">
+    {children}
+  </Link>
+);
 
 /** Making cards takes a while, so a moving line shows that it hasn't stopped. */
 function Working({ children }: { children: string }) {
@@ -302,12 +317,18 @@ function LivePassage({ book, chapter, index, names, lang, cardId }: LivePassageP
   const nextCard = card && cards[at + 1];
   // A saved passage can be in another language than the reader's.
   const inLang = lang === wanted ? "" : `?in=${lang}`;
+  // Someone reading the original instead of the cards goes on with it in the next chapter.
+  const nextPage = next && `/book/${book.id}/${next.id}${whole && inLang ? `/read${inLang}` : ""}`;
   const end = complete ? (
-    <ChapterEnd ui={ui} number={name.number} next={next ? `/book/${book.id}/${next.id}` : "none"} />
+    <ChapterEnd ui={ui} number={name.number} next={nextPage ?? "none"} />
   ) : (
     <div role="status">
       {problem ? (
-        <ProblemNote why={problem} what="chapter" ui={ui} onRetry={retry} />
+        <ProblemNote why={problem} what="chapter" ui={ui} onRetry={retry}>
+          <OriginalLink href={originalAddress(feed, book, chapter, cards, lang)}>
+            {lang === sourceLang ? t.wholeChapter : t.readOriginal}
+          </OriginalLink>
+        </ProblemNote>
       ) : (
         <>
           <Working>{t.moreText}</Working>

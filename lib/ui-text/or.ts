@@ -102,6 +102,7 @@ export const or: UiText = {
   toCard: "କାର୍ଡକୁ ଫେରନ୍ତୁ",
   nextPassage: "ପରବର୍ତ୍ତୀ ଅଂଶ",
   wholeChapter: "ପୂରା ଅଧ୍ୟାୟ ପଢ଼ନ୍ତୁ",
+  readOriginal: "ମୂଳ ଲେଖା ପଢ଼ନ୍ତୁ",
   view: "କେଉଁ ଭାଷାରେ ପଢ଼ିବେ",
   readingSettings: "ପଢ଼ିବା ସେଟିଂସ୍",
   textSize: "ଅକ୍ଷର ଆକାର",

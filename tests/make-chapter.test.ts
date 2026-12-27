@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as db from "@/lib/db";
-import { batchesOf, cardsToRead, isComplete, makeNext, progressOf, sectionsOf } from "@/lib/make-chapter";
+import { batchesOf, cardsToRead, isComplete, makeNext, originalAddress, progressOf, sectionsOf } from "@/lib/make-chapter";
 import type { Book, Chapter } from "@/lib/types";
 
 /** A chapter with paragraphs of these many sentences. */
@@ -140,5 +140,20 @@ describe("progressOf", () => {
     expect(progressOf(chapter, { cards: [], translations: [{ sentenceId: "c1-p1-s1", lang: "hi", text: "x" }] })).toBe("none");
     expect(progressOf(chapter, { cards: [first!], translations: [] })).toBe("partly");
     expect(progressOf(chapter, { cards: [first!, second!], translations: [] })).toBe("ready");
+  });
+});
+
+describe("originalAddress", () => {
+  const chapter = chapterOf(2, 2);
+  const book = bookOf(chapter);
+  const card = { id: "one", chapterId: "c1", headline: "", body: "", sentenceIds: ["c1-p1-s1", "c1-p1-s2"] };
+
+  it("opens the chapter in the book's language, at the top if nothing has been made", () => {
+    expect(originalAddress("/feed", book, chapter, [], "hi")).toBe("/feed/read?in=en");
+    expect(originalAddress("/feed", book, chapter, [], "en")).toBe("/feed/read");
+  });
+
+  it("goes on after the last card", () => {
+    expect(originalAddress("/feed", book, chapter, [card], "hi")).toBe("/feed/read?in=en#c1-p2-s1");
   });
 });

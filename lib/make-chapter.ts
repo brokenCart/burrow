@@ -74,6 +74,16 @@ export function cardsToRead(chapter: Chapter, cards: Card[]): Card[] {
   return ready;
 }
 
+/**
+ * Where the chapter goes on in the author's words, which are on this device whatever else fails:
+ * at the first sentence that these cards don't cover, or at the top if there are none.
+ */
+export function originalAddress(feed: string, book: Book, chapter: Chapter, cards: Card[], lang: LanguageCode) {
+  const covered = new Set(cards.flatMap((card) => card.sentenceIds));
+  const next = cards.length > 0 && sentencesOf(chapter).find(({ id }) => !covered.has(id));
+  return `${feed}/read${lang === book.sourceLang ? "" : `?in=${book.sourceLang}`}${next ? `#${next.id}` : ""}`;
+}
+
 /** How much of a chapter can be read already. "partly" once there is a card to open. */
 export type Progress = "none" | "partly" | "ready";
 

@@ -123,7 +123,8 @@ export function Passage({
   const keepPlace = useEffectEvent(() => {
     const at = sentenceAt(article.current!, header.current!.getBoundingClientRect().bottom);
     if (!at) return;
-    setPlace(bookId, `${page}#${at}`);
+    // A chapter opened in the original stays in it, because there may be nothing in the reader's language yet.
+    setPlace(bookId, `${page}${!card && oneText && lang !== ui ? `?in=${lang}` : ""}#${at}`);
     // So that opening the page again leads here too. With its own state, Next.js takes no notice.
     history.replaceState(history.state, "", `#${at}`);
     const covering = cards.find(({ sentenceIds }) => sentenceIds.includes(at));
