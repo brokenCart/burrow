@@ -8,9 +8,12 @@ export const en: UiText = {
   chooseLanguageNote: "Burrow and its books will be in this language. You can change it any time.",
   start: "Start reading",
   resume: "Continue reading",
+  leftOff: "Where you left off",
   demo: "Try a demo book",
   onlyIn: (book, wanted, ready) =>
     `${book} is ready in ${LANGUAGES[ready].english}. In ${LANGUAGES[wanted].english}, it’s prepared when you open it.`,
+  freeBooks: "Free books",
+  freeBooksNote: "These books are out of copyright. You can read the originals without signing in.",
   yourBooks: "Your books",
   addBook: "Add an EPUB or PDF book",
   addingBook: "Reading the book…",

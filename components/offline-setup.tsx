@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { aliceAudio, aliceMeanings } from "@/lib/alice-book";
+import { aliceAudio, aliceMeanings, aliceText } from "@/lib/alice-book";
 import type { LanguageCode } from "@/lib/config/languages";
 import { ALICE_CACHE, FONT_CACHE } from "@/lib/config/site";
 import { currentLanguage, useHasChosen, useLanguage } from "@/lib/use-language";
@@ -44,12 +44,12 @@ async function keepFonts() {
   await Promise.all(fonts.map(async ({ name }) => (await caches.match(name)) ?? cache.add(name)));
 }
 
-/** Alice's recordings and word meanings in one language. All eleven together would be a big download. */
+/** Alice's recordings, word meanings and cards in one language. All eleven together would be a big download. */
 async function keepAlice(lang: LanguageCode, cards: string[]) {
   for (const name of await caches.keys()) {
     if (name.startsWith("burrow-alice-") && name !== ALICE_CACHE) await caches.delete(name);
   }
   const cache = await caches.open(ALICE_CACHE);
-  const files = [aliceMeanings("c1", lang), ...cards.map((id) => aliceAudio(id, lang))];
+  const files = [aliceMeanings("c1", lang), aliceText("c1", lang), ...cards.map((id) => aliceAudio(id, lang))];
   await Promise.all(files.map(async (file) => (await cache.match(file)) ?? cache.add(file)));
 }

@@ -16,6 +16,7 @@ import { LegalLinks } from "./legal-links";
 import { LineArt } from "./line-art";
 import { ReadingSettings } from "./reading-settings";
 import { SavedPassages } from "./saved-passages";
+import { Shelf } from "./shelf";
 import { LibrarySkeleton } from "./skeleton";
 import { MyWords } from "./word-list";
 import { YourBooks } from "./your-books";
@@ -77,6 +78,8 @@ export function Library({ picture, demo }: { picture: Picture; demo: Demo }) {
         <MyWords ui={ui} removed={removed} />
 
         <YourBooks ui={ui} books={others} hasFirst={!!last} onRemove={removeBook} />
+
+        {books && <Shelf ui={ui} added={books.map(({ book }) => book.id)} />}
 
         {last && <DemoBook demo={demo} />}
 

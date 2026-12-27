@@ -39,6 +39,8 @@ The cards lead people into the book; they don't replace it. Every card links to 
 ## Operating Context
 
 - **Library:** go on with the book read last, open another, upload an EPUB or a PDF, or choose a language. Alice is there as a demo, and comes first only for a reader with no books.
+- **Free books:** a small shelf of twelve books that are out of copyright, at least one in each language, for a reader without a file of their own. Those in the reader's language come first. One tap copies the book to the device and opens it. From then on it is like any other book: the original is free to read, and new cards need sign-in and count towards the limits. The titles in every language are written in `lib/shelf.ts`, so showing the shelf never calls Sarvam.
+- **Where you left off:** a reader who comes back to their last book after 12 hours or more sees the three cards before their place, above "Continue reading". Nothing is made for it and nothing after their place is told. If those cards aren't on the device in their language, only the button is shown.
 - **Feed:** swipe through one scene per card, with a picture, a short headline and two simple lines. Read the passage or listen. A card can be shared as a picture, which is drawn on the reader's device.
 - **Names:** the title, author and chapter names of a reader's own book are translated once for each language, and kept. The title and author are translated in the library, and the chapter names when the book is opened. Until then, or if that fails, they stay as the book has them. The name of a part is shown once, above its chapters.
 - **Passage:** switch between the reader's language, both, and the original. A card opens only its own text, with the next passage after it. A link at the end opens the whole chapter as one page. Both remember the sentence the reader got to. Tap a word for its meaning, here or on a card. The text size, a dark page and the language can be changed there, and in the library, on the cards and in the chapter list too. The chapter can be read aloud from any sentence, within the daily limit on audio clips.
@@ -75,6 +77,7 @@ The cards lead people into the book; they don't replace it. Every card links to 
 ## Evidence on Hand
 
 - `books/alice.epub`: *Alice's Adventures in Wonderland* by Lewis Carroll, illustrated by John Tenniel. The brief describes it as an illustrated, public-domain edition. Credit both in the README.
+- `public/books/shelf`: twelve books from Project Gutenberg and Wikisource. README.md lists the authors, their dates and the sources.
 - `docs/design.png`: approved feed, passage and selection screens. The library screen has no mockup.
 - `docs/claude-code-prompt.md`: the full build brief.
 - The app is built, and chapter 1 of Alice ships in all 11 languages with audio and word meanings. Only the Hindi and English have been checked by a reader of the language.

@@ -7,6 +7,7 @@ import { placeKey, useStored } from "@/lib/stored";
 import { uiText } from "@/lib/ui-text";
 import { useLanguage } from "@/lib/use-language";
 import { LinkButton } from "./button";
+import { LeftOff, useLeftOff } from "./left-off";
 import { LineArt } from "./line-art";
 
 export type Demo = {
@@ -23,6 +24,7 @@ export function DemoBook({ demo, first = false }: { demo: Demo; first?: boolean 
   const { t } = uiText(wanted);
   const place = useStored(placeKey(demo.id));
   const href = place ?? demo.href;
+  const before = useLeftOff(demo.id, first ? place : undefined, wanted);
   const row = (
     <>
       <span className="flex h-16 w-12 shrink-0 items-end justify-center bg-card-red p-1">
@@ -40,7 +42,8 @@ export function DemoBook({ demo, first = false }: { demo: Demo; first?: boolean 
       {first ? (
         <>
           <div className="flex items-center gap-4 py-4">{row}</div>
-          <LinkButton href={href}>{place ? t.resume : t.start}</LinkButton>
+          <LeftOff cards={before} lang={wanted} />
+          <LinkButton href={href} className={before?.length ? "mt-5" : ""}>{place ? t.resume : t.start}</LinkButton>
         </>
       ) : (
         <Link href={href} className="mt-1 flex items-center gap-4 py-4">

@@ -8,9 +8,12 @@ export const hi = {
   chooseLanguageNote: "Burrow और इसकी किताबें इसी भाषा में दिखेंगी। भाषा कभी भी बदल सकते हैं।",
   start: "पढ़ना शुरू करें",
   resume: "पढ़ना जारी रखें",
+  leftOff: "पिछली बार आप यहाँ तक पहुँचे थे",
   demo: "डेमो किताब पढ़कर देखें",
   onlyIn: (book: string, wanted: LanguageCode, ready: LanguageCode) =>
     `${book} ${LANGUAGES[ready].name} में तैयार है। ${LANGUAGES[wanted].name} में यह खोलने पर तैयार होगी।`,
+  freeBooks: "मुफ़्त किताबें",
+  freeBooksNote: "इन किताबों पर अब कॉपीराइट नहीं है। मूल पाठ साइन इन किए बिना भी पढ़ सकते हैं।",
   yourBooks: "आपकी किताबें",
   addBook: "EPUB या PDF किताब जोड़ें",
   addingBook: "किताब पढ़ी जा रही है…",

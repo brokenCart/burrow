@@ -20,7 +20,7 @@ const serwist: Serwist = new Serwist({
     },
     {
       // Kept by OfflineSetup, for the languages used on this device.
-      matcher: ({ url, sameOrigin }) => sameOrigin && /^\/books\/alice\/.*\.(mp3|meanings\.json)$/.test(url.pathname),
+      matcher: ({ url, sameOrigin }) => sameOrigin && /^\/books\/alice\/.*\.(mp3|json)$/.test(url.pathname),
       // iPhones ask for recordings in pieces, and won't play one that comes back whole.
       handler: new CacheFirst({ cacheName: ALICE_CACHE, plugins: [new RangeRequestsPlugin()] }),
     },

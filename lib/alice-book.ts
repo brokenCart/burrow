@@ -30,3 +30,5 @@ export const aliceAudio = (cardId: string, lang: LanguageCode) => `/books/alice/
 
 /** The address of the prepared word meanings for a chapter. */
 export const aliceMeanings = (chapterId: string, lang: LanguageCode) => `/books/alice/${chapterId}.${lang}.meanings.json`;
+/** Its cards and translation, for the library's reminder. The pages have their own copy. */
+export const aliceText = (chapterId: string, lang: LanguageCode) => `/books/alice/${chapterId}.${lang}.json`;

@@ -13,10 +13,12 @@ Made for the Sarvam Year-End Hackathon, in the "Read More Books" track.
 ## What it does
 
 - **Reads your own books.** Add an EPUB or a PDF without copy protection, even a scanned one. The file stays on your device, and only the part being prepared is sent: text from an EPUB, pages from a PDF.
+- **Has a small shelf of free books.** Twelve that are out of copyright, at least one in each of the 11 languages, from *The Tale of Peter Rabbit* to Premchand's stories. One tap adds a book, and its original text can be read without signing in.
 - **Works in 11 languages:** Hindi, Bengali, Tamil, Telugu, Kannada, Malayalam, Marathi, Gujarati, Punjabi, Odia and English, for both the book and the interface.
 - **Shows the original beside the translation.** Select text in either one to listen to it, save it or copy it.
 - **Explains words.** Tap one, on a card or in either language of a passage, for its meaning in that sentence. With a keyboard, use the arrow keys and Enter. Every word you look up is kept in a list with its sentence, and you can hide the meanings to test yourself.
 - **Reads aloud.** On a card each word is highlighted as it is spoken. A whole chapter can be listened to from any sentence, at five speeds, with the buttons on the lock screen.
+- **Reminds you where you left off.** After half a day away, the library shows the last three cards before your place. They are the ones already made, so it costs nothing and works offline.
 - **Suits your eyes.** Change the text size or switch to a dark page, from any screen where you pick or read a book.
 - **Works offline.** Install it with the button on the home page, or from the browser menu. Alice in the languages you have picked, and everything already prepared from your own books, opens without a connection.
 
@@ -81,6 +83,7 @@ Import the repository into Vercel and add every name from `.env.example`, with `
 - Only chapter 1 of Alice is included. Its cards come with audio, but listening to the chapter itself needs sign-in.
 - The translations, cards and meanings are made by a language model. They can contain mistakes, and a name may be written in more than one way.
 - The interface text, privacy policy and terms in languages other than English, and Alice in languages other than Hindi and English, have not been checked by native speakers.
+- Most books on the shelf are a choice of whole stories or chapters, not everything in the printed book. Volunteers typed them in, and some mistakes from the scans remain. Their spelling is that of their time. The titles and authors' names in other languages have not been checked by native speakers.
 - The lines of a poem are kept in the original, but not in its translation.
 - Copy-protected books can't be opened.
 - A PDF is cut into chapters at whole pages, 20 at most, by its own list of contents or its chapter headings. Without either, it is cut into parts of about 10 pages. Its pictures, tables and footnotes are left out, and a scan can be misread.
@@ -90,3 +93,20 @@ Import the repository into Vercel and add every name from `.env.example`, with `
 ## Credits
 
 *Alice's Adventures in Wonderland* is by Lewis Carroll, with illustrations by John Tenniel. Both are in the public domain.
+
+The books on the shelf are out of copyright in India and the United States: their authors died in 1947 or before, and they were written before 1931. The two in English come from [Project Gutenberg](https://www.gutenberg.org). The others were typed in by the volunteers of [Wikisource](https://wikisource.org), whose work is shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and so are the versions here. Each was cut into whole stories, and page numbers, running heads, footnotes and the sites' own notes were taken out.
+
+| Book | Author | From |
+| --- | --- | --- |
+| *The Tale of Peter Rabbit* (1902), with the author's pictures | Beatrix Potter, 1866–1943 | [Gutenberg 14838](https://www.gutenberg.org/ebooks/14838) |
+| *The Jungle Book* (1894), illustrated | Rudyard Kipling, 1865–1936 | [Gutenberg 35997](https://www.gutenberg.org/ebooks/35997) |
+| টুনটুনির বই (1910), with the author's pictures | Upendrakishore Ray Chowdhury, 1863–1915 | [Bengali Wikisource](https://bn.wikisource.org/wiki/টুনটুনির_বই) |
+| सप्तसरोज (1917), three of its seven stories | Premchand, 1880–1936 | [Hindi Wikisource](https://hi.wikisource.org/wiki/सप्तसरोज) |
+| దిద్దుబాటు (1910) and two more stories | Gurajada Apparao, 1862–1915 | [Telugu Wikisource](https://te.wikisource.org/wiki/గురుజాడలు/కథానికలు) |
+| பாரதியார் கதைகள், twelve of the stories | Subramania Bharati, 1882–1921 | [Tamil Wikisource](https://ta.wikisource.org/wiki/பாரதியார்_கதைகள்) |
+| દાદાજીની વાતો (1927), five of the tales | Jhaverchand Meghani, 1896–1947 | [Gujarati Wikisource](https://gu.wikisource.org/wiki/દાદાજીની_વાતો) |
+| ഐതിഹ്യമാല (from 1909), five of the legends | Kottarathil Sankunni, 1855–1937 | [Malayalam Wikisource](https://ml.wikisource.org/wiki/ഐതിഹ്യമാല) |
+| ಕೋಟಿ ಚೆನ್ನಯ (1924), without its preface | Panje Mangesh Rao, 1874–1937 | [Kannada Wikisource](https://kn.wikisource.org/wiki/ಕೋಟಿ_ಚೆನ್ನಯ) |
+| स्फुट गोष्टी, part 3 (1928), five of its pieces | Hari Narayan Apte, 1864–1919 | [Marathi Wikisource](https://mr.wikisource.org/wiki/स्फुट_गोष्टी_भाग_तिसरा) |
+| ଗଳ୍ପସ୍ୱଳ୍ପ, six of the stories | Fakir Mohan Senapati, 1843–1918 | [Odia Wikisource](https://or.wikisource.org/wiki/ଗଳ୍ପସ୍ଵଳ୍ପ) |
+| ਖੁਲ੍ਹੇ ਲੇਖ (1929), four of the essays | Puran Singh, 1881–1931 | [Punjabi Wikisource](https://pa.wikisource.org/wiki/ਖੁਲ੍ਹੇ_ਲੇਖ) |
