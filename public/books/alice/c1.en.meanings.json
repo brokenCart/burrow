@@ -1854,9 +1854,6 @@
   "keeps": {
    "text": "does something without stopping"
   },
-  "land": {
-   "text": "the solid earth below"
-  },
   "works": {
    "text": "figures something out"
   },
@@ -1925,6 +1922,9 @@
   },
   "cannot": {
    "text": "is not able to do"
+  },
+  "everyone": {
+   "text": "all the people in the story"
   }
  }
 }
