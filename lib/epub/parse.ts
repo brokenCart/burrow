@@ -494,12 +494,14 @@ function splitAtPauses({ title, content, part }: Draft, lang: string): Draft[] {
   });
   const hasLevel = level !== undefined;
   const isHeading = (item: Content) => "pause" in item && item.level === level && !!item.pause;
+  /** "The End" can have nothing after it but its own line, and is then no chapter. */
+  const hasMore = ({ pause }: Pause, i: number) => content.slice(i + 1).some((item) => "run" in item && withoutStop(item.run.text) !== pause);
   const pieces: Draft[] = [{ title: "", content: [] }];
   let from = 0;
   content.forEach((item, i) => {
     const last = pieces.at(-1)!;
     const isEnough = hasLevel ? hasText(last) : before[i]! - from >= LONG_ENOUGH && total - before[i]! >= LONG_ENOUGH;
-    const isHere = "pause" in item && (!hasLevel || isHeading(item));
+    const isHere = "pause" in item && (!hasLevel || (isHeading(item) && hasMore(item, i)));
     if (isHere && isEnough) {
       pieces.push({ title: hasLevel ? item.pause : "", content: [] });
       from = before[i]!;
@@ -526,7 +528,8 @@ function splitEvenly(content: Content[], lang: string): Content[][] {
   const size = total / Math.round(total / EVEN);
   const parts: Content[][] = [[]];
   content.forEach((item, i) => {
-    if (before[i]! >= size * parts.length - 0.5) parts.push([]);
+    // An ornament or a picture after the last sentence is no part of its own.
+    if (before[i]! >= size * parts.length - 0.5 && before[i]! < total) parts.push([]);
     parts.at(-1)!.push(item);
   });
   return parts;

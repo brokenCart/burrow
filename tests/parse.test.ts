@@ -702,6 +702,21 @@ describe("what comes before, after and around the chapters", () => {
       expect(namesOfChapters(plain).slice(-2).map(({ number }) => number)).toEqual([2, 3]);
     });
 
+    it("has no part without text, whatever comes after its last sentence", async () => {
+      for (const [end, last] of [["<p>* * *</p>", []], ["<hr/>", []], [`<img src="end.png"/>`, ["[OPS/text/end.png]"]]] as const) {
+        const chapters = await read({ long: page(`<h2>Part I</h2>${scene("a", 1600)}${end}`), two: chapter("The Sea") });
+        expect(chapters.map(({ title, part }) => part ?? title)).toEqual(["Part I", "Part I", "Part I", "The Sea"]);
+        expect(text(chapters[2]!).slice(-1 - last.length)).toEqual(["He saw a number 1599.", ...last]);
+      }
+    });
+
+    it("keeps a last heading with nothing under it as text, and not as a chapter", async () => {
+      const long = page(`<h1>Git Tools</h1>${names.map((name) => `<h2>About ${name}</h2>${scene(name)}`).join("")}<h2>The End</h2><img src="end.png"/>`);
+      const chapters = await read({ long, two: chapter("The Sea") });
+      expect(chapters.map(({ title }) => title)).toEqual([...names.map((name) => `About ${name}`), "The Sea"]);
+      expect(text(chapters[4]!).slice(-3)).toEqual(["He saw towns number 399.", "The End", "[OPS/text/end.png]"]);
+    });
+
     it("stays whole if it isn't that long", async () => {
       expect(await read({ one: page(`<h2>Part I</h2>${scene("a", 700)}<hr/>${scene("b", 700)}`), two: chapter("The Sea") })).toHaveLength(2);
     });
