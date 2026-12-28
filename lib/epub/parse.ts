@@ -1,10 +1,10 @@
 import JSZip from "jszip";
-import { isSameTitle } from "../chapter-names";
+import { chapterNames, isSameTitle } from "../chapter-names";
 import { decoded } from "../decoded";
 import { withHeading } from "../heading";
 import type { Block, Book, Chapter, Sentence, TextRange } from "../types";
 import { collapse, type Entry, isAlwaysShort, isChapterLabel, isForReading, isOnlyLabel, LONGEST_DEDICATION, readContents, resolveLink, takeChapterList, withoutStop } from "./contents";
-import { headingLines, isSetApart, isWikisourcePage, removeExtras } from "./extras";
+import { headingLines, isSetApart, isWikisourcePage, removeExtras, removeWikiMarks } from "./extras";
 import { bookLanguage, checkedLanguage } from "./language";
 import { removeNoteMarks, removePageNumbers } from "./notes";
 import { splitSentences } from "./sentences";
@@ -24,6 +24,7 @@ const BLOCK_TAGS = new Set(
 );
 const SKIP_TAGS = new Set(["script", "style", "head", "template", "nav", "title", "desc", "audio", "video", "iframe"]);
 
+/** After a change to what this returns for a real book, raise READER in reader.ts. */
 export async function parseEpub(
   data: ArrayBuffer | Uint8Array,
   bookId: string,
@@ -93,6 +94,7 @@ export async function parseEpub(
     for (const notice of doc.querySelectorAll(".pg-boilerplate, #pg-header, #pg-footer")) notice.remove();
     if (isWikisourcePage(doc) || isSetApart(doc)) continue;
     removeExtras(doc);
+    removeWikiMarks(doc);
     // "CHAPTER I<br/>THE ROAD" is two lines, and not "CHAPTER ITHE ROAD".
     for (const line of doc.querySelectorAll("br")) line.after(" ");
     removeNoteMarks(doc);
@@ -109,19 +111,20 @@ export async function parseEpub(
   const sourceLang = chosenLang ?? checkedLanguage(bookLanguage(textOf(opf, "language")), sample);
 
   const chaptersFrom = (startsIn: (doc: Document, path: string) => Map<Element, string>) =>
-    readChapters(pages.map(({ doc, path }) => readPage(doc, path, startsIn(doc, path), sourceLang)), sourceLang, title, author);
-  let chapters = chaptersFrom((doc, path) => findStarts(doc, path, title, entries));
+    readChapters(pages.map(({ doc, path }) => readPage(doc, path, startsIn(doc, path), sourceLang)), title, author);
+  let drafts = chaptersFrom((doc, path) => findStarts(doc, path, title, entries));
   // Nobody can find their way in one that long, so it is split wherever there is any kind of heading.
-  if (chapters.length === 1 && countSentences(chapters[0]!) > LONGEST_CHAPTER) {
+  if (drafts.length === 1 && countSentences(drafts[0]!, sourceLang) > LONGEST_CHAPTER) {
     const all = contentsDoc ? readContents(contentsDoc, contentsPath!, true) : [];
     const split = chaptersFrom((doc, path) => findAllStarts(doc, path, all));
-    if (split.length > 2) chapters = split;
+    if (split.length > 2) drafts = split;
   }
   // With nothing to say where chapters start, each page is one.
-  if (chapters.length === 0) {
+  if (drafts.length === 0) {
     const withText = pages.filter(({ doc }) => doc.querySelector("p"));
-    chapters = readChapters(withText.map(({ doc, path }) => readPage(doc, path, new Map([[doc.body, ""]]), sourceLang)), sourceLang, title, author);
+    drafts = readChapters(withText.map(({ doc, path }) => readPage(doc, path, new Map([[doc.body, ""]]), sourceLang)), title, author);
   }
+  const chapters = toChapters(drafts, title, sourceLang);
   if (chapters.length === 0) throw new Error("No readable chapters were found in this EPUB.");
 
   return {
@@ -224,7 +227,8 @@ function textAbove(element: Element): string {
 
 /** In sentences, for a chapter that is the whole book. */
 const LONGEST_CHAPTER = 800;
-const countSentences = ({ blocks }: Chapter) => blocks.reduce((sum, block) => sum + (block.type === "p" ? block.sentences.length : 0), 0);
+const countSentences = ({ content }: Draft, lang: string) =>
+  content.reduce((sum, item) => sum + ("run" in item ? splitSentences(item.run.text, lang).length : 0), 0);
 
 /** Every heading of a page, small ones and lines that only look like one included. */
 function findAllStarts(doc: Document, path: string, entries: Entry[]): Map<Element, string> {
@@ -270,7 +274,9 @@ function headingAt(doc: Document, target: Element): Element | undefined {
 }
 
 type Run = ReturnType<typeof newRun>;
-type Item = { start: string } | { run: Run } | { src: string; alt?: string };
+/** A small heading, or a line or an ornament between two scenes, where a very long chapter can be split. */
+type Pause = { pause: string; level: number };
+type Item = { start: string } | { run: Run } | { src: string; alt?: string } | Pause;
 type Content = Exclude<Item, { start: string }>;
 /** A chapter before its sentences are split and numbered. */
 type Draft = { title: string; content: Content[]; part?: string };
@@ -283,6 +289,7 @@ function readPage(doc: Document, path: string, starts: Map<Element, string>, lan
     run.fixSlips(lang);
     // Skips ornaments such as "* * *".
     if (/[\p{L}\p{N}]/u.test(run.text)) items.push({ run });
+    else if (run.text.trim()) items.push({ pause: "", level: 0 });
     run = newRun();
   };
 
@@ -322,6 +329,9 @@ function readPage(doc: Document, path: string, starts: Map<Element, string>, lan
 
     const isBlock = BLOCK_TAGS.has(tag);
     if (isBlock) endParagraph();
+    if (tag === "hr") items.push({ pause: "", level: 0 });
+    // The title of a tip or a note in a box isn't one of the chapter's own headings.
+    if (start === undefined && /^h[1-6]$/.test(tag) && !element.closest("aside, table, figure, blockquote")) items.push({ pause: withoutStop(element.textContent ?? ""), level: Number(tag[1]) });
     for (const child of element.childNodes) {
       visit(child, emphasised || tag === "em" || tag === "i");
     }
@@ -333,7 +343,7 @@ function readPage(doc: Document, path: string, starts: Map<Element, string>, lan
 }
 
 /** Puts the pages together into chapters, which can begin and end in the middle of a page. */
-function readChapters(pages: Item[][], lang: string, bookTitle: string, author?: string): Chapter[] {
+function readChapters(pages: Item[][], bookTitle: string, author?: string): Draft[] {
   const drafts: Draft[] = [];
   for (const items of pages) {
     const isStart = (item: Item): item is { start: string } => "start" in item;
@@ -356,7 +366,7 @@ function readChapters(pages: Item[][], lang: string, bookTitle: string, author?:
         continue;
       }
       const last = drafts.at(-1);
-      if (last && last.content.length === 0 && /^\S+ \S+$/.test(last.title) && isChapterLabel(last.title) && !isChapterLabel(item.start)) {
+      if (last && last.content.every((item) => "pause" in item) && /^\S+ \S+$/.test(last.title) && isChapterLabel(last.title) && !isChapterLabel(item.start)) {
         label = `${last.title} `;
       }
       drafts.push({ title: label + item.start, content: above });
@@ -365,7 +375,13 @@ function readChapters(pages: Item[][], lang: string, bookTitle: string, author?:
     }
   }
 
-  return joinRepeats(withParts(withoutWholeBook(drafts), bookTitle), bookTitle, author).map(({ title, content, part }, index) => {
+  return joinRepeats(withParts(withoutWholeBook(drafts), bookTitle), bookTitle, author);
+}
+
+function toChapters(drafts: Draft[], bookTitle: string, lang: string): Chapter[] {
+  const titles = drafts.map(({ title }) => title);
+  const isNumbered = chapterNames(titles).some(({ number, title }, i) => number !== i + 1 || title !== titles[i]);
+  return drafts.flatMap((draft) => splitLong(draft, bookTitle, lang, isNumbered)).map(({ title, content, part }, index) => {
     // Wikisource can name a chapter "The Book/The Chapter".
     const name = title.startsWith(`${bookTitle}/`) ? title.slice(bookTitle.length + 1) : title;
     return withHeading({ ...toChapter(`c${index + 1}`, name, content, lang), ...(part ? { part } : {}) });
@@ -376,6 +392,82 @@ function readChapters(pages: Item[][], lang: string, bookTitle: string, author?:
 function isForeword(content: Content[]): boolean {
   const lines = linesOf({ title: "", content });
   return isForReading(lines[0] ?? "") && countWritten(lines, 200) > 2;
+}
+
+/** In sentences. A chapter longer than the first is split, into scenes that are at least as long as the second. */
+const VERY_LONG = 1500;
+const LONG_ENOUGH = 300;
+/** How long the parts are if nothing in the text says where to split it. */
+const EVEN = 500;
+const SHORT = 20;
+
+/** How many sentences come before each item, and after the last one. */
+function countBefore(content: Content[], lang: string): number[] {
+  const counts = [0];
+  for (const item of content) counts.push(counts.at(-1)! + ("run" in item ? splitSentences(item.run.text, lang).length : 0));
+  return counts;
+}
+
+/**
+ * Splits a very long chapter at its own small headings, or else between its scenes, and what is
+ * still very long at the ends of paragraphs. Its title then names the part of the book that these
+ * are in. Parts without a name are counted, but in a book that numbers its chapters itself they are
+ * called "1/3", so that they don't shift those numbers.
+ */
+function splitLong(draft: Draft, bookTitle: string, lang: string, isNumbered: boolean): Draft[] {
+  if (countBefore(draft.content, lang).at(-1)! <= VERY_LONG) return [draft];
+  const pieces = (draft.part ? [draft] : splitAtPauses(draft, lang)).map((piece) => ({ piece, parts: splitEvenly(piece.content, lang) }));
+  const all = pieces.flatMap(({ piece, parts }) =>
+    parts.map((content, i) => ({ title: parts.length > 1 && piece.title ? `${piece.title} (${i + 1}/${parts.length})` : piece.title, content })),
+  );
+  if (all.length === 1) return [draft];
+  const part = draft.part ?? (isSameTitle(draft.title, bookTitle) ? undefined : draft.title || undefined);
+  return all.map(({ title, content }, i) => ({ title: title || (isNumbered ? `${i + 1}/${all.length}` : ""), content, part }));
+}
+
+/** The pieces have no titles if they are scenes. A chapter that has too few of both comes back whole, without its own title. */
+function splitAtPauses({ title, content, part }: Draft, lang: string): Draft[] {
+  const before = countBefore(content, lang);
+  const total = before.at(-1)!;
+  const headings = content.filter((item): item is Pause => "pause" in item && !!item.pause);
+  const level = [1, 2, 3, 4, 5, 6].find((n) => headings.filter((heading) => heading.level === n).length > 2);
+  const isHeading = (item: Content) => "pause" in item && item.level === level && !!item.pause;
+  const pieces: Draft[] = [{ title: "", content: [] }];
+  let from = 0;
+  content.forEach((item, i) => {
+    const last = pieces.at(-1)!;
+    const isEnough = level ? hasText(last) : before[i]! - from >= LONG_ENOUGH && total - before[i]! >= LONG_ENOUGH;
+    const isHere = "pause" in item && (!level || isHeading(item));
+    if (isHere && isEnough) {
+      pieces.push({ title: level ? item.pause : "", content: [] });
+      from = before[i]!;
+    } else if (isHere && level && !last.title) last.title = item.pause;
+    // The heading is the title now, and not text.
+    else if (!("run" in item && last.title && !hasText(last) && withoutStop(item.run.text) === last.title)) last.content.push(item);
+  });
+  const [opening, next] = pieces;
+  if (level && next && !opening!.title) {
+    // A line or two before the first heading are no chapter.
+    if (before[content.findIndex(isHeading)]! < SHORT) {
+      next.content.unshift(...opening!.content);
+      pieces.shift();
+    } else opening!.title = title;
+  }
+  return pieces.length > 2 ? pieces : [{ title: "", content, part }];
+}
+
+/** Splits a very long text at the ends of paragraphs, into parts of about the same length. */
+function splitEvenly(content: Content[], lang: string): Content[][] {
+  const before = countBefore(content, lang);
+  const total = before.at(-1)!;
+  if (total <= VERY_LONG) return [content];
+  const size = total / Math.round(total / EVEN);
+  const parts: Content[][] = [[]];
+  content.forEach((item, i) => {
+    if (before[i]! >= size * parts.length - 0.5) parts.push([]);
+    parts.at(-1)!.push(item);
+  });
+  return parts;
 }
 
 const hasText = ({ content }: Draft) => content.some((item) => "run" in item);
@@ -482,7 +574,7 @@ function withoutWholeBook(drafts: Draft[]): Draft[] {
   const before = whole.content.slice(0, end).filter((item) => "run" in item && isLong(item.run.text));
   if (before.length < 50 || before.filter(isRepeated).length < 0.98 * before.length) return drafts;
 
-  const rest = whole.content.slice(end);
+  const rest = whole.content.slice(end).filter((item) => !("pause" in item));
   if (lengthOf(rest) < 200) return others;
   const [first] = rest;
   const title = first && "run" in first && first.run.text.length < 80 ? withoutStop(first.run.text) : "";
@@ -515,10 +607,11 @@ const isProse = (content: Content[]) => {
 function toChapter(id: string, title: string, content: Content[], lang: string): Chapter {
   let paragraphs = 0;
   let images = 0;
-  const blocks = content.map((item): Block => {
-    if ("src" in item) return { type: "img", id: `${id}-i${++images}`, ...item };
+  const blocks = content.flatMap((item): Block[] => {
+    if ("pause" in item) return [];
+    if ("src" in item) return [{ type: "img", id: `${id}-i${++images}`, ...item }];
     const paragraph = `${id}-p${++paragraphs}`;
-    return { type: "p", id: paragraph, sentences: toSentences(item.run, paragraph, lang) };
+    return [{ type: "p", id: paragraph, sentences: toSentences(item.run, paragraph, lang) }];
   });
   return { id, title, blocks };
 }

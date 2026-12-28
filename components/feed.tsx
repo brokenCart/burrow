@@ -273,7 +273,7 @@ export function Feed({
 
   return (
     <>
-      <main ref={main} data-feed lang={ui} onClick={tap} onKeyDown={keyboard.onKeyDown} className="peer">
+      <main ref={main} data-feed data-free={tapped ? "" : undefined} lang={ui} onClick={tap} onKeyDown={keyboard.onKeyDown} className="peer">
         {cards.map((card, index) => {
           const picture = card.imageId ? pictures[card.imageId] : undefined;
           const image = chapter.blocks.find((block) => block.id === card.imageId);

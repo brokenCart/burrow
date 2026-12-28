@@ -2,9 +2,6 @@ import type { LanguageCode } from "./config/languages";
 import { getAudio, saveAudio, type StoredClip } from "./db";
 import { ask } from "./live";
 
-/** The longest text that can be read aloud at once, in characters. */
-export const MAX_SPOKEN = 600;
-
 /** Reads a text aloud, or finds the recording made earlier. */
 export async function getClip(text: string, lang: LanguageCode, timed: boolean): Promise<StoredClip> {
   // Without storage the clip still plays; it just isn't kept.

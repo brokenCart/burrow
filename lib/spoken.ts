@@ -3,8 +3,14 @@ import type { Card, TextRange } from "./types";
 /** A word as speech-to-text heard it. Times are in seconds, and missing if it could not be timed. */
 export type HeardWord = { text: string; start?: number | null; end?: number | null };
 
-/** What is read aloud for a card. */
-export const cardSpeech = ({ headline, body }: Pick<Card, "headline" | "body">) => `${headline}\n${body}`;
+/** The longest text that can be read aloud at once, in characters. */
+export const MAX_SPOKEN = 600;
+
+/** What is read aloud for a card. Hardly any card is too long for that, and one that is stops after a whole word. */
+export function cardSpeech({ headline, body }: Pick<Card, "headline" | "body">): string {
+  const text = `${headline}\n${body}`;
+  return text.length <= MAX_SPOKEN ? text : text.slice(0, MAX_SPOKEN + 1).replace(/\s+\S*$/, "").slice(0, MAX_SPOKEN);
+}
 
 /** Where each spoken word sits in a text, without the punctuation around it. */
 export const spokenWords = (text: string): TextRange[] =>

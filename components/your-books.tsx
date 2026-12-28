@@ -48,12 +48,15 @@ export function YourBooks({
   ui,
   books,
   hasFirst,
+  incomplete,
   onRemove,
 }: {
   ui: LanguageCode;
   books: Book[];
   /** Whether one of their books is at the top. If it is the only one, there is no list to name. */
   hasFirst: boolean;
+  /** The titles of the books whose files have to be added again. */
+  incomplete: string[];
   onRemove: (bookId: string) => void;
 }) {
   const { t } = uiText(ui);
@@ -111,6 +114,7 @@ export function YourBooks({
                 ? t.askBookLanguage
                 : failures[state]}
       </p>
+      {state === "ready" && incomplete.length > 0 && <p className="mt-2 text-label">{t.addAgain(incomplete.join(", "))}</p>}
       {state === "unknownLanguage" && file && (
         <div className="mt-3 flex flex-wrap gap-2">
           {(Object.keys(LANGUAGES) as LanguageCode[]).map((lang) => (

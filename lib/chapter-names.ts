@@ -22,8 +22,10 @@ const ROMAN: Record<string, number> = { i: 1, v: 5, x: 10, l: 50, c: 100 };
 export function chapterNames(headings: string[]): ChapterName[] {
   // A few can be the parts of one chapter, or a title such as "I".
   const numbered = headings.filter((heading) => NUMBER_FIRST.test(heading)).length;
-  const isNumbered = numbered > 1 && numbered >= headings.length / 2;
-  const hasLabels = isNumbered || headings.some((heading) => isChapterLabel(heading) || numberedLabel(heading));
+  // The parts of a very long chapter, "1/3", are Burrow's own. See splitLong in epub/parse.ts.
+  const own = headings.filter((heading) => /^\d+\/\d+$/.test(heading)).length;
+  const isNumbered = numbered > 1 && numbered >= (headings.length - own) / 2;
+  const hasLabels = isNumbered || own > 0 || headings.some((heading) => isChapterLabel(heading) || numberedLabel(heading));
   return headings.map((heading, index) => {
     const label = numberedLabel(heading);
     if (label) return { number: toNumber(label.number), title: label.title };

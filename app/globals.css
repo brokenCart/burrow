@@ -131,8 +131,11 @@
     --reading: var(--serif-telugu), serif;
   }
 
-  /* The page itself scrolls the feed, so the browser remembers the card on "back". */
-  html:has([data-feed]) {
+  /*
+   * The page itself scrolls the feed, so the browser remembers the card on "back". While the meaning
+   * of a word covers the buttons of a card, the card can be scrolled up a little to reach them.
+   */
+  html:has([data-feed]:not([data-free])) {
     scroll-snap-type: y mandatory;
   }
 

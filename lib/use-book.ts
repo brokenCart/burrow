@@ -6,6 +6,7 @@ import { ALICE, ALICE_PICTURES } from "./alice-book";
 import { pickImages } from "./cards";
 import type { LanguageCode } from "./config/languages";
 import { type ChapterResult, getBook, getChapter, getImage } from "./db";
+import { READER } from "./epub/reader";
 import { type Problem, problemOf } from "./live";
 import { cardsToRead, isComplete, makeNext, type Progress, progressOf } from "./make-chapter";
 import type { Book, Chapter } from "./types";
@@ -16,10 +17,22 @@ export function useBook(id: string) {
   const [book, setBook] = useState<Book | null | undefined>(id === ALICE.id ? ALICE : undefined);
   useEffect(() => {
     if (id === ALICE.id) return;
-    getBook(id).then(
-      (stored) => setBook(stored?.book ?? null),
-      () => setBook(null),
-    );
+    let current = true;
+    const load = async () => {
+      const stored = await getBook(id);
+      if (stored?.readBy && stored.readBy !== READER) {
+        const moves = await import("./add-book").then(({ readAgain }) => readAgain(stored)).catch(() => undefined);
+        if (!current) return;
+        if (moves) {
+          // Everything on this page can have another address now, so it opens again there.
+          history.replaceState(null, "", moves.address(location.pathname + location.search + location.hash));
+          return location.reload();
+        }
+      }
+      if (current) setBook(stored?.book ?? null);
+    };
+    load().catch(() => current && setBook(null));
+    return () => void (current = false);
   }, [id]);
   return book;
 }

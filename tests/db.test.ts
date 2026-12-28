@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
+import { openDB } from "idb";
 import { beforeEach, describe, expect, it } from "vitest";
 import * as db from "@/lib/db";
 import type { Book, Card, Translation } from "@/lib/types";
@@ -20,6 +21,15 @@ describe("db", () => {
     expect((await db.getBook("b1"))?.book).toEqual(book("b1"));
     expect(await (await db.getImage("b1", "a.jpg"))?.text()).toBe("picture");
     expect(await db.listBooks()).toHaveLength(1);
+  });
+
+  it("still opens a picture that was kept as a blob, as they were before", async () => {
+    await db.saveBook(book("b1"), new Map([["a.jpg", new Blob(["new"], { type: "image/jpeg" })]]));
+    const raw = await openDB("burrow");
+    await raw.put("images", new Blob(["old"]), ["b1", "b.jpg"]);
+    raw.close();
+    const [now, before] = await Promise.all([db.getImage("b1", "a.jpg"), db.getImage("b1", "b.jpg")]);
+    expect([await now!.text(), now!.type, await before!.text()]).toEqual(["new", "image/jpeg", "old"]);
   });
 
   it("adds batches to a chapter without changing what is already there", async () => {

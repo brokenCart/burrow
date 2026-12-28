@@ -26,6 +26,8 @@ export const en: UiText = {
   addingBook: "Reading the book…",
   askBookLanguage: "Which language is this book in?",
   bookStays: "The book stays on this device. Only the part being prepared is sent.",
+  addAgain: (titles) =>
+    `These books may be missing some text: ${titles}. Add their files again, and Burrow will read them better than before. Your place and what you saved will stay.`,
   addFailed: {
     unreadable: "This file didn’t open. Check that it’s an EPUB or PDF without copy protection (DRM).",
     tooBig: "This file is larger than 100 MB. Choose a smaller one.",

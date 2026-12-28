@@ -5,7 +5,7 @@ import type { Picture } from "@/lib/alice";
 import { SITE } from "@/lib/config/site";
 import { uiText } from "@/lib/ui-text";
 import { useReadingDays } from "@/lib/stored";
-import { lastRead, useBooks } from "@/lib/use-books";
+import { lastRead, needsFile, useBooks } from "@/lib/use-books";
 import { useLanguage } from "@/lib/use-language";
 import { Account } from "./account";
 import { type Demo, DemoBook } from "./demo-book";
@@ -79,7 +79,7 @@ export function Library({ picture, demo }: { picture: Picture; demo: Demo }) {
 
         <MyWords ui={ui} removed={removed} />
 
-        <YourBooks ui={ui} books={others} hasFirst={!!last} onRemove={removeBook} />
+        <YourBooks ui={ui} books={others} hasFirst={!!last} incomplete={books?.filter(needsFile).map(({ book }) => book.title) ?? []} onRemove={removeBook} />
 
         {/* Before the shelf, where nothing the reader can see yet moves when the browser makes its offer. */}
         <Install ui={ui} row />

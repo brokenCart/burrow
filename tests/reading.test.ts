@@ -5,7 +5,7 @@ import { ALICE_CHAPTERS } from "@/lib/alice";
 import type { LanguageCode } from "@/lib/config/languages";
 import type { Block } from "@/lib/types";
 import { cardPassage, pieces, readingUnits, textSoFar } from "@/lib/reading";
-import { cardSpeech, spokenWords } from "@/lib/spoken";
+import { cardSpeech, MAX_SPOKEN, spokenWords } from "@/lib/spoken";
 import { type Meanings, wordKey, wordsIn } from "@/lib/words";
 
 const sentence = (id: string, words: number) => ({ id, text: Array(words).fill("word").join(" ") });
@@ -107,6 +107,14 @@ describe.each(Object.values(ALICE_CHAPTERS))("Alice chapter $number", ({ chapter
         languages.hi!.cards.map(({ id, sentenceIds }) => [id, sentenceIds]),
       );
     }
+  });
+
+  it("reads a very long card aloud up to the last whole word that fits", () => {
+    const speech = cardSpeech({ headline: "Hello", body: "word ".repeat(200) });
+    expect(speech.length).toBeLessThanOrEqual(MAX_SPOKEN);
+    expect(speech).toMatch(/^Hello\nword .* word$/);
+    expect(cardSpeech({ headline: "अ".repeat(700), body: "" })).toHaveLength(MAX_SPOKEN);
+    expect(cardSpeech({ headline: "Hello", body: "One. Two." })).toBe("Hello\nOne. Two.");
   });
 
   it("has a start time for every spoken word, in order", () => {

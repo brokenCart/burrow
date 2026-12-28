@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { Moves } from "./move-book";
 
 const listeners = new Set<() => void>();
 const values = new Map<string, string | undefined>();
@@ -104,6 +105,17 @@ export const openedPassage = (bookId: string, cardId: string) => void addTo(open
 export function openedAll(bookId: string, cardIds: string[]) {
   const opened = toList(getStored(openedKey(bookId)));
   return cardIds.every((id) => opened.includes(id));
+}
+
+/** Moves the reader's place, and what they have finished and opened, to where that is in a new copy of the book. */
+export function movePlace(bookId: string, moves: Pick<Moves, "address" | "card" | "finished">) {
+  const place = getStored(placeKey(bookId));
+  if (place) setStored(placeKey(bookId), moves.address(place));
+  const change = (key: string, moved: (list: string[]) => string[]) => {
+    if (getStored(key)) setStored(key, JSON.stringify(moved(toList(getStored(key)))));
+  };
+  change(finishedKey(bookId), moves.finished);
+  change(openedKey(bookId), (cards) => cards.flatMap((id) => moves.card(id) ?? []));
 }
 
 /** On how many days the reader has read, and the last of them: "3 2026-12-27". */

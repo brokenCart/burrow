@@ -1,11 +1,17 @@
 import { type DBSchema, type IDBPDatabase, type IDBPTransaction, openDB, type StoreNames } from "idb";
 import type { LanguageCode } from "./config/languages";
 import { withHeading, withoutMarks, withoutMarksAround } from "./heading";
+import type { Moves } from "./move-book";
 import { cardSpeech } from "./spoken";
 import type { Book, Card, Chapter, Translation } from "./types";
 import { type Meaning, wordKey } from "./words";
 
-export type StoredBook = { book: Book; addedAt: number };
+export type StoredBook = {
+  book: Book;
+  addedAt: number;
+  /** Which version of READER read it, if it is an EPUB. Books added before the file was kept have none. */
+  readBy?: number;
+};
 
 /** What has been made so far for one chapter in one language. It grows batch by batch. */
 export type ChapterResult = { translations: Translation[]; cards: Card[] };
@@ -44,6 +50,8 @@ export type TranslatedNames = Record<string, string>;
 
 type ChapterKey = [bookId: string, chapterId: string, lang: LanguageCode];
 type ImageKey = [bookId: string, src: string];
+/** Safari refuses blobs in a private window, so the bytes are kept. Books added before this have blobs. */
+type StoredFile = Blob | { bytes: ArrayBuffer; type: string };
 type NamesKey = [bookId: string, lang: LanguageCode];
 type MeaningKey = [bookId: string, sentenceId: string, lang: LanguageCode, word: string];
 /** A recording, and when each of its words starts. No times means they could not be found. */
@@ -54,7 +62,7 @@ type WordKey = [bookId: string, lang: LanguageCode, wordLang: LanguageCode, word
 
 interface BurrowDB extends DBSchema {
   books: { key: string; value: StoredBook };
-  images: { key: ImageKey; value: Blob };
+  images: { key: ImageKey; value: StoredFile };
   chapters: { key: ChapterKey; value: ChapterResult };
   meanings: { key: MeaningKey; value: Meaning };
   audio: { key: AudioKey; value: StoredClip };
@@ -138,14 +146,88 @@ export async function closeDb() {
   (await open)?.close();
 }
 
+const toStored = async (blob: Blob): Promise<StoredFile> => ({ bytes: await blob.arrayBuffer(), type: blob.type });
+/** To be done before a transaction starts, which would end while it waits for the bytes. */
+const allToStored = (images: Map<string, Blob>) =>
+  Promise.all([...images].map(async ([src, blob]) => [src, await toStored(blob)] as const));
+
 /** Saves a book and its images together, or not at all. */
-export async function saveBook(book: Book, images: Map<string, Blob>) {
+export async function saveBook(book: Book, images: Map<string, Blob>, readBy?: number) {
+  const files = await allToStored(images);
   const tx = (await db()).transaction(["books", "images"], "readwrite");
   await Promise.all([
-    tx.objectStore("books").put({ book, addedAt: Date.now() }, book.id),
-    ...[...images].map(([src, blob]) => tx.objectStore("images").put(blob, [book.id, src])),
+    tx.objectStore("books").put({ book, addedAt: Date.now(), ...(readBy ? { readBy } : {}) }, book.id),
+    ...files.map(([src, kept]) => tx.objectStore("images").put(kept, [book.id, src])),
     tx.done,
   ]);
+}
+
+/** Notes which reader a book is as good as, and keeps its file for the next one. Without either, only the reader of the book can add the file. */
+export async function keepFile(bookId: string, readBy?: number, file?: Blob) {
+  const kept = file && (await toStored(file));
+  const tx = (await db()).transaction(["books", "images"], "readwrite");
+  const stored = await tx.objectStore("books").get(bookId);
+  if (stored) {
+    await tx.objectStore("books").put({ ...stored, readBy }, bookId);
+    if (kept) await tx.objectStore("images").put(kept, [bookId, EPUB_FILE]);
+  }
+  await tx.done;
+}
+
+/**
+ * Puts a new copy of a book in the place of the one that is here, and moves everything that was made
+ * for that to where it is in the new one, all together or not at all. Saved sentences and words are
+ * the reader's own, so they are kept even if the book has lost their place.
+ */
+export async function replaceBook(old: Book, book: Book, images: Map<string, Blob>, moves: Moves, readBy?: number) {
+  const files = await allToStored(images);
+  const tx = (await db()).transaction(["books", "images", "chapters", "meanings", "saved", "words"], "readwrite");
+  const all = IDBKeyRange.bound([book.id], [book.id, []]);
+  const [books, pictures, chapters, meanings, saved, words] = [
+    tx.objectStore("books"), tx.objectStore("images"), tx.objectStore("chapters"),
+    tx.objectStore("meanings"), tx.objectStore("saved"), tx.objectStore("words"),
+  ];
+  const stored = await books.get(book.id);
+  // Another tab may have done it already, and nothing can be moved twice.
+  if (!stored || JSON.stringify(stored.book) !== JSON.stringify(old)) throw new Error("The book has changed.");
+  await books.put({ book, addedAt: stored.addedAt, ...(readBy ? { readBy } : {}) }, book.id);
+  await pictures.delete(all);
+  for (const [src, kept] of files) await pictures.put(kept, [book.id, src]);
+
+  const results = new Map<string, { key: ChapterKey; value: ChapterResult }>();
+  for (const key of await chapters.getAllKeys(all)) {
+    for (const [chapterId, made] of moves.result((await chapters.get(key))!)) {
+      const place = `${chapterId} ${key[2]}`;
+      const { translations = [], cards = [] } = results.get(place)?.value ?? {};
+      results.set(place, {
+        key: [book.id, chapterId, key[2]],
+        value: { translations: [...translations, ...made.translations], cards: [...cards, ...made.cards] },
+      });
+    }
+  }
+  await chapters.delete(all);
+  for (const { key, value } of results.values()) await chapters.put(value, key);
+
+  const kept: { key: MeaningKey; value: Meaning }[] = [];
+  for (const key of await meanings.getAllKeys(all)) {
+    const sentenceId = moves.sentence(key[1]);
+    if (sentenceId) kept.push({ key: [key[0], sentenceId, key[2], key[3]], value: (await meanings.get(key))! });
+  }
+  await meanings.delete(all);
+  for (const { key, value } of kept) await meanings.put(value, key);
+
+  const passages = await saved.getAll(all);
+  await saved.delete(all);
+  for (const item of passages) {
+    const ids = item.sentenceIds.map(moves.sentence);
+    const moved = { ...item, sentenceIds: ids.every((id) => id !== undefined) ? ids : item.sentenceIds, href: moves.address(item.href) };
+    await saved.put(moved, savedKey(moved));
+  }
+  for (const key of await words.getAllKeys(all)) {
+    const item = (await words.get(key))!;
+    await words.put({ ...item, href: moves.address(item.href) }, key);
+  }
+  await tx.done;
 }
 
 /** Removes a book and everything made for it. */
@@ -188,8 +270,9 @@ function recordingsOf(book: Book | undefined, places: ChapterKey[], results: Cha
     cards.has(`${lang} ${text}`) || !!passages.get(lang)?.some((passage) => passage.includes(text));
 }
 
-/** Where a PDF is kept among the pictures of its book, so that it is removed with them. */
+/** Where the file of a book is kept among its pictures, so that it is removed with them. */
 export const PDF_FILE = "book.pdf";
+export const EPUB_FILE = "book.epub";
 
 /** Puts a chapter of a saved book in place of the one with the same ID, and returns the book. */
 export async function saveChapter(bookId: string, chapter: Chapter): Promise<Book> {
@@ -210,7 +293,10 @@ export async function listBooks(): Promise<StoredBook[]> {
   return books.sort((a, b) => b.addedAt - a.addedAt);
 }
 
-export const getImage = async (...key: ImageKey) => (await db()).get("images", key);
+export async function getImage(...key: ImageKey): Promise<Blob | undefined> {
+  const kept = await (await db()).get("images", key);
+  return !kept || kept instanceof Blob ? kept : new Blob([kept.bytes], { type: kept.type });
+}
 
 export const getChapter = async (...key: ChapterKey) => (await db()).get("chapters", key);
 

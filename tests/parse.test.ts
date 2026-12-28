@@ -3,6 +3,7 @@ import { JSDOM } from "jsdom";
 import JSZip from "jszip";
 import { beforeAll, describe, expect, it } from "vitest";
 import { bookLanguage } from "@/lib/epub/language";
+import { namesOfChapters } from "@/lib/chapter-names";
 import { type ParsedEpub, parseEpub } from "@/lib/epub/parse";
 import { fixSlips } from "@/lib/epub/slips";
 import type { Block, Chapter } from "@/lib/types";
@@ -555,9 +556,60 @@ describe("what comes before, after and around the chapters", () => {
     expect(await read({ praise: page(`<p>Praise for Test</p>${`<p>${long}</p>`.repeat(4)}`), ...story })).toHaveLength(3);
   });
 
+  it("leaves out marks of a wiki, but only in a book that comes from one", async () => {
+    const marks = "<p>&lt;poem> He left}} home.</p><p>class=\"wikitable \"</p><p>style=\"text-indent: 1cm;\">She stayed.</p>";
+    const [wiki] = await read({ one: page(`<h2>The Road</h2><span about="#mwt1"/>${marks}`) });
+    expect(text(wiki!)).toEqual(["He left home.", "She stayed."]);
+    const [other] = await read({ one: page("<h2>The Road</h2><p>Write a[[0]] and {{ name }}.</p>") });
+    expect(text(other!)).toEqual(["Write a[[0]] and {{ name }}."]);
+  });
+
   it("leaves out page numbers that are put in the margin", async () => {
     const [first] = await read({ one: page('<h2>The Road</h2><p><span style="position:absolute; left:1em">[ 16 ]</span>He left.</p>') });
     expect(text(first!)).toEqual(["He left."]);
+  });
+
+  describe("a very long chapter", () => {
+    const scene = (name: string, sentences = 400) => Array.from({ length: sentences }, (_, i) => `<p>He saw ${name} number ${i}.</p>`).join("");
+    const names = ["roads", "rivers", "seas", "hills", "towns"];
+    const summary = (chapters: Chapter[]) => chapters.map(({ part, title, blocks }) => [part, title, blocks.length]);
+
+    it("is split between its scenes, but not into short ones", async () => {
+      const long = page(`<h2>Part I</h2>${names.map((name) => scene(name)).join("<p> # </p>")}<hr/>${scene("last", 50)}`);
+      expect(summary(await read({ long, two: chapter("The Sea") }))).toEqual([
+        ...[400, 400, 400, 400, 450].map((length) => ["Part I", "", length]),
+        [undefined, "The Sea", 1],
+      ]);
+    });
+
+    it("is split at its small headings, which are then its titles", async () => {
+      const long = page(`<h1>Git Tools</h1><p>Hello.</p>${names.map((name) => `<h2>About ${name}</h2>${scene(name)}<h3>More</h3><aside><h2>Tip</h2><p>Rest.</p></aside>`).join("")}`);
+      const chapters = await read({ long, two: chapter("The Sea") });
+      expect(chapters.map(({ part, title }) => [part, title])).toEqual([
+        ...names.map((name) => ["Git Tools", `About ${name}`]), [undefined, "The Sea"],
+      ]);
+      expect(text(chapters[0]!).slice(0, 2)).toEqual(["Hello.", "He saw roads number 0."]);
+      expect(text(chapters[1]!)[0]).toBe("He saw rivers number 0.");
+    });
+
+    it("is split evenly at the ends of paragraphs if nothing says where", async () => {
+      const chapters = await read({ long: page(`<h2>Part I</h2>${scene("a", 2000)}`), two: chapter("The Sea") });
+      expect(summary(chapters)).toEqual([...Array(4).fill(["Part I", "", 500]), [undefined, "The Sea", 1]]);
+      expect(chapters.slice(0, 4).flatMap(text)).toEqual(Array.from({ length: 2000 }, (_, i) => `He saw a number ${i}.`));
+    });
+
+    it("doesn't shift the numbers of a book that numbers its chapters", async () => {
+      const long = page(`<h2>Chapter 1</h2>${names.map((name) => scene(name)).join("<hr/>")}`);
+      const chapters = await read({ long, two: chapter("Chapter 2"), three: chapter("Chapter 3") });
+      expect(namesOfChapters(chapters).map(({ part, number, title }) => part ?? number ?? title)).toEqual([...Array(5).fill("Chapter 1"), 2, 3]);
+      expect(chapters.map(({ title }) => title)).toEqual(["1/5", "2/5", "3/5", "4/5", "5/5", "Chapter 2", "Chapter 3"]);
+      const plain = await read({ long: page(`<h2>1</h2>${scene("a", 1600)}`), two: chapter("2"), three: chapter("3") });
+      expect(namesOfChapters(plain).slice(-2).map(({ number }) => number)).toEqual([2, 3]);
+    });
+
+    it("stays whole if it isn't that long", async () => {
+      expect(await read({ one: page(`<h2>Part I</h2>${scene("a", 700)}<hr/>${scene("b", 700)}`), two: chapter("The Sea") })).toHaveLength(2);
+    });
   });
 
   it("splits a very long book at lines that number its chapters", async () => {

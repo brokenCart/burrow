@@ -29,6 +29,19 @@ export function headingLines(doc: Document): Element[] {
   });
 }
 
+/** Marks of a wiki that were left in its text by mistake. Books about programs have some of them on purpose. */
+const WIKI_MARKS = /<\/?poem>|\{\{|\}\}|\[\[|\]\]|^\s*(class|style)="[^"]*"\s*[>|]?/g;
+
+export function removeWikiMarks(doc: Document) {
+  if (!doc.querySelector('[about^="#mwt"], [typeof^="mw:"]')) return;
+  const texts = doc.createTreeWalker(doc.body, 4 /* text */);
+  while (texts.nextNode()) {
+    const { nodeValue } = texts.currentNode;
+    const clean = nodeValue!.replace(WIKI_MARKS, "");
+    if (clean !== nodeValue) texts.currentNode.nodeValue = clean;
+  }
+}
+
 /** Takes out what isn't the author's text: what the page hides, links to the pages around it, and captions in headings. */
 export function removeExtras(doc: Document) {
   for (const element of doc.querySelectorAll("[style], [hidden]")) {

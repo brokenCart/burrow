@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { deleteBook, listBooks, type StoredBook } from "./db";
+import { SHELF } from "./shelf";
 import { forgetPlace, lastReadAt, placeKey, getStored } from "./stored";
 
 /** The list from the last time it was read, so that coming back to the library shows it at once. */
@@ -11,6 +12,10 @@ let known: StoredBook[] | undefined;
 export const booksChanged = () => {
   known = undefined;
 };
+
+/** Whether a book was read by an older Burrow that didn't keep its file, so that only the reader can bring its missing text. */
+export const needsFile = ({ book, readBy }: StoredBook) =>
+  !readBy && !book.chapters.some(({ pages }) => pages) && !SHELF.some(({ id }) => id === book.id);
 
 /** The book the reader was in last. If none has been opened yet, the one added last. */
 export function lastRead(books: StoredBook[]): StoredBook | undefined {
