@@ -26,9 +26,17 @@ it("balances a headline, without using more lines", () => {
   expect(even.lines).toEqual(["a cat sat on the", "mat today ok"]);
 });
 
-it("cuts a word only when even the smallest size is too wide, and never inside a letter", () => {
+it("never cuts a word that fits just to balance the lines", () => {
+  const fit = (text: string) => fitText(text, { width: 200, height: 400 }, { ...sizes, most: 20, balance: true }, measure).lines;
+  expect(fit("extraordinarily good day")).toEqual(["extraordinarily", "good day"]);
+  expect(fit("she was extraordinarily small")).toEqual(["she was", "extraordinarily", "small"]);
+});
+
+it("cuts a word only when even the smallest size is too wide, with a hyphen, and never inside a letter", () => {
   const { size, lines } = fitText("किकिकिकिकिकि", { width: 40, height: 400 }, sizes, measure);
-  expect([size, lines]).toEqual([20, ["किकिकिकि", "किकि"]]);
+  expect([size, lines]).toEqual([20, ["किकिकि-", "किकिकि"]]);
+  const long = fitText("so unbelievable it was", { width: 80, height: 400 }, { ...sizes, balance: true }, measure);
+  expect(long.lines).toEqual(["so", "unbelie-", "vable it", "was"]);
 });
 
 it("shortens a long book title", () => {

@@ -3,13 +3,14 @@ export type Measure = (text: string, size: number) => number;
 
 export type Fitted = { lines: string[]; size: number; lineHeight: number; height: number };
 
+const wordsIn = (text: string) => text.split(/\s+/).filter(Boolean);
 const letters = (text: string) => [...new Intl.Segmenter().segment(text)].map(({ segment }) => segment);
 
-/** Cuts a text into lines no wider than the space. Only a word that is wider than that by itself is cut. */
+/** Cuts a text into lines no wider than the space. Only a word that is wider than that by itself is cut, with a hyphen. */
 function wrap(text: string, width: number, widthOf: (text: string) => number): string[] {
   const lines: string[] = [];
   let line = "";
-  for (const word of text.split(/\s+/).filter(Boolean)) {
+  for (const word of wordsIn(text)) {
     const longer = line ? `${line} ${word}` : word;
     if (widthOf(longer) <= width) {
       line = longer;
@@ -18,8 +19,9 @@ function wrap(text: string, width: number, widthOf: (text: string) => number): s
     if (line) lines.push(line);
     line = "";
     for (const letter of widthOf(word) <= width ? [word] : letters(word)) {
-      if (line && widthOf(line + letter) > width) {
-        lines.push(line);
+      // The line needs room for the hyphen too.
+      if (line && widthOf(`${line}${letter}-`) > width) {
+        lines.push(`${line}-`);
         line = "";
       }
       line += letter;
@@ -31,7 +33,9 @@ function wrap(text: string, width: number, widthOf: (text: string) => number): s
 /** The narrowest lines that are still as few, so that the last one isn't a single word. */
 function balanced(text: string, width: number, widthOf: (text: string) => number): string[] {
   const best = wrap(text, width, widthOf);
-  let [low, high] = [width / 2, width];
+  // No narrower than the longest word. Cutting it would not always add a line, so counting them doesn't notice.
+  const longest = Math.max(0, ...wordsIn(text).map(widthOf));
+  let [low, high] = [Math.max(width / 2, Math.min(longest, width)), width];
   while (high - low > 4) {
     const middle = (low + high) / 2;
     if (wrap(text, middle, widthOf).length > best.length) low = middle;
@@ -53,7 +57,7 @@ export function fitText(
     const lines = (sizes.balance ? balanced : wrap)(text, space.width, widthOf);
     const lineHeight = Math.round(size * sizes.lineHeight);
     const height = lines.length * lineHeight;
-    const whole = text.split(/\s+/).every((word) => widthOf(word) <= space.width);
+    const whole = wordsIn(text).every((word) => widthOf(word) <= space.width);
     if (smallest || (whole && height <= space.height)) return { lines, size, lineHeight, height };
   }
 }
