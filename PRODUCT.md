@@ -61,7 +61,7 @@ The cards lead people into the book; they don't replace it. Every card links to 
 - **Input:** EPUB and PDF, scanned or not. A PDF is cut into chapters of at most 20 whole pages on the device, and Document AI reads a chapter's pages when it is first opened. Pictures, tables and footnotes in a PDF are left out.
 - **Privacy:** books are parsed in the browser and stored in IndexedDB. Only the text being processed, or the pages of a PDF, is sent to the server. Sarvam keeps those pages for up to 45 days, and the privacy policy says so. The server saves usage counts only, never names, emails or book text.
 - **Sign-in:** none for opening the app or using the Alice demo. Google sign-in is required for anything that calls Sarvam live, and is requested at that moment with a one-line reason.
-- **Starting limits per user per day:** 3 chapters, 50 word meanings, 20 audio clips, 40 pages of PDFs, 300 names of books and chapters. A site-wide cap of ₹50 a day also applies. Requests that fail don't count, up to 20 a day. Limits reset at midnight IST; anything already generated stays readable.
+- **Limits per user per day:** 6 chapters, 100 word meanings, 40 audio clips, 60 pages of PDFs, 300 names of books and chapters. A site-wide cap of ₹150 a day also applies. Requests that fail don't count, up to 20 a day. Limits reset at midnight IST; anything already generated stays readable.
 - **Card truth:** cards say only what their source sentences say. Sarvam Prism checks each new card against them before it is shown. A headline in quotation marks must translate a real line.
 - **Pictures:** the book's own illustrations only; no generated images. A scene without one gets a typographic card.
 - **Failures:** show the real error, never placeholder results.

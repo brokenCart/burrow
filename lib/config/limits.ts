@@ -2,13 +2,13 @@
 export const LIMITS = {
   /** For each signed-in reader. */
   perDay: {
-    chapters: 3,
-    meanings: 50,
-    clips: 20,
+    chapters: 6,
+    meanings: 100,
+    clips: 40,
     /** Names of books, authors and chapters to translate. About ₹0.05 each. */
     names: 300,
     /** Pages of a PDF to read. A chapter has 20 at most. */
-    pages: 40,
+    pages: 60,
   },
   /**
    * A request that fails doesn't count, but Sarvam may still charge for it. After this many
@@ -22,7 +22,7 @@ export const LIMITS = {
    */
   charactersPerChapter: 40_000,
   /** Across all readers with limits. Every call of theirs stops here. */
-  siteRupeesPerDay: 50,
+  siteRupeesPerDay: 150,
 } as const;
 
 /** What Sarvam charges, from https://docs.sarvam.ai/api/getting-started/pricing on 27 December 2026. */
