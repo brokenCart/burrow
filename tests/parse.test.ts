@@ -94,6 +94,63 @@ describe("other EPUBs", () => {
     expect(text(book.chapters[0]!)).toEqual(["Some text here."]);
   });
 
+  it("closes every kind of tag, so that an empty one doesn't swallow the chapter", async () => {
+    const data = await makeEpub({
+      a: page(`<h1>One</h1><section/><p>Before.</p><iframe src="ad.html"/><p>After<br/>it.</p><h3/><hr/><p>The end.</p>`),
+    });
+    const { book } = await parseEpub(data, "b", dom);
+    expect(text(book.chapters[0]!)).toEqual(["Before.", "After it.", "The end."]);
+  });
+
+  it("opens a book with links that make no sense", async () => {
+    const data = await makeEpub({
+      a: page(`<h1>One</h1><p>Before.</p><img src="50%.png"/><img src="//[broken"/><p><a href="b.xhtml#100%">After.</a> And on it goes.</p>`),
+    });
+    const { book } = await parseEpub(data, "b", dom);
+    expect(text(book.chapters[0]!)).toEqual(["Before.", "[OPS/text/50%.png]", "After. And on it goes."]);
+  });
+
+  it("finds files whose own names have the codes of a link in them", async () => {
+    const zip = await JSZip.loadAsync(await makeEpub({ "a%20b": page(`<h1>One</h1><p>Some text.</p><img src="c%20d.png"/>`) }));
+    zip.file("OPS/text/c%20d.png", "picture");
+    const { book, readImage } = await parseEpub(await zip.generateAsync({ type: "uint8array" }), "b", dom);
+    expect(text(book.chapters[0]!)).toEqual(["Some text.", "[OPS/text/c d.png]"]);
+    expect(await readImage("OPS/text/c d.png")).toHaveLength(7);
+  });
+
+  describe("with locked files", () => {
+    const lock = async (uri: string, algorithm: string) => {
+      const zip = await JSZip.loadAsync(await makeEpub({ a: page("<h1>One</h1><p>Some text.</p>") }));
+      zip.file(
+        "META-INF/encryption.xml",
+        `<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#"><enc:EncryptedData>
+        <enc:EncryptionMethod Algorithm="${algorithm}"/><enc:CipherData><enc:CipherReference URI="${uri}"/></enc:CipherData></enc:EncryptedData></encryption>`,
+      );
+      return parseEpub(await zip.generateAsync({ type: "uint8array" }), "b", dom);
+    };
+
+    it("refuses a book that is copy-protected", () =>
+      expect(lock("OPS/text/a.xhtml", "http://www.w3.org/2001/04/xmlenc#aes128-cbc")).rejects.toThrow("copy-protected"));
+    it("opens one whose fonts are scrambled, or a picture locked", async () => {
+      expect((await lock("OPS/f.otf", "http://www.idpf.org/2008/embedding")).book.chapters).toHaveLength(1);
+      expect((await lock("OPS/p.png", "http://www.w3.org/2001/04/xmlenc#aes128-cbc")).book.chapters).toHaveLength(1);
+    });
+  });
+
+  it("reads a heading on two lines as two parts", async () => {
+    const data = await makeEpub({ a: page("<h2>CHAPTER I<br/>DOWN THE ROAD</h2><p>It rained.</p>") });
+    expect((await parseEpub(data, "b", dom)).book.chapters[0]!.title).toBe("CHAPTER I DOWN THE ROAD");
+  });
+
+  it("leaves out page numbers, soft hyphens and the names of drawings", async () => {
+    const data = await makeEpub({
+      a: page(`<h1>One</h1><p>The war <span epub:type="pagebreak" id="p12">12</span>began in <span class="pagenum"><a id="p13">[Pg 13]</a></span>an extra\u00ADordi&#173;nary spring.</p>
+        <svg><title>A rule</title><desc>A line</desc></svg><p>In <span class="year">1914</span> it <span class="pagebreak">really began</span>.</p>`),
+    });
+    const { book } = await parseEpub(data, "b", dom);
+    expect(text(book.chapters[0]!)).toEqual(["The war began in an extraordinary spring.", "In 1914 it really began."]);
+  });
+
   it("follows the spine's order and skips pages without a chapter", async () => {
     const data = await makeEpub(
       { a: page("<h2>First</h2><p>Text one.</p>"), cover: page(`<img src="c.jpg"/>`), b: page("<h2>Second</h2><p>Text two.</p>") },

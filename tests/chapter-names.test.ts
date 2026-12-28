@@ -45,6 +45,14 @@ describe("chapterNames", () => {
     expect(chapterNames(["भाग 2 जीवन के"])).toEqual([{ number: 1, title: "भाग 2 जीवन के" }]);
   });
 
+  it("knows headings that are only a number", () => {
+    expect(chapterNames(["Prologue", "1", "2."])).toEqual([{ title: "Prologue" }, { number: 1, title: "" }, { number: 2, title: "" }]);
+    expect(chapterNames(["I", "II", "The Road"])).toEqual([{ number: 1, title: "" }, { number: 2, title: "" }, { title: "The Road" }]);
+    // One is more likely a title, and so are years.
+    expect(chapterNames(["The Storm", "I"])).toEqual([{ number: 1, title: "The Storm" }, { number: 2, title: "I" }]);
+    expect(chapterNames(["1914", "1915"])).toEqual([{ number: 1, title: "1914" }, { number: 2, title: "1915" }]);
+  });
+
   it("counts the chapters of a book that has no numbers", () => {
     expect(chapterNames(["The Storm", ""])).toEqual([{ number: 1, title: "The Storm" }, { number: 2, title: "" }]);
   });

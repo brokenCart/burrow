@@ -16,6 +16,24 @@ export function removeNoteMarks(doc: Document) {
   }
 }
 
+/** What some programs and Project Gutenberg call the places where a page of the printed book began. */
+const PAGE_MARK = /(^|\s)(pagebreak|doc-pagebreak|page-?num(ber)?|page-?no|x-ebookmaker-pageno)(\s|$)/i;
+const PAGE_NUMBER = /^[[({]?\s*(p(age|g)?\b\.?)?\s*(\p{Nd}{1,4}|[ivxlc]{1,7})\s*[\])}]?$/iu;
+
+/**
+ * Empties the page numbers of the printed book, which can come in the middle of a sentence.
+ * The elements stay, because the contents may lead to them.
+ */
+export function removePageNumbers(doc: Document) {
+  for (const element of doc.querySelectorAll("span, a, div, p")) {
+    const kind = ["epub:type", "role", "class"].map((name) => element.getAttribute(name) ?? "").join(" ");
+    if (!PAGE_MARK.test(kind) || !PAGE_NUMBER.test(collapse(element.textContent ?? ""))) continue;
+    for (const node of [element, ...element.querySelectorAll("*")]) {
+      for (const child of node.childNodes) if (child.nodeType === 3) child.nodeValue = "";
+    }
+  }
+}
+
 function isNoteMark(element: Element): boolean {
   const link = element.matches("a") ? element : element.querySelector("a[href]");
   // Without a link it could be a power, as in 10².

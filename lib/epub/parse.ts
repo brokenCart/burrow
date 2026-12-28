@@ -1,10 +1,11 @@
 import JSZip from "jszip";
 import { isSameTitle } from "../chapter-names";
+import { decoded } from "../decoded";
 import { withHeading } from "../heading";
 import type { Block, Book, Chapter, Sentence, TextRange } from "../types";
 import { collapse, type Entry, isChapterLabel, isForReading, isOnlyLabel, readContents, resolveLink, takeChapterList, withoutStop } from "./contents";
 import { bookLanguage, checkedLanguage } from "./language";
-import { removeNoteMarks } from "./notes";
+import { removeNoteMarks, removePageNumbers } from "./notes";
 import { splitSentences } from "./sentences";
 import { fixSlips } from "./slips";
 
@@ -20,7 +21,7 @@ export type ParsedEpub = {
 const BLOCK_TAGS = new Set(
   "address article aside blockquote body dd div dl dt figcaption figure footer h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre section table tbody td th tr ul".split(" "),
 );
-const SKIP_TAGS = new Set(["script", "style", "head", "template", "nav"]);
+const SKIP_TAGS = new Set(["script", "style", "head", "template", "nav", "title", "desc"]);
 
 export async function parseEpub(
   data: ArrayBuffer | Uint8Array,
@@ -31,8 +32,11 @@ export async function parseEpub(
 ): Promise<ParsedEpub> {
   const zip = await JSZip.loadAsync(data);
 
+  // Some programs leave the codes of a link, such as %20, in the names of the files themselves.
+  const fileNames = new Map(Object.keys(zip.files).map((name) => [decoded(name), name]));
+  const fileAt = (path: string) => zip.file(path) ?? zip.file(fileNames.get(path) ?? path);
   const readText = async (path: string) => {
-    const file = zip.file(path);
+    const file = fileAt(path);
     if (!file) throw new Error(`This EPUB is missing a file: ${path}`);
     return file.async("string");
   };
@@ -68,6 +72,8 @@ export async function parseEpub(
     ? readContents(dom.parseFromString(isNcx ? contentsText : toHtml(contentsText), isNcx ? "text/xml" : "text/html"), contentsPath!)
     : [];
 
+  const locked = lockedFiles(dom.parseFromString(await readText("META-INF/encryption.xml").catch(() => "<none/>"), "text/xml"));
+
   const pages: { doc: Document; path: string }[] = [];
   for (const ref of byTag(opf, "itemref")) {
     if (ref.getAttribute("linear") === "no") continue;
@@ -78,10 +84,14 @@ export async function parseEpub(
     // A page that is listed but missing is no reason to refuse the rest of the book.
     const source = await readText(path).catch(() => undefined);
     if (source === undefined) continue;
+    if (locked.has(path)) throw new Error("This EPUB is copy-protected.");
     const doc = dom.parseFromString(toHtml(source), "text/html");
     // Project Gutenberg's notices and licence are not part of the book.
     for (const notice of doc.querySelectorAll(".pg-boilerplate, #pg-header, #pg-footer")) notice.remove();
+    // "CHAPTER I<br/>THE ROAD" is two lines, and not "CHAPTER ITHE ROAD".
+    for (const line of doc.querySelectorAll("br")) line.after(" ");
     removeNoteMarks(doc);
+    removePageNumbers(doc);
     const isContents = isContentsPage(doc);
     // These come first, because they can say more than "Chapter I".
     entries.unshift(...takeChapterList(doc, path));
@@ -114,11 +124,21 @@ export async function parseEpub(
       chapters,
     },
     async readImage(src) {
-      const file = zip.file(src);
+      const file = fileAt(src);
       if (!file) throw new Error(`This EPUB is missing an image: ${src}`);
       return file.async("uint8array");
     },
   };
+}
+
+/** The files that can't be read without the shop's key. Fonts are often scrambled in a book that isn't protected. */
+function lockedFiles(encryption: Document): Set<string> {
+  const locked = byTag(encryption, "EncryptedData").filter((data) => {
+    const method = [...data.children].find(({ localName }) => localName === "EncryptionMethod")?.getAttribute("Algorithm") ?? "";
+    return !/idpf\.org\/2008\/embedding|adobe\.com\/pdf\/enc/.test(method);
+  });
+  const files = locked.flatMap((data) => [...data.getElementsByTagNameNS("*", "CipherReference")]);
+  return new Set(files.map((file) => decoded(file.getAttribute("URI") ?? "")));
 }
 
 /** A page that is mostly links, apart from its headings, lists the chapters rather than being one. */
@@ -406,13 +426,19 @@ function toSentences(run: Run, paragraphId: string, lang: string): Sentence[] {
 /**
  * EPUB pages are XHTML but often malformed, so they are read with the forgiving
  * HTML parser. It ignores self-closing syntax, which would let an empty
- * <title/> or <a id="x"/> swallow the text after it.
+ * <title/> or <a id="x"/> swallow the text after it. Soft hyphens only say where a
+ * word may be split, and would keep it from being found or read aloud as one word.
  */
 function toHtml(xhtml: string): string {
   return xhtml
     .replace(/^\uFEFF?\s*<\?xml[^>]*\?>/, "")
-    .replace(/<(title|script|style|a|span|div|p|em|i|b)(\s[^<>]*)?\/>/gi, "<$1$2></$1>");
+    .replace(/\u00AD|&(shy|#173|#xad);/gi, "")
+    .replace(SELF_CLOSED, (tag, name: string, rest = "") => (NEVER_CLOSED.has(name.toLowerCase()) ? tag : `<${name}${rest}></${name}>`));
 }
+
+const SELF_CLOSED = /<([a-z][\w:.-]*)(\s[^<>]*)?\/>/gi;
+/** The elements that are always empty in HTML, and have no closing tag. */
+const NEVER_CLOSED = new Set("area base br col embed hr img image input link meta param source track wbr".split(" "));
 
 const byTag = (doc: Document, name: string) => [...doc.getElementsByTagNameNS("*", name)];
 

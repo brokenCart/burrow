@@ -1,3 +1,5 @@
+import { decoded } from "../decoded";
+
 /** A place where a chapter may start: a page, or an element in it, and what the contents call it. */
 export type Entry = { path: string; fragment: string; label: string };
 
@@ -37,11 +39,15 @@ export const collapse = (text: string) => text.replace(/\s+/g, " ").trim();
 export const withoutStop = (text: string) => collapse(text).replace(/(?<=\p{L}{3})\.$/u, "");
 const textOf = (node: Node | null | undefined) => collapse(node?.textContent ?? "");
 
-/** Returns undefined for links that leave the book. */
+/** Returns undefined for links that leave the book, or that make no sense. */
 export function resolveLink(from: string, href: string): { path: string; fragment: string } | undefined {
   if (/^[a-z][a-z\d+.-]*:/i.test(href)) return undefined;
-  const url = new URL(href, `epub:///${from.split("/").map(encodeURIComponent).join("/")}`);
-  return { path: decodeURIComponent(url.pathname).replace(/^\/+/, ""), fragment: decodeURIComponent(url.hash.slice(1)) };
+  try {
+    const url = new URL(href, `epub:///${from.split("/").map(encodeURIComponent).join("/")}`);
+    return { path: decoded(url.pathname).replace(/^\/+/, ""), fragment: decoded(url.hash.slice(1)) };
+  } catch {
+    return undefined;
+  }
 }
 
 /**
