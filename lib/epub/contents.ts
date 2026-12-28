@@ -31,8 +31,16 @@ export const isOnlyLabel = (text: string) => text.length < 60 && numberedLabel(t
 
 /** Parts of a book that are not for reading, and that nobody should spend a chapter on. */
 const NOT_READING =
-  /^(start|(half[- ]?)?title( page)?|cover( page)?|copyright.*|colophon|imprint|dedication|also by.*|((table|list) of )?(contents|chapters|illustrations|plates)|transcriber.{0,2}s?.? notes?)\W*$/i;
+  /^(start|(half[- ]?)?title( ?page)?|cover( page)?|copyright.*|colophon|imprint|dedications?|also by.*|by the same author|praise for.*|((table|list) of )?(contents|chapters|illustrations|plates)|list of (figures|tables)|(original )?transcriber.{0,2}s?.? notes?|licen[cs]e|(\w+ )?edition|publisher|contributors|index|about the publishers?|(a )?note on the type|newsletter.*|safari\W+books online|how to contact us)\W*$/i;
 export const isForReading = (title: string) => !NOT_READING.test(title);
+/**
+ * A dedication or a title page is never long. If it seems to be, the book itself follows under the
+ * same heading. An index, a licence or a list can be long.
+ */
+export const isAlwaysShort = (title: string) =>
+  !isForReading(title) && !/index|contents|list|chapters|illustrations|plates|licen[cs]e|copyright|contributors|transcriber/i.test(title);
+/** In characters. */
+export const LONGEST_DEDICATION = 20_000;
 
 /** Also takes out marks for the direction of text, which can't be seen. */
 export const collapse = (text: string) => text.replace(/[\u200E\u200F]/g, "").replace(/\s+/g, " ").trim();
@@ -54,13 +62,13 @@ export function resolveLink(from: string, href: string): { path: string; fragmen
 /**
  * Reads the EPUB's own table of contents: nav in EPUB 3, or toc.ncx in EPUB 2.
  * Entries inside others are often sections of a chapter, so they only count if they
- * are chapters themselves, as when a book is divided into parts.
+ * are chapters themselves, as when a book is divided into parts, or if all of them are asked for.
  */
-export function readContents(doc: Document, path: string): Entry[] {
+export function readContents(doc: Document, path: string, all = false): Entry[] {
   const entries: Entry[] = [];
   const add = (href: string | null | undefined, label: string, depth: number) => {
     const target = href && resolveLink(path, href);
-    if (target && label && (depth === 1 || isChapterLabel(label))) entries.push({ ...target, label });
+    if (target && label && (all || depth === 1 || isChapterLabel(label))) entries.push({ ...target, label });
   };
 
   const depthIn = (element: Element, name: string) => {
@@ -85,7 +93,7 @@ export function readContents(doc: Document, path: string): Entry[] {
  * EPUB's own contents leave out. Takes the list away, because it is not text to read.
  */
 export function takeChapterList(doc: Document, path: string): Entry[] {
-  const links = [...doc.querySelectorAll("a[href]")].filter((link) => isChapterLabel(textOf(link)));
+  const links = [...doc.querySelectorAll("a[href]")].filter((link) => isChapterLabel(textOf(link)) && startsLine(link));
   // One or two are only mentions of another chapter.
   if (links.length < 3) return [];
   const entries = links.flatMap((link) => {
@@ -97,6 +105,17 @@ export function takeChapterList(doc: Document, path: string): Entry[] {
     if (holder && textOf(holder).length < 200 * holder.querySelectorAll("a[href]").length) holder.remove();
   }
   return entries;
+}
+
+/** Whether a link comes first in its line. In "as we saw in Chapter 4" it doesn't, and that is no list. */
+function startsLine(link: Element): boolean {
+  const holder = link.closest("li, tr, p, div, body")!;
+  const before = link.ownerDocument.createRange();
+  before.setStart(holder, 0);
+  before.setEndBefore(link);
+  const lines = [...holder.querySelectorAll("br")].filter((line) => line.compareDocumentPosition(link) & 4);
+  if (lines.length) before.setStartAfter(lines.at(-1)!);
+  return !/[\p{L}\p{N}]/u.test(before.toString());
 }
 
 /** The whole line that a link is in, such as "CHAPTER I.—The Cyclone", without a page number. */

@@ -27,7 +27,9 @@ const PAGE_NUMBER = /^[[({]?\s*(p(age|g)?\b\.?)?\s*(\p{Nd}{1,4}|[ivxlc]{1,7})\s*
 export function removePageNumbers(doc: Document) {
   for (const element of doc.querySelectorAll("span, a, div, p")) {
     const kind = ["epub:type", "role", "class"].map((name) => element.getAttribute(name) ?? "").join(" ");
-    if (!PAGE_MARK.test(kind) || !PAGE_NUMBER.test(collapse(element.textContent ?? ""))) continue;
+    // Wikisource only puts them in the margin.
+    const isInMargin = /position:\s*absolute/.test(element.getAttribute("style") ?? "");
+    if (!(PAGE_MARK.test(kind) || isInMargin) || !PAGE_NUMBER.test(collapse(element.textContent ?? ""))) continue;
     for (const node of [element, ...element.querySelectorAll("*")]) {
       for (const child of node.childNodes) if (child.nodeType === 3) child.nodeValue = "";
     }

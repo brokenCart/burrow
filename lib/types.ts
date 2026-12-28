@@ -20,6 +20,8 @@ export type Chapter = {
   id: string;
   /** What the book's contents call it. */
   title: string;
+  /** The part of the book it is in, if chapters in other parts have the same title: the play that "Act I" belongs to. */
+  part?: string;
   /** The line it opens with, if the book marks that as a heading. */
   heading?: string;
   /** The first and last page, counted from 1, if the book is a PDF. */

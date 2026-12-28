@@ -53,7 +53,7 @@ export function namesOfChapters(chapters: Chapter[]): ChapterName[] {
     const named = openings.filter(Boolean).length >= 0.8 * openings.length;
     openings.forEach((opening, i) => result.push({ number: names[start + i]!.number, title: (named && opening) || "", part: title }));
   }
-  return result;
+  return result.map((name, i) => ({ ...name, ...(!name.part && chapters[i]!.part ? { part: chapters[i]!.part } : {}) }));
 }
 
 /** The line a chapter opens with, if the book marks it as a heading, or if it is short and has no full stop. */

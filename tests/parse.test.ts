@@ -28,6 +28,16 @@ async function makeEpub(pages: Record<string, string>, spine = Object.keys(pages
   return zip.generateAsync({ type: "uint8array" });
 }
 
+/** Adds contents that link to whole pages. */
+async function withContents(data: Uint8Array, labels: Record<string, string>) {
+  const zip = await JSZip.loadAsync(data);
+  const opf = await zip.file("OPS/book.opf")!.async("string");
+  const item = `<item id="n" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>`;
+  const links = Object.entries(labels).map(([name, label]) => `<li><a href="text/${name}.xhtml">${label}</a></li>`).join("");
+  zip.file("OPS/book.opf", opf.replace("<manifest>", `<manifest>${item}`)).file("OPS/nav.xhtml", page(`<nav epub:type="toc"><ol>${links}</ol></nav>`));
+  return zip.generateAsync({ type: "uint8array" });
+}
+
 const page = (body: string, head = "<title>t</title>") =>
   `<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head>${head}</head><body>${body}</body></html>`;
 
@@ -467,5 +477,106 @@ describe("slips in the typing", () => {
 
   it("leaves doubled letters, and marks that can be doubled on purpose", () => {
     for (const text of ["ਸੱਸ ਤੇ ਮੱਮਾ", "पक्का", "ക്ഷ്്", "अ॑॑", "नन्हा"]) expect(fixSlips(text, "hi").text).toBe(text);
+  });
+});
+
+describe("what comes before, after and around the chapters", () => {
+  const read = async (pages: Record<string, string>) => (await parseEpub(await makeEpub(pages), "x", dom)).book.chapters;
+  const titles = async (pages: Record<string, string>) => (await read(pages)).map(({ title }) => title);
+  const chapter = (title: string, body = "He went down to the river.") => page(`<h2>${title}</h2><p>${body}</p>`);
+  const story = { one: chapter("The Road"), two: chapter("The River"), three: chapter("The Sea") };
+  const long = "The old man had walked along this road every day of his life, and he knew each stone of it. ".repeat(3);
+
+  it("leaves out a page named after the book with only its licence or its list of chapters", async () => {
+    const licence = page("<h1>Test</h1><p>See https://creativecommons.org/licenses/by/4.0</p>");
+    const list = page("<h1>Test</h1><p>The Road</p><p>The River</p><p>The Sea</p>");
+    expect(await titles({ licence, ...story })).toEqual(["The Road", "The River", "The Sea"]);
+    expect(await titles({ list, ...story })).toEqual(["The Road", "The River", "The Sea"]);
+  });
+
+  it("keeps such a page if it has a foreword", async () => {
+    const foreword = page(`<h1>Test</h1><p>© 1940</p>${`<p>${long}${long}</p>`.repeat(3)}`);
+    expect(await titles({ foreword, ...story })).toHaveLength(4);
+  });
+
+  it("leaves out pages that the book says are not for reading, and keeps sections called Figures", async () => {
+    const setApart = page(`<section epub:type="copyright-page"><h2>Droits</h2><p>Tous droits.</p></section>`);
+    expect(await titles({ setApart, ...story, index: chapter("Index"), figures: chapter("Figures") })).toEqual([
+      "The Road", "The River", "The Sea", "Figures",
+    ]);
+  });
+
+  it("leaves out the whole book on one page if each chapter follows on its own", async () => {
+    const bodies = ["a", "b", "c"].map((name) =>
+      Array.from({ length: 20 }, (_, i) => `<p>This is sentence ${name}${i} of a long story about a man who lived by the river.</p>`).join(""),
+    );
+    const [one, two, three] = bodies.map((body, i) => page(`<h2>Story ${"ABC"[i]}</h2>${body}`));
+    const whole = page(`<h2>All</h2>${bodies.join("")}`);
+    const pages = { one: one!, two: two!, three: three! };
+    expect(await titles({ whole, ...pages })).toEqual(["Story A", "Story B", "Story C"]);
+    // The last chapter is only on that page.
+    const longer = page(`<h2>All</h2>${bodies.join("")}<p>The End</p><p>${long}</p>`);
+    const chapters = await read({ longer, ...pages });
+    expect(chapters.map(({ title }) => title)).toEqual(["Story A", "Story B", "Story C", "The End"]);
+    expect(text(chapters[3]!).join(" ")).toContain("he knew each stone");
+  });
+
+  it("says which play an act belongs to, but not for what follows the last one", async () => {
+    const play = (name: string) => page(`<h1>${name}</h1><p><a href="#x">Act I</a> <a href="#y">Act II</a></p>`);
+    const chapters = await read({
+      hamlet: play("Hamlet"), h1: chapter("Act I"), h2: chapter("Act II"),
+      lear: page("<h1>King Lear</h1>"), l1: chapter("Act I"), l2: chapter("Act II"), poem: chapter("A Poem"),
+    });
+    expect(chapters.map(({ title, part }) => [part, title])).toEqual([
+      ["Hamlet", "Act I"], ["Hamlet", "Act II"], ["King Lear", "Act I"], ["King Lear", "Act II"], [undefined, "A Poem"],
+    ]);
+  });
+
+  it("keeps the book when it follows the dedication on the same page", async () => {
+    const novel = `<p>${long}</p>`.repeat(90);
+    expect(await titles({ one: page(`<h2>Dedication:</h2><p>For Ann.</p><h3>Part I: The Road</h3>${novel}`), two: chapter("The Sea") })).toEqual(["Part I: The Road", "The Sea"]);
+    const [first] = await read({ one: page(`<h2>Dedication</h2><p>For Ann.</p>${novel}`), two: chapter("The Sea") });
+    expect(text(first!)).toHaveLength(91);
+    expect(first!.title).toBe("");
+    expect(await titles({ one: page("<h2>Dedication</h2><p>For Ann.</p>"), two: chapter("The Sea") })).toEqual(["The Sea"]);
+    expect(await titles({ index: page(`<h2>Index</h2><h3>A</h3>${novel}`), two: chapter("The Sea") })).toEqual(["The Sea"]);
+  });
+
+  it("starts a chapter above a heading that only stands over its notes", async () => {
+    const data = await makeEpub({ one: page(`<p>${long}</p><p>He left.</p><h2>Notes</h2><p>1. A road.</p>`), two: page(`<p>${long}</p><h2>Notes</h2><p>2. A sea.</p>`) });
+    const { chapters } = (await parseEpub(await withContents(data, { one: "The Road", two: "The Sea" }), "x", dom)).book;
+    expect(chapters.map(({ title }) => title)).toEqual(["The Road", "The Sea"]);
+    expect(text(chapters[0]!).at(-1)).toContain("A road.");
+  });
+
+  it("keeps a foreword without a heading, but not a cover or a page about the rights", async () => {
+    expect(await read({ foreword: page(`<p>${long}</p>`.repeat(3)), ...story })).toHaveLength(4);
+    expect(await read({ cover: page("<p>Test</p>"), rights: page(`<p>All rights reserved. ${long}</p>`.repeat(4)), ...story })).toHaveLength(3);
+    expect(await read({ praise: page(`<p>Praise for Test</p>${`<p>${long}</p>`.repeat(4)}`), ...story })).toHaveLength(3);
+  });
+
+  it("leaves out page numbers that are put in the margin", async () => {
+    const [first] = await read({ one: page('<h2>The Road</h2><p><span style="position:absolute; left:1em">[ 16 ]</span>He left.</p>') });
+    expect(text(first!)).toEqual(["He left."]);
+  });
+
+  it("splits a very long book at lines that number its chapters", async () => {
+    const body = "<p>He went to the river. She stayed at home.</p>".repeat(160);
+    const chapters = await read({ all: page(`<h1>Test</h1>${`<p>${long}</p>`.repeat(3)}<p>=== Text</p>${[1, 2, 3].map((n) => `<p>${n}.</p>${body}`).join("")}`) });
+    expect(chapters.map(({ title }) => title.replace(".", ""))).toEqual(["", "1", "2", "3"]);
+    expect(text(chapters[1]!)[0]).toBe("He went to the river. She stayed at home.");
+  });
+
+  it("splits a very long book without headings at the lines that look like one", async () => {
+    const story = (name: string) => `<div style="text-align:center"><b>${name}</b></div>${"<p>He went to the river. She stayed at home.</p>".repeat(160)}`;
+    const chapters = await read({ all: page(`<h1>Test</h1>${["The Road", "The River", "The Sea"].map(story).join("")}`) });
+    expect(chapters.map(({ title }) => title)).toEqual(["The Road", "The River", "The Sea"]);
+  });
+
+  it("does not take a mention of a chapter for a list of them, or a video for text", async () => {
+    const one = page(`<h2>The Road</h2><p>As we saw in <a href="two.xhtml">Chapter 4</a>, he left.</p><video src="a.mp4">Your browser is too old.</video>`);
+    const [first, second] = await read({ one, two: chapter("The River") });
+    expect([first!.title, second!.title]).toEqual(["The Road", "The River"]);
+    expect(text(first!).join(" ")).toBe("As we saw in Chapter 4, he left.");
   });
 });

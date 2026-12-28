@@ -3,8 +3,8 @@ import { isSameTitle } from "../chapter-names";
 import { decoded } from "../decoded";
 import { withHeading } from "../heading";
 import type { Block, Book, Chapter, Sentence, TextRange } from "../types";
-import { collapse, type Entry, isChapterLabel, isForReading, isOnlyLabel, readContents, resolveLink, takeChapterList, withoutStop } from "./contents";
-import { isWikisourcePage, removeExtras } from "./extras";
+import { collapse, type Entry, isAlwaysShort, isChapterLabel, isForReading, isOnlyLabel, LONGEST_DEDICATION, readContents, resolveLink, takeChapterList, withoutStop } from "./contents";
+import { headingLines, isSetApart, isWikisourcePage, removeExtras } from "./extras";
 import { bookLanguage, checkedLanguage } from "./language";
 import { removeNoteMarks, removePageNumbers } from "./notes";
 import { splitSentences } from "./sentences";
@@ -22,7 +22,7 @@ export type ParsedEpub = {
 const BLOCK_TAGS = new Set(
   "address article aside blockquote body dd div dl dt figcaption figure footer h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre section table tbody td th tr ul".split(" "),
 );
-const SKIP_TAGS = new Set(["script", "style", "head", "template", "nav", "title", "desc"]);
+const SKIP_TAGS = new Set(["script", "style", "head", "template", "nav", "title", "desc", "audio", "video", "iframe"]);
 
 export async function parseEpub(
   data: ArrayBuffer | Uint8Array,
@@ -70,9 +70,10 @@ export async function parseEpub(
   const contentsPath = contents && resolvePath(opfPath, contents.href);
   const contentsText = contentsPath && (await readText(contentsPath).catch(() => undefined));
   const isNcx = contents && /ncx/.test(contents.type);
-  const entries = contentsText
-    ? readContents(dom.parseFromString(isNcx ? contentsText : toHtml(contentsText), isNcx ? "text/xml" : "text/html"), contentsPath!)
-    : [];
+  const contentsDoc = contentsText
+    ? dom.parseFromString(isNcx ? contentsText : toHtml(contentsText), isNcx ? "text/xml" : "text/html")
+    : undefined;
+  const entries = contentsDoc ? readContents(contentsDoc, contentsPath!) : [];
 
   const locked = lockedFiles(dom.parseFromString(await readText("META-INF/encryption.xml").catch(() => "<none/>"), "text/xml"));
 
@@ -90,7 +91,7 @@ export async function parseEpub(
     const doc = dom.parseFromString(toHtml(source), "text/html");
     // Project Gutenberg's notices and licence are not part of the book.
     for (const notice of doc.querySelectorAll(".pg-boilerplate, #pg-header, #pg-footer")) notice.remove();
-    if (isWikisourcePage(doc)) continue;
+    if (isWikisourcePage(doc) || isSetApart(doc)) continue;
     removeExtras(doc);
     // "CHAPTER I<br/>THE ROAD" is two lines, and not "CHAPTER ITHE ROAD".
     for (const line of doc.querySelectorAll("br")) line.after(" ");
@@ -99,19 +100,23 @@ export async function parseEpub(
     const isContents = isContentsPage(doc);
     // These come first, because they can say more than "Chapter I".
     entries.unshift(...takeChapterList(doc, path));
-    if (!isContents) pages.push({ path, doc });
+    if (isContents) keepOnlyTitle(doc);
+    pages.push({ path, doc });
   }
 
   // The start of every page is enough to tell.
   const sample = pages.map(({ doc }) => (doc.body.textContent ?? "").slice(0, 5000)).join("\n");
   const sourceLang = chosenLang ?? checkedLanguage(bookLanguage(textOf(opf, "language")), sample);
 
-  let chapters = readChapters(
-    pages.map(({ doc, path }) => readPage(doc, path, findStarts(doc, path, title, entries), sourceLang)),
-    sourceLang,
-    title,
-    author,
-  );
+  const chaptersFrom = (startsIn: (doc: Document, path: string) => Map<Element, string>) =>
+    readChapters(pages.map(({ doc, path }) => readPage(doc, path, startsIn(doc, path), sourceLang)), sourceLang, title, author);
+  let chapters = chaptersFrom((doc, path) => findStarts(doc, path, title, entries));
+  // Nobody can find their way in one that long, so it is split wherever there is any kind of heading.
+  if (chapters.length === 1 && countSentences(chapters[0]!) > LONGEST_CHAPTER) {
+    const all = contentsDoc ? readContents(contentsDoc, contentsPath!, true) : [];
+    const split = chaptersFrom((doc, path) => findAllStarts(doc, path, all));
+    if (split.length > 2) chapters = split;
+  }
   // With nothing to say where chapters start, each page is one.
   if (chapters.length === 0) {
     const withText = pages.filter(({ doc }) => doc.querySelector("p"));
@@ -153,6 +158,12 @@ function isContentsPage(doc: Document): boolean {
   return lengthOf("a[href]") > (lengthOf("body") - lengthOf("h1, h2, h3")) / 2;
 }
 
+/** Such a page can still say which part of the book comes next, such as one play of many. */
+function keepOnlyTitle({ body }: Document) {
+  const title = [...body.querySelectorAll("h1, h2, h3")].find((heading) => !heading.querySelector("a[href]") && !heading.closest("a[href]"));
+  body.replaceChildren(...(title && isForReading(collapse(title.textContent ?? "")) ? [title] : []));
+}
+
 /** The first chapter's page may repeat the book's title above the chapter's own heading. */
 function findHeading(doc: Document, bookTitle: string): Element | null {
   const [first, second] = doc.querySelectorAll("h1, h2, h3");
@@ -173,11 +184,21 @@ function findStarts(doc: Document, path: string, bookTitle: string, entries: Ent
     const title = titleOf(heading);
     if (title && (isChapterLabel(title) || !isForReading(title))) starts.set(heading, title);
   }
-  for (const entry of entries) {
-    if (entry.path !== path) continue;
+  // The book itself can follow a dedication on the same page, under a smaller heading.
+  if ((doc.body.textContent ?? "").length > LONGEST_DEDICATION) {
+    const headings = [...doc.querySelectorAll("h1, h2, h3, h4")].filter(titleOf);
+    headings.forEach((heading, i) => {
+      if (i && isAlwaysShort(titleOf(headings[i - 1]!)) && !starts.has(heading)) starts.set(heading, titleOf(heading));
+    });
+  }
+  const own = entries.filter((entry) => entry.path === path);
+  // The only heading can be "Notes", below the chapter. Then the chapter starts where the page does.
+  const startsAbove = !!first && own.length === 1 && !own[0]!.fragment && !isSameTitle(own[0]!.label, titleOf(first)) && textAbove(first).length > 200;
+  if (startsAbove && !isChapterLabel(titleOf(first))) starts.delete(first);
+  for (const entry of own) {
     const target = entry.fragment
       ? doc.getElementById(entry.fragment) ?? doc.querySelector(`[name="${quoted(entry.fragment)}"]`)
-      : first ?? doc.body;
+      : (!startsAbove && first) || doc.body;
     if (!target) continue;
     const heading = headingAt(doc, target);
     const start = heading ?? target;
@@ -192,6 +213,44 @@ function findStarts(doc: Document, path: string, bookTitle: string, entries: Ent
     }
   }
   return starts;
+}
+
+function textAbove(element: Element): string {
+  const above = element.ownerDocument.createRange();
+  above.setStart(element.ownerDocument.body, 0);
+  above.setEndBefore(element);
+  return collapse(above.toString());
+}
+
+/** In sentences, for a chapter that is the whole book. */
+const LONGEST_CHAPTER = 800;
+const countSentences = ({ blocks }: Chapter) => blocks.reduce((sum, block) => sum + (block.type === "p" ? block.sentences.length : 0), 0);
+
+/** Every heading of a page, small ones and lines that only look like one included. */
+function findAllStarts(doc: Document, path: string, entries: Entry[]): Map<Element, string> {
+  const headings = [...doc.querySelectorAll("h1, h2, h3")];
+  const starts = new Map<Element, string>();
+  for (const line of headings.length > 2 ? headings : headingLines(doc)) {
+    const title = withoutStop(line.textContent ?? "");
+    if (title) starts.set(line, title);
+  }
+  if (!starts.size) for (const line of numberLines(doc)) starts.set(line, collapse(line.textContent ?? ""));
+  for (const { path: page, fragment, label } of entries) {
+    const target = page === path && fragment ? doc.getElementById(fragment) : null;
+    const start = target && (headingAt(doc, target) ?? target);
+    // The contents can say more than the heading: "190 A Four-Leaved Clover", and not only "190".
+    if (start && label.startsWith(starts.get(start) ?? "")) starts.set(start, label);
+  }
+  return starts;
+}
+
+/** Lines with only a number, if they count up from 1 and so must number the chapters. */
+function numberLines(doc: Document): Element[] {
+  const found: Element[] = [];
+  for (const line of doc.querySelectorAll("p, div")) {
+    if (collapse(line.textContent ?? "").replace(/\.$/, "") === String(found.length + 1) && !line.querySelector("p, div")) found.push(line);
+  }
+  return found.length > 2 ? found : [];
 }
 
 const quoted = (text: string) => text.replace(/["\\]/g, "\\$&");
@@ -214,7 +273,7 @@ type Run = ReturnType<typeof newRun>;
 type Item = { start: string } | { run: Run } | { src: string; alt?: string };
 type Content = Exclude<Item, { start: string }>;
 /** A chapter before its sentences are split and numbered. */
-type Draft = { title: string; content: Content[] };
+type Draft = { title: string; content: Content[]; part?: string };
 
 /** Flattens a page into its paragraphs and pictures, and the starts of chapters among them. */
 function readPage(doc: Document, path: string, starts: Map<Element, string>, lang: string): Item[] {
@@ -241,7 +300,8 @@ function readPage(doc: Document, path: string, starts: Map<Element, string>, lan
     if (start !== undefined) {
       endParagraph();
       items.push({ start });
-      if (/^h[1-6]$/.test(tag) || isOnlyLabel(element.textContent ?? "")) return;
+      const text = withoutStop(element.textContent ?? "");
+      if (/^h[1-6]$/.test(tag) || isOnlyLabel(text) || (start && text === start)) return;
     }
     if (tag === "br") {
       run.endLine(emphasised);
@@ -280,8 +340,10 @@ function readChapters(pages: Item[][], lang: string, bookTitle: string, author?:
     const firstStart = items.findIndex(isStart);
     const before = (firstStart < 0 ? items : items.slice(0, firstStart)) as Content[];
     // Text at the top of a page carries on the last chapter, unless it is only a label such as "Chapter 1".
-    const carriesOn = firstStart < 0 || isProse(before);
-    if (carriesOn) drafts.at(-1)?.content.push(...before);
+    const opensBook = !drafts.length && isForeword(before);
+    const carriesOn = firstStart < 0 || opensBook || isProse(before);
+    if (opensBook) drafts.push({ title: "", content: before });
+    else if (carriesOn) drafts.at(-1)?.content.push(...before);
     if (firstStart < 0) continue;
 
     /** A chapter's picture can come above its heading. */
@@ -303,10 +365,43 @@ function readChapters(pages: Item[][], lang: string, bookTitle: string, author?:
     }
   }
 
-  return joinRepeats(drafts, bookTitle, author).map(({ title, content }, index) =>
+  return joinRepeats(withParts(withoutWholeBook(drafts), bookTitle), bookTitle, author).map(({ title, content, part }, index) => {
     // Wikisource can name a chapter "The Book/The Chapter".
-    withHeading(toChapter(`c${index + 1}`, title.startsWith(`${bookTitle}/`) ? title.slice(bookTitle.length + 1) : title, content, lang)),
-  );
+    const name = title.startsWith(`${bookTitle}/`) ? title.slice(bookTitle.length + 1) : title;
+    return withHeading({ ...toChapter(`c${index + 1}`, name, content, lang), ...(part ? { part } : {}) });
+  });
+}
+
+/** Whether someone wrote what comes before the first chapter, and it isn't only what every book has there. */
+function isForeword(content: Content[]): boolean {
+  const lines = linesOf({ title: "", content });
+  return isForReading(lines[0] ?? "") && countWritten(lines, 200) > 2;
+}
+
+const hasText = ({ content }: Draft) => content.some((item) => "run" in item);
+
+/**
+ * A heading with nothing under it can name a part of the book, such as one play of many. That is
+ * only worth telling if the parts have chapters with the same names.
+ */
+function withParts(drafts: Draft[], bookTitle: string): Draft[] {
+  const groups: { part?: string; drafts: Draft[] }[] = [{ drafts: [] }];
+  for (const draft of drafts) {
+    const { title } = draft;
+    if (hasText(draft)) groups.at(-1)!.drafts.push(draft);
+    else if (title && isForReading(title) && !isChapterLabel(title) && !isSameTitle(title, bookTitle)) {
+      groups.push({ part: /^by\s/i.test(title) ? undefined : title, drafts: [] });
+    }
+  }
+  const isShared = ({ title }: Draft) => groups.filter((group) => group.drafts.some((other) => isSameTitle(other.title, title))).length > 1;
+  return groups.flatMap(({ part, drafts: group }) => {
+    if (!part) return group;
+    // What follows the last of those can be outside the part, and so is a second "Act I".
+    const again = group.findIndex(({ title }, i) => group.findIndex((other) => isSameTitle(other.title, title)) < i);
+    const own = again < 0 ? group : group.slice(0, again);
+    const last = own.findLastIndex(isShared);
+    return group.map((draft, i) => (i <= last ? { ...draft, part } : draft));
+  });
 }
 
 /** The most text, in characters, that can stand between a title and the same title printed again. */
@@ -319,19 +414,23 @@ const LONGEST_OPENING = 1000;
  */
 function joinRepeats(drafts: Draft[], bookTitle: string, author?: string): Draft[] {
   const titlePage = drafts.find(({ title }) => isSameTitle(title, bookTitle));
-  const withText = drafts.filter(({ title, content }) => isForReading(title) && content.some((item) => "run" in item));
+  const readable = drafts.filter(hasText).flatMap((draft) => {
+    if (isForReading(draft.title)) return [draft];
+    return isAlwaysShort(draft.title) && lengthOf(draft.content) > LONGEST_DEDICATION ? [{ ...draft, title: "" }] : [];
+  });
+  const withText = readable.filter((draft, index) => index > 0 || !isOpeningPage(draft, readable.slice(1), bookTitle));
   // It can come after a page with only the title.
   const chapters = withText.filter((draft, index) => index > 1 || !isTitlePage(draft, author));
   const forReading = chapters.length ? chapters : withText;
   const joined: Draft[] = [];
   let opening: Content[] = [];
   forReading.forEach((draft, index) => {
-    const { title, content } = draft;
+    const { title, content, part } = draft;
     const next = forReading[index + 1];
     const opensNext = next && lengthOf(content) <= LONGEST_OPENING && [next.title, bookTitle].some((other) => isSameTitle(title, other));
     if (!opensNext) {
       const own = isSameTitle(title, bookTitle) ? withoutTitlePage(content) : content;
-      joined.push({ title, content: [...opening, ...own] });
+      joined.push({ title, content: [...opening, ...own], part });
       opening = [];
     } else if (draft !== titlePage) {
       opening.push(...content);
@@ -345,8 +444,51 @@ const lengthOf = (content: Content[]) => content.reduce((sum, item) => sum + ("r
 /** A page with little more than "by Mary Shelley" is not a chapter. */
 function isTitlePage({ title, content }: Draft, author = ""): boolean {
   const names = author.match(/[\p{L}\p{M}]{3,}/gu) ?? [];
-  const isByline = (line: string) => /^by\s/i.test(line) && names.some((name) => line.includes(name));
+  const isByline = (line: string) => /^by\s/i.test(line) && names.some((name) => line.toLowerCase().includes(name.toLowerCase()));
   return isByline(title) || (lengthOf(content) < 200 && content.some((item) => "run" in item && isByline(item.run.text)));
+}
+
+const linesOf = ({ content }: Draft) => content.flatMap((item) => ("run" in item ? [item.run.text] : []));
+
+const LICENCE = /creativecommons\.org|public domain|copyright|©|\bISBN\b|all rights reserved/i;
+
+/** Paragraphs longer than this that aren't about the rights to the book. */
+const countWritten = (lines: string[], length: number) => lines.filter((line) => line.length > length && !LICENCE.test(line)).length;
+
+/**
+ * A page with the book's licence or a list of its chapters comes before the first one. If someone
+ * wrote more than that on it, such as a foreword, it is kept.
+ */
+function isOpeningPage(draft: Draft, others: Draft[], bookTitle: string): boolean {
+  const lines = linesOf(draft);
+  if (others.length < 3 || countWritten(lines, 200) > 2) return false;
+  if (isSameTitle(draft.title, bookTitle) && lines.some((line) => LICENCE.test(line))) return true;
+  const listed = others.filter(({ title }) => lines.some((line) => isSameTitle(line, title)));
+  return !countWritten(lines, 100) && listed.length >= Math.max(3, others.length / 2);
+}
+
+/**
+ * Some files have the whole book on one page, and then each chapter again on its own. The chapters
+ * can stop before the book does, so the rest of that page is kept, as the last chapter.
+ */
+function withoutWholeBook(drafts: Draft[]): Draft[] {
+  const isLong = (line: string) => line.length > 60;
+  const whole = drafts.slice(0, 3).find((draft) => linesOf(draft).filter(isLong).length >= 50);
+  if (!whole || drafts.length < 4) return drafts;
+  const others = drafts.filter((draft) => draft !== whole);
+  const lines = new Set(others.flatMap(linesOf).filter(isLong));
+  const isRepeated = (item: Content) => "run" in item && lines.has(item.run.text);
+  const end = whole.content.findLastIndex(isRepeated) + 1;
+  const before = whole.content.slice(0, end).filter((item) => "run" in item && isLong(item.run.text));
+  if (before.length < 50 || before.filter(isRepeated).length < 0.98 * before.length) return drafts;
+
+  const rest = whole.content.slice(end);
+  if (lengthOf(rest) < 200) return others;
+  const [first] = rest;
+  const title = first && "run" in first && first.run.text.length < 80 ? withoutStop(first.run.text) : "";
+  const written = new Set(linesOf(whole).filter(isLong));
+  const last = others.findLastIndex((draft) => linesOf(draft).some((line) => written.has(line)));
+  return [...others.slice(0, last + 1), { title, content: title ? rest.slice(1) : rest }, ...others.slice(last + 1)];
 }
 
 const PUBLISHER = /^(first )?(published|printed)\b|^copyright\b|^all rights reserved|©/i;

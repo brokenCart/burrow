@@ -1,8 +1,33 @@
-import { collapse } from "./contents";
+import { collapse, LONGEST_DEDICATION } from "./contents";
 
 /** Wikisource puts its own title page and licence around every book. The title page has only its logo in common with others. */
 export const isWikisourcePage = (doc: Document) =>
   doc.title.startsWith("MediaWiki:Wsexport") || !!doc.querySelector(`img[src*="Wikisource-logo"]`);
+
+const NOT_READING = /(^|\s)(titlepage|halftitlepage|copyright-page|colophon|toc|landmarks|index|loi|lot|contributors|other-credits)(\s|$)/;
+
+/** EPUB 3 can say what a page is for, whatever language its heading is in. */
+export function isSetApart({ body }: Document): boolean {
+  const isLong = (body.textContent ?? "").length > LONGEST_DEDICATION;
+  // It is said on the page, or on the one element around everything on it.
+  for (let at: Element | null = body; at; at = at.children.length === 1 ? at.firstElementChild : null) {
+    const type = at.getAttribute("epub:type") ?? "";
+    if (NOT_READING.test(type)) return !isLong || !/titlepage|colophon/.test(type);
+  }
+  return false;
+}
+
+/** Lines that look like headings, in a book that marks none: short, in the middle, and in bold or large letters. */
+export function headingLines(doc: Document): Element[] {
+  const middle = `center, [align="center"], [class*="center"], [style*="center"]`;
+  return [...doc.querySelectorAll(middle)].filter((line) => {
+    const text = collapse(line.textContent ?? "");
+    return (
+      text.length <= 80 && /\p{L}[\p{L}\p{M}]{2}/u.test(text) && !line.querySelector(middle) && !line.closest("table, li") &&
+      !!line.querySelector(`b, strong, [style*="font-size"]`)
+    );
+  });
+}
 
 /** Takes out what isn't the author's text: what the page hides, links to the pages around it, and captions in headings. */
 export function removeExtras(doc: Document) {

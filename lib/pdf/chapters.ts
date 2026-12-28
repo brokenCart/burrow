@@ -1,5 +1,5 @@
 import { isSameTitle } from "../chapter-names";
-import { isChapterLabel, isForReading } from "../epub/contents";
+import { isAlwaysShort, isChapterLabel, isForReading } from "../epub/contents";
 import type { Chapter } from "../types";
 
 /** A page where something starts, counted from 1, and what the PDF calls it. */
@@ -30,7 +30,10 @@ export function planChapters(marks: Mark[], pageCount: number, bookTitle = ""): 
     const last = (inOrder[i + 1]?.[0] ?? pageCount + 1) - 1;
     // The book's own title, with only a page or two before something else, is its title page.
     const isTitlePage = isSameTitle(title, bookTitle) && i + 1 < inOrder.length && last - first < 2;
-    if (!isForReading(title) || isTitlePage) return [];
+    // With this many pages, the book itself must follow the dedication.
+    const isMore = isAlwaysShort(title) && last - first >= PART;
+    if ((!isForReading(title) && !isMore) || isTitlePage) return [];
+    if (isMore) return cut(first, last, PART).map((pages) => ({ title: "", pages }));
     return cut(first, last, title ? MOST : PART).map((pages, n) => ({ title: n ? "" : title, pages }));
   });
   const all = parts.length ? parts : cut(1, pageCount, PART).map((pages) => ({ title: "", pages }));

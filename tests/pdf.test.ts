@@ -8,6 +8,12 @@ const plan = (marks: [string, number][], pages: number) =>
   planChapters(marks.map(([title, page]) => ({ title, page })), pages).map(({ title, pages }) => [title, ...pages!]);
 
 describe("planChapters", () => {
+  it("keeps the pages after a dedication that nothing else names", () => {
+    const plan = (...marks: [string, number][]) => planChapters(marks.map(([title, page]) => ({ title, page })), 60).map(({ title, pages }) => [title, ...pages!]);
+    expect(plan(["Dedication", 1], ["Part Two", 31])).toEqual([["", 1, 10], ["", 11, 20], ["", 21, 30], ["Part Two", 31, 45], ["", 46, 60]]);
+    expect(plan(["Dedication", 1], ["Part One", 3], ["Index", 41])).toEqual([["Part One", 3, 21], ["", 22, 40]]);
+  });
+
   it("gives each chapter its pages, without the parts that aren't for reading", () => {
     expect(plan([["Contents", 3], ["Chapter 2", 15], ["Chapter 1", 5], ["Copyright", 28]], 30)).toEqual([["Chapter 1", 5, 14], ["Chapter 2", 15, 27]]);
   });
