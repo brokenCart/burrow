@@ -30,6 +30,7 @@ export const en: UiText = {
     `These books may be missing some text: ${titles}. Add their files again, and Burrow will read them better than before. Your place and what you saved will stay.`,
   addFailed: {
     unreadable: "This file didn’t open. Check that it’s an EPUB or PDF without copy protection (DRM).",
+    noText: "This file lists the book’s chapters but doesn’t have their text. Try another copy, or download the book part by part.",
     tooBig: "This file is larger than 100 MB. Choose a smaller one.",
     language: "Burrow doesn’t work with this book’s language yet.",
     storage: "The book couldn’t be saved. Free up some space and try again.",

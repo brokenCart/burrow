@@ -4,7 +4,7 @@ import JSZip from "jszip";
 import { beforeAll, describe, expect, it } from "vitest";
 import { bookLanguage } from "@/lib/epub/language";
 import { namesOfChapters } from "@/lib/chapter-names";
-import { type ParsedEpub, parseEpub } from "@/lib/epub/parse";
+import { MissingTextError, type ParsedEpub, parseEpub } from "@/lib/epub/parse";
 import { fixSlips } from "@/lib/epub/slips";
 import type { Block, Chapter } from "@/lib/types";
 
@@ -569,6 +569,86 @@ describe("what comes before, after and around the chapters", () => {
     expect(text(first!)).toEqual(["He left."]);
   });
 
+  it("keeps a dedication that is a whole letter, but not a short one", async () => {
+    expect(await titles({ one: chapter("Dedication", long.repeat(4)), two: chapter("Chapter 1") })).toEqual(["Dedication", "Chapter 1"]);
+    expect(await titles({ one: chapter("Dedication", "For Ann."), two: chapter("Chapter 1") })).toEqual(["Chapter 1"]);
+  });
+
+  it("keeps a note that stands before the first chapter, but not a list of the chapters", async () => {
+    const one = page("<h2>Chapter 1</h2><p>It began.</p>");
+    const opening = async (pages: Record<string, string>) => text((await read(pages))[0]!)[0];
+    expect(await opening({ note: page(`<p>${long}</p>`), one })).toMatch(/^The old man had walked/);
+    expect(await opening({ title: page("<h1>Test</h1><p>Copyright 1897</p>"), note: page(`<p>${long}</p>`), one, two: one, three: one, four: one })).toMatch(/^The old man had walked/);
+    const list = `Chapter: ${Array.from({ length: 80 }, () => "XVI.").join(", ")}`;
+    expect(await opening({ note: page(`<p>${list}</p>`), one })).toBe("It began.");
+    expect(await opening({ note: page(`<p>${long} https://example.org</p>`), one })).toBe("It began.");
+  });
+
+  it("leaves out a page with only the author's name", async () => {
+    const pages = { title: page("<h1>Test</h1><h3>Ann Lee</h3><p>Free Books, 2010</p>"), one: page("<h1>One</h1><p>It began.</p>") };
+    const data = await makeEpub(pages, undefined, "<dc:creator>Ann Lee</dc:creator><dc:language>en</dc:language>");
+    expect((await parseEpub(data, "x", dom)).book.chapters.map(({ title }) => title)).toEqual(["One"]);
+  });
+
+  it("names the parts of a book whose chapters are numbered again in each", async () => {
+    const chapters = (names: string[]) => names.map((name) => `<h2>${name}</h2><p>It began.</p>`).join("");
+    const first = page(`<h2>Book the First</h2>${chapters(["Chapter I. The Mail", "Chapter II. The Shop"])}`);
+    const second = page(`<h2>Book the Second</h2>${chapters(["Chapter I. Five Years Later", "Chapter II. A Sight", "Chapter III. A Knock"])}`);
+    expect((await read({ first, second, last: chapter("Afterword") })).map(({ part }) => part)).toEqual(["Book the First", "Book the First", "Book the Second", "Book the Second", "Book the Second", undefined]);
+  });
+
+  it("starts a chapter at its number, and not at the part's name above it", async () => {
+    const chapter = (n: number, above = "") => page(`${above}<h3>[ ${n} ]</h3><p>It began.</p>`);
+    const chapters = await read({ one: chapter(1, "<h2>— I —</h2>"), two: chapter(2), three: chapter(3), four: chapter(4, "<h2>— II —</h2>"), five: chapter(5) });
+    expect(chapters.map((chapter) => text(chapter))).toEqual(Array(5).fill(["It began."]));
+    expect(namesOfChapters(chapters).map(({ number, title }) => [number, title])).toEqual([1, 2, 3, 4, 5].map((n) => [n, ""]));
+  });
+
+  it("puts a space between a heading's number and its title", async () => {
+    expect(await titles({ one: page("<h2><span>1.1</span><span>The Elements</span></h2><p>It began.</p>") })).toEqual(["1.1 The Elements"]);
+    expect(await titles({ one: page("<h2>The <span>1</span><span>st</span> Day</h2><p>It began.</p>") })).toEqual(["The 1st Day"]);
+  });
+
+  it("takes a chapter's name from the contents if its heading is empty or only says Contents", async () => {
+    const body = "<p>It began.</p>";
+    const data = await withContents(await makeEpub({ one: page(`<h1></h1>${body}`), two: page(`<h1>विषय सूची</h1>${body}`), three: page(`<h1>Three</h1>${body}`) }), { one: "Part 1", two: "अंक 2", three: "Part 3" });
+    const { book } = await parseEpub(data, "x", dom);
+    expect(book.chapters.map(({ title }) => title)).toEqual(["Part 1", "अंक 2", "Three"]);
+  });
+
+  it("leaves out what Wikisource adds to its pages: licences, errors, links to scans, indexes and lists of links", async () => {
+    const wiki = `<p about="#mwt1" typeof="mw:Transclusion">It began. {{{1}}}<span class="error" typeof="mw:Extension/x">Too big</span><a rel="mw:WikiLink" href="x">পাতা:বই.djvu/৭৫</a> <a rel="mw:WikiLink" href="y">Ann</a> left.</p>`;
+    const rows = Array.from({ length: 5 }, (_, i) => `<tr class="wst-toc-row-2-1"><td>Song</td><td>${i}</td></tr>`).join("");
+    const [first] = await read({ one: page(`<h2>One</h2>${wiki}<table>${rows}</table><table><tr><td>A real table.</td></tr></table><div class="licenseContainer"><p>This work is in the public domain.</p></div><table class="toccolours"><tr><td>Chapters <a href="one.xhtml">The first one</a></td></tr></table><p class="noprint">Listen</p>`) });
+    expect(text(first!)).toEqual(["It began. Ann left.", "A real table."]);
+  });
+
+  it("reads a page once, in its last place, if the book lists it twice", async () => {
+    const data = await makeEpub({ one: chapter("The Road"), note: chapter("Foreword"), two: chapter("The River") }, ["one", "note", "one", "two"]);
+    expect((await parseEpub(data, "x", dom)).book.chapters.map(({ title }) => title)).toEqual(["Foreword", "The Road", "The River"]);
+  });
+
+  it("refuses a book from Wikisource whose chapters are only on the site, but not one chapter that links to others", async () => {
+    const site = "https://hi.wikisource.org/wiki/";
+    const links = Array.from({ length: 8 }, (_, i) => `<li><a href="${site}Book/${i}">Chapter ${i}</a></li>`).join("");
+    const from = (source: string, body: string) =>
+      makeEpub({ one: page(`<h2>One</h2><p>It began.</p>${body}`) }, undefined, `<dc:language>en</dc:language><dc:source>${site}${source}</dc:source>`).then((data) => parseEpub(data, "x", dom));
+    await expect(from("Book", `<ol>${links}</ol>`)).rejects.toThrow(MissingTextError);
+    expect((await from("Book/1", `${"<p>He went on along the road until it was dark.</p>".repeat(30)}<ol>${links}</ol>`)).book.chapters).toHaveLength(1);
+    expect((await from("Book", `<p>As he says in ${links.replace(/<\/?li>/g, " and in ")} it is so.</p>`)).book.chapters).toHaveLength(1);
+  });
+
+  it("takes the name of a page off the title that Wikisource gives a book", async () => {
+    const titleOf = async (title: string) => {
+      const zip = await JSZip.loadAsync(await makeEpub({ one: page("<h2>One</h2><p>It began.</p>") }));
+      zip.file("OPS/book.opf", (await zip.file("OPS/book.opf")!.async("string")).replace("Test", title));
+      return (await parseEpub(await zip.generateAsync({ type: "uint8array" }), "x", dom)).book.title;
+    };
+    expect(await titleOf("యెంకి పాటలు — ముఖపత్రం")).toBe("యెంకి పాటలు");
+    expect(await titleOf("महाबळेश्वर — महाबळेश्वर")).toBe("महाबळेश्वर");
+    expect(await titleOf("ਖੁਲ੍ਹੇ ਲੇਖ — ਪਿਆਰ")).toBe("ਖੁਲ੍ਹੇ ਲੇਖ — ਪਿਆਰ");
+  });
+
   describe("a very long chapter", () => {
     const scene = (name: string, sentences = 400) => Array.from({ length: sentences }, (_, i) => `<p>He saw ${name} number ${i}.</p>`).join("");
     const names = ["roads", "rivers", "seas", "hills", "towns"];
@@ -590,6 +670,21 @@ describe("what comes before, after and around the chapters", () => {
       ]);
       expect(text(chapters[0]!).slice(0, 2)).toEqual(["Hello.", "He saw roads number 0."]);
       expect(text(chapters[1]!)[0]).toBe("He saw rivers number 0.");
+    });
+
+    it("is split at the sections of the contents, unless those are too short to be chapters", async () => {
+      const read = async (count: number, length: number) => {
+        const pages = Array.from({ length: count }, (_, i) => [`s${i}`, page(scene(`${i}`, length))]);
+        const data = await withContents(await makeEpub({ one: page(`<h1>Songs</h1>`), ...Object.fromEntries(pages), last: chapter("The Sea") }), { one: "Songs", last: "The Sea" });
+        const zip = await JSZip.loadAsync(data);
+        const nav = await zip.file("OPS/nav.xhtml")!.async("string");
+        const inner = pages.map(([name]) => `<li><a href="text/${name}.xhtml">Song ${name}</a></li>`).join("");
+        zip.file("OPS/nav.xhtml", nav.replace("Songs</a>", `Songs</a><ol>${inner}</ol>`));
+        return summary((await parseEpub(await zip.generateAsync({ type: "uint8array" }), "x", dom)).book.chapters);
+      };
+      expect(await read(4, 400)).toEqual([...[0, 1, 2, 3].map((i) => ["Songs", `Song s${i}`, 400]), [undefined, "The Sea", 1]]);
+      // Even then no song is cut in two.
+      expect(await read(200, 8)).toEqual([...[304, 304, 304, 304, 384].map((length) => ["Songs", "", length]), [undefined, "The Sea", 1]]);
     });
 
     it("is split evenly at the ends of paragraphs if nothing says where", async () => {

@@ -1,7 +1,7 @@
 import { LANGUAGES, type LanguageCode } from "./config/languages";
 import { EPUB_FILE, getBook, getImage, keepFile, PDF_FILE, replaceBook, saveBook, type StoredBook } from "./db";
 import { UNKNOWN } from "./epub/language";
-import { parseEpub } from "./epub/parse";
+import { MissingTextError, parseEpub } from "./epub/parse";
 import { READER } from "./epub/reader";
 import { type Moves, movesBetween } from "./move-book";
 import { isPdf, parsePdf } from "./pdf/open";
@@ -14,7 +14,7 @@ const IMAGE_TYPES: Record<string, string> = {
 };
 
 export class AddBookError extends Error {
-  constructor(readonly reason: "unreadable" | "tooBig" | "language" | "unknownLanguage" | "storage" | "offline") {
+  constructor(readonly reason: "unreadable" | "noText" | "tooBig" | "language" | "unknownLanguage" | "storage" | "offline") {
     super(reason);
   }
 }
@@ -51,7 +51,8 @@ export async function addBook(file: File, chosenLang?: LanguageCode): Promise<st
     } else {
       book = await readEpub(data, id, images, chosenLang);
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof MissingTextError) throw new AddBookError("noText");
     // What opens a PDF is too large to keep for offline use, so the file itself may be fine.
     throw new AddBookError(pdf && navigator.onLine === false ? "offline" : "unreadable");
   }
@@ -104,7 +105,15 @@ export function readAgain({ book, readBy }: StoredBook): Promise<Moves | undefin
   if (already) return already;
   const reading = getImage(book.id, EPUB_FILE)
     // There was no room for the file. From now on the library asks for it.
-    .then(async (file) => (file ? renew(book, await file.arrayBuffer()) : void (await keepFile(book.id))))
+    .then(async (file) => {
+      if (!file) return void (await keepFile(book.id));
+      return renew(book, await file.arrayBuffer()).catch(async (error: unknown) => {
+        if (!(error instanceof MissingTextError)) throw error;
+        // It was added when Burrow couldn't tell. It stays as it is, and isn't read again each time.
+        await keepFile(book.id, READER, file);
+        return undefined;
+      });
+    })
     .finally(() => running.delete(book.id));
   running.set(book.id, reading);
   return reading;

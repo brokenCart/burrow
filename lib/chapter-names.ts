@@ -9,8 +9,8 @@ export type ChapterName = {
   part?: string;
 };
 
-/** "3", "III" or "3. The Road". Longer numbers are more often years. */
-const NUMBER_FIRST = /^(\p{Nd}{1,3}|[ivxlc]+)(?:[.)]?$|[.)](?:\s+|(?<=\p{Nd}.)(?=\p{L}))(\S.*)$)/iu;
+/** "3", "[ 3 ]", "III" or "3. The Road". Longer numbers are more often years. */
+const NUMBER_FIRST = /^(?:\[\s*)?(\p{Nd}{1,3}|[ivxlc]+)(?:[.)]?$|\s*\]$|[.)](?:\s+|(?<=\p{Nd}.)(?=\p{L}))(\S.*)$)/iu;
 
 const ROMAN: Record<string, number> = { i: 1, v: 5, x: 10, l: 50, c: 100 };
 

@@ -64,12 +64,12 @@ describe("movesBetween", () => {
 
 describe("adding a book that is here already", () => {
   const dom = new JSDOM().window;
-  const file = async (lang = "en") => {
+  const file = async (lang = "en", source = "", more = "") => {
     const zip = new JSZip();
     zip.file("META-INF/container.xml", `<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="b.opf"/></rootfiles></container>`);
-    zip.file("b.opf", `<package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Test</dc:title><dc:language>${lang}</dc:language></metadata><manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/><item id="z" href="z.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/><itemref idref="z"/></spine></package>`);
+    zip.file("b.opf", `<package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Test</dc:title><dc:language>${lang}</dc:language><dc:source>${source}</dc:source></metadata><manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/><item id="z" href="z.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/><itemref idref="z"/></spine></package>`);
     zip.file("a.xhtml", "<html><body><h1>The Road</h1><p>At first he waited.</p><p>He left.</p><p>He came back.</p></body></html>");
-    zip.file("z.xhtml", "<html><body><h1>The Sea</h1><p>It rained.</p></body></html>");
+    zip.file("z.xhtml", `<html><body><h1>The Sea</h1><p>It rained.</p>${more}</body></html>`);
     return new File([await zip.generateAsync({ type: "arraybuffer" })], "b.epub");
   };
 
@@ -138,6 +138,18 @@ describe("adding a book that is here already", () => {
     // Another tab that still has the old copy must not move everything a second time.
     await expect(db.replaceBook(old, now.book, new Map(), movesBetween(old, now.book))).rejects.toThrow();
     expect((await db.getChapter(id, "c1", "hi"))!.cards).toEqual([card("c1", [2, 3])]);
+  });
+
+  it("isn't added if its chapters are missing, but stays as it is if it was added before Burrow could tell", async () => {
+    const site = "https://en.wikisource.org/wiki/Test";
+    const links = Array.from({ length: 8 }, (_, i) => `<li><a href="${site}/${i}">Part ${i}</a></li>`).join("");
+    const epub = await file("en", site, `<ol>${links}</ol>`);
+    await expect(addBook(epub)).rejects.toMatchObject({ reason: "noText" });
+
+    const old = bookOf("Part 1");
+    await db.saveBook(old, new Map([[db.EPUB_FILE, new Blob([await epub.arrayBuffer()])]]), READER + 1);
+    expect(await readAgain((await db.getBook(old.id))!)).toBeUndefined();
+    expect(await db.getBook(old.id)).toMatchObject({ book: old, readBy: READER });
   });
 
   it("asks for the file of a book that came before files were kept, until it is added", async () => {

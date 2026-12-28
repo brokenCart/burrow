@@ -1,7 +1,7 @@
 import { decoded } from "../decoded";
 
 /** A place where a chapter may start: a page, or an element in it, and what the contents call it. */
-export type Entry = { path: string; fragment: string; label: string };
+export type Entry = { path: string; fragment: string; label: string; depth?: number };
 
 /** "Chapter" in the languages Burrow reads. */
 const CHAPTER_WORDS = "chapter|अध्याय|प्रकरण|অধ্যায়|அத்தியாயம்|అధ్యాయం|ಅಧ್ಯಾಯ|അധ്യായം|પ્રકરણ|ਅਧਿਆਇ|ଅଧ୍ୟାୟ";
@@ -39,8 +39,21 @@ export const isForReading = (title: string) => !NOT_READING.test(title);
  */
 export const isAlwaysShort = (title: string) =>
   !isForReading(title) && !/index|contents|list|chapters|illustrations|plates|licen[cs]e|copyright|contributors|transcriber/i.test(title);
+/** "Contents", "Cover" and "Sources" in Indian languages. They say nothing about the text that follows them. */
+const NO_NAME =
+  /^(अनुक्रम(णिका)?|(विषय[- ]?)?सूची|সূচী?ি?(পত্র)?|বিষয়সূচি|பொருளடக்கம்|உள்ளடக்கம்|విషయ ?సూచిక|ముఖపత్రం|మూలాలు|ಪರಿವಿಡಿ|ವಿಷಯ ?ಸೂಚಿ(ಕೆ)?|ഉള്ളടക്കം|വിഷയ ?സൂചിക|અનુક્રમ(ણિકા)?|ਤਤਕਰਾ|ਸੂਚੀ|ସୂଚୀ?ି?(ପତ୍ର)?|ଏଥିରେ ଅଛି)[\s:।.-]*$/u;
+export const isName = (title: string) => title !== "" && !NO_NAME.test(title);
+
+/** Wikisource can add the name of a book's first page to its title: "The Book — Contents". */
+export function withoutPageName(bookTitle: string): string {
+  const [, name, page] = bookTitle.match(/^(.+?) — (.+)$/) ?? [];
+  return name && page && (!isName(page) || page.startsWith(name)) ? name : bookTitle;
+}
 /** In characters. */
 export const LONGEST_DEDICATION = 20_000;
+/** A dedication can also be a whole letter, such as the one that opens "The Prince". */
+export const isLetter = (title: string, length: number) =>
+  /^dedications?\W*$/i.test(title) && length > 1000 && length <= LONGEST_DEDICATION;
 
 /** Also takes out marks for the direction of text, which can't be seen. */
 export const collapse = (text: string) => text.replace(/[\u200E\u200F]/g, "").replace(/\s+/g, " ").trim();
@@ -68,7 +81,7 @@ export function readContents(doc: Document, path: string, all = false): Entry[] 
   const entries: Entry[] = [];
   const add = (href: string | null | undefined, label: string, depth: number) => {
     const target = href && resolveLink(path, href);
-    if (target && label && (all || depth === 1 || isChapterLabel(label))) entries.push({ ...target, label });
+    if (target && label && (all || depth === 1 || isChapterLabel(label))) entries.push({ ...target, label: withoutPageName(label), depth });
   };
 
   const depthIn = (element: Element, name: string) => {
