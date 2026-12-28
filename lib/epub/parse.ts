@@ -6,6 +6,7 @@ import { collapse, type Entry, isChapterLabel, isForReading, isOnlyLabel, readCo
 import { bookLanguage, checkedLanguage } from "./language";
 import { removeNoteMarks } from "./notes";
 import { splitSentences } from "./sentences";
+import { fixSlips } from "./slips";
 
 /** The browser's DOMParser, or jsdom's when running in Node. */
 type DomParser = { parseFromString(source: string, type: DOMParserSupportedType): Document };
@@ -92,14 +93,14 @@ export async function parseEpub(
   const sourceLang = chosenLang ?? checkedLanguage(bookLanguage(textOf(opf, "language")), sample);
 
   let chapters = readChapters(
-    pages.map(({ doc, path }) => readPage(doc, path, findStarts(doc, path, title, entries))),
+    pages.map(({ doc, path }) => readPage(doc, path, findStarts(doc, path, title, entries), sourceLang)),
     sourceLang,
     title,
   );
   // With nothing to say where chapters start, each page is one.
   if (chapters.length === 0) {
     const withText = pages.filter(({ doc }) => doc.querySelector("p"));
-    chapters = readChapters(withText.map(({ doc, path }) => readPage(doc, path, new Map([[doc.body, ""]]))), sourceLang, title);
+    chapters = readChapters(withText.map(({ doc, path }) => readPage(doc, path, new Map([[doc.body, ""]]), sourceLang)), sourceLang, title);
   }
   if (chapters.length === 0) throw new Error("No readable chapters were found in this EPUB.");
 
@@ -191,10 +192,11 @@ type Content = Exclude<Item, { start: string }>;
 type Draft = { title: string; content: Content[] };
 
 /** Flattens a page into its paragraphs and pictures, and the starts of chapters among them. */
-function readPage(doc: Document, path: string, starts: Map<Element, string>): Item[] {
+function readPage(doc: Document, path: string, starts: Map<Element, string>, lang: string): Item[] {
   const items: Item[] = [];
   let run = newRun();
   const endParagraph = () => {
+    run.fixSlips(lang);
     // Skips ornaments such as "* * *".
     if (/[\p{L}\p{N}]/u.test(run.text)) items.push({ run });
     run = newRun();
@@ -345,15 +347,26 @@ function toChapter(id: string, title: string, content: Content[], lang: string):
 /** Collects a paragraph's text, collapsing spaces and noting which parts are emphasised. */
 function newRun() {
   let text = "";
-  const emphasis: TextRange[] = [];
+  let emphasis: TextRange[] = [];
   /** Where new lines start. */
-  const lines: number[] = [];
+  let lines: number[] = [];
   return {
     get text() {
       return text;
     },
-    emphasis,
-    lines,
+    get emphasis() {
+      return emphasis;
+    },
+    get lines() {
+      return lines;
+    },
+    /** For when all of the text is there, since a slip can lie across two of its pieces. */
+    fixSlips(lang: string) {
+      const fixed = fixSlips(text, lang);
+      text = fixed.text;
+      emphasis = emphasis.map(([start, end]): TextRange => [fixed.moved(start), fixed.moved(end)]);
+      lines = lines.map(fixed.moved);
+    },
     endLine(emphasised: boolean) {
       this.add(" ", emphasised);
       if (text && lines.at(-1) !== text.length) lines.push(text.length);

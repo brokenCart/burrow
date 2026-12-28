@@ -1,6 +1,7 @@
 import type { LanguageCode } from "./config/languages";
 
-const USES_DANDA = new Set<LanguageCode>(["hi", "bn", "pa", "or"]);
+/** Languages that end a sentence with । */
+export const USES_DANDA = new Set<LanguageCode>(["hi", "bn", "pa", "or"]);
 
 /**
  * Cleans up a translated sentence's punctuation, which the model gets wrong more

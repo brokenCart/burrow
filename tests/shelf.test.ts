@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { checkedLanguage } from "@/lib/epub/language";
+import { fixSlips } from "@/lib/epub/slips";
 import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { SHELF, shelfFor } from "@/lib/shelf";
 import type { Book } from "@/lib/types";
@@ -71,6 +72,10 @@ describe.each(SHELF)("$id", ({ id, lang, title, cover, names }) => {
       expect(text.length).toBeLessThanOrEqual(4000);
       expect(text).not.toMatch(/wikisource|gutenberg|creativecommons|transcriber|sikhbookclub|[↑←→]/i);
     }
+  });
+
+  it("has none of the slips that the EPUB reader puts right", () => {
+    for (const { text } of sentences) expect(fixSlips(text, lang).text).toBe(text);
   });
 
   it("has every picture it shows", () => {

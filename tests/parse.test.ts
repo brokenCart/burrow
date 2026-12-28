@@ -4,6 +4,7 @@ import JSZip from "jszip";
 import { beforeAll, describe, expect, it } from "vitest";
 import { bookLanguage } from "@/lib/epub/language";
 import { type ParsedEpub, parseEpub } from "@/lib/epub/parse";
+import { fixSlips } from "@/lib/epub/slips";
 import type { Block, Chapter } from "@/lib/types";
 
 const dom = new (new JSDOM().window.DOMParser)();
@@ -349,5 +350,34 @@ describe("chapters that are only marked by a plain line", () => {
     expect(await titles({ one: page("<h2>रास्ता</h2><p>घर।</p>"), two: page("<p>भाग 2 में वह घर में है।</p>") })).toEqual([
       ["रास्ता", "घर। भाग 2 में वह घर में है।"],
     ]);
+  });
+});
+
+describe("slips in the typing", () => {
+  const read = async (body: string, lang: string) => {
+    const data = await makeEpub({ one: page(`<h2>1</h2>${body}`) }, undefined, `<dc:language>${lang}</dc:language>`);
+    return (await parseEpub(data, "test", dom)).book.chapters[0]!.blocks.flatMap((b) => (b.type === "p" ? b.sentences : []));
+  };
+
+  it("takes a | after a word as the end of a sentence, in languages that end one with ।", async () => {
+    const sentences = await read("<p>ਉਹ ਬਹੁਤ ਥੱਕ ਗਈ ਸੀ| ਉਹ ਉੱਥੇ ਹੀ ਬੈਠ ਗਈ|</p>", "pa");
+    expect(sentences.map((s) => s.text)).toEqual(["ਉਹ ਬਹੁਤ ਥੱਕ ਗਈ ਸੀ।", "ਉਹ ਉੱਥੇ ਹੀ ਬੈਠ ਗਈ।"]);
+  });
+
+  it("leaves a | that divides things, and any in other languages", async () => {
+    expect((await read("<p>पहला भाग यह है | दूसरा भाग वह है</p>", "hi"))[0]!.text).toContain(" | ");
+    expect((await read("<p>రైన చిత్రము| గాంధార దేశం నుంచి</p>", "te"))[0]!.text).toContain("|");
+  });
+
+  it("takes out a vowel sign typed twice, and keeps emphasis and lines where they were", async () => {
+    const [sentence] = await read("<p>ਸੁੁੱਚੇ ਮਨ ਦਾ <em>ਸੁੁੱਚਾ</em> ਬੰਦਾ<br/>ਰਹਿੰਦਾ ਹੈੈ।</p>", "pa");
+    const { text: fixed, emphasis, breaks } = sentence!;
+    expect(fixed).toBe("ਸੁੱਚੇ ਮਨ ਦਾ ਸੁੱਚਾ ਬੰਦਾ ਰਹਿੰਦਾ ਹੈ।");
+    expect(emphasis!.map((range) => fixed.slice(...range))).toEqual(["ਸੁੱਚਾ"]);
+    expect(breaks!.map((at) => fixed.slice(at))).toEqual(["ਰਹਿੰਦਾ ਹੈ।"]);
+  });
+
+  it("leaves doubled letters, and marks that can be doubled on purpose", () => {
+    for (const text of ["ਸੱਸ ਤੇ ਮੱਮਾ", "पक्का", "ക്ഷ്്", "अ॑॑", "नन्हा"]) expect(fixSlips(text, "hi").text).toBe(text);
   });
 });
