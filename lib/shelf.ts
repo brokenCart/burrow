@@ -58,6 +58,7 @@ export const SHELF: ShelfBook[] = [
     id: "shelf-saptasaroj",
     lang: "hi",
     title: "सप्तसरोज",
+    cover: "shelf-saptasaroj/cover.webp",
     names: {
       hi: ["सप्तसरोज", "प्रेमचंद"],
       bn: ["সপ্তসরোজ", "প্রেমচন্দ"],
@@ -167,6 +168,7 @@ export const SHELF: ShelfBook[] = [
     id: "shelf-koti-chennaya",
     lang: "kn",
     title: "ಕೋಟಿ ಚೆನ್ನಯ",
+    cover: "shelf-koti-chennaya/cover.webp",
     names: {
       hi: ["कोटि चेन्नय", "पंजे मंगेशराव"],
       bn: ["কোটি চেন্নয়", "পঞ্জে মঙ্গেশ রাও"],
@@ -185,6 +187,7 @@ export const SHELF: ShelfBook[] = [
     id: "shelf-sphut-goshti",
     lang: "mr",
     title: "स्फुट गोष्टी",
+    cover: "shelf-sphut-goshti/cover.webp",
     names: {
       hi: ["स्फुट कहानियाँ", "हरि नारायण आपटे"],
       bn: ["নানা গল্প", "হরি নারায়ণ আপ্তে"],
@@ -203,6 +206,7 @@ export const SHELF: ShelfBook[] = [
     id: "shelf-galpa-swalpa",
     lang: "or",
     title: "ଗଳ୍ପସ୍ୱଳ୍ପ",
+    cover: "shelf-galpa-swalpa/cover.webp",
     names: {
       hi: ["गल्पस्वल्प", "फकीर मोहन सेनापति"],
       bn: ["গল্পস্বল্প", "ফকিরমোহন সেনাপতি"],
@@ -221,6 +225,7 @@ export const SHELF: ShelfBook[] = [
     id: "shelf-khulhe-lekh",
     lang: "pa",
     title: "ਖੁਲ੍ਹੇ ਲੇਖ",
+    cover: "shelf-khulhe-lekh/cover.webp",
     names: {
       hi: ["खुले लेख", "पूरन सिंह"],
       bn: ["খোলা প্রবন্ধ", "পূরণ সিং"],

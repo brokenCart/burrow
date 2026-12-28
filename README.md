@@ -96,6 +96,8 @@ Import the repository into Vercel and add every name from `.env.example`, with `
 
 The books on the shelf are out of copyright in India and the United States: their authors died in 1947 or before, and they were written before 1931. The two in English come from [Project Gutenberg](https://www.gutenberg.org). The others were typed in by the volunteers of [Wikisource](https://wikisource.org), whose work is shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and so are the versions here. Each was cut into whole stories, and page numbers, running heads, footnotes and the sites' own notes were taken out.
 
+The covers of सप्तसरोज (1938 printing), ಕೋಟಿ ಚೆನ್ನಯ (1924), स्फुट गोष्टी (1928), ଗଳ୍ପସ୍ୱଳ୍ପ and ਖੁਲ੍ਹੇ ਲੇਖ (1935 printing) are the title pages of the scans that Wikisource used, cropped. Wikimedia Commons lists those scans as in the public domain. The artist and date of the portrait on ଗଳ୍ପସ୍ୱଳ୍ପ are not known.
+
 | Book | Author | From |
 | --- | --- | --- |
 | *The Tale of Peter Rabbit* (1902), with the author's pictures | Beatrix Potter, 1866–1943 | [Gutenberg 14838](https://www.gutenberg.org/ebooks/14838) |
