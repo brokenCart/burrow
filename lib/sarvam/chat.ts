@@ -4,6 +4,9 @@ import { z } from "zod";
 /** The most the Starter plan allows. */
 export const MAX_OUTPUT_TOKENS = 4096;
 
+/** It has the same weights and price as sarvam-105b, but never reasons. */
+const MODEL = "sarvam-105b-conversations";
+
 export type Usage = { inputTokens: number; outputTokens: number; reasoningTokens: number };
 
 type AfterCall = (usage: Usage | undefined, answer?: string) => void | Promise<void>;
@@ -44,14 +47,15 @@ type Request = {
 };
 
 /**
- * Asks sarvam-105b for JSON that fits the schema. `check` turns the parsed answer
- * into the result, or throws BadAnswerError.
+ * Asks for JSON that fits the schema. `check` turns the parsed answer into the
+ * result, or throws BadAnswerError.
  *
- * What testing on 26 December 2026 showed about sarvam-105b on v2:
+ * What testing on 26 and 28 December 2026 showed about JSON on v2:
  * - The prompt must describe the JSON as well. With the schema alone, the model
  *   does not know what the fields are for and can fill them with nonsense.
- * - With a schema it does not reason. Without one it always does, even with
- *   reasoning_effort set to "none" or null, and can use up max_tokens that way.
+ * - sarvam-105b sometimes reasons even with a schema, until max_tokens is used up:
+ *   in 6 of 24 tries at one passage, with a limit of 600 or of 2000. The one below
+ *   did not in 24.
  * - Double quotation marks in the text can end a JSON string early. Ask for ‘ ’.
  */
 export function askJson<Schema extends z.ZodType, Result>(
@@ -63,7 +67,7 @@ export function askJson<Schema extends z.ZodType, Result>(
   const jsonSchema: Record<string, unknown> = z.toJSONSchema(schema);
   delete jsonSchema.$schema;
   return withRetry(async () => {
-    const content = await send(request, "sarvam-105b", {
+    const content = await send(request, {
       type: "json_schema",
       json_schema: { name: schemaName, strict: true, schema: jsonSchema },
     });
@@ -79,12 +83,9 @@ export function askJson<Schema extends z.ZodType, Result>(
   });
 }
 
-/**
- * Asks for plain text. This uses sarvam-105b-conversations, which has the same
- * weights and price as sarvam-105b but never reasons.
- */
+/** Asks for plain text. */
 export function askText<Result>(request: Request, check: (answer: string) => Result): Promise<Result> {
-  return withRetry(async () => check(await send(request, "sarvam-105b-conversations")));
+  return withRetry(async () => check(await send(request)));
 }
 
 /** Tries once more if the answer is unusable or never arrives. */
@@ -105,7 +106,6 @@ async function withRetry<Result>(ask: () => Promise<Result>): Promise<Result> {
 
 async function send(
   { client, prompt, temperature, maxTokens, hooks }: Request,
-  model: "sarvam-105b" | "sarvam-105b-conversations",
   responseFormat?: SarvamAI.ResponseFormat,
 ): Promise<string> {
   const limit = Math.min(maxTokens, MAX_OUTPUT_TOKENS);
@@ -115,7 +115,7 @@ async function send(
   let choice;
   try {
     const response = await client.chat.completionsV2({
-      model,
+      model: MODEL,
       messages: [
         { role: "system", content: prompt.system },
         { role: "user", content: prompt.user },

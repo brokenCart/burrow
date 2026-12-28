@@ -1,5 +1,7 @@
 import { type SarvamAIClient, SarvamAIError } from "sarvamai";
 import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import { askJson } from "@/lib/sarvam/chat";
 import { isSpoiled, translateSentences } from "@/lib/sarvam/translate";
 
 const input = {
@@ -64,5 +66,16 @@ describe("translateSentences", () => {
     const { client, completionsV2 } = fakeClient(new SarvamAIError({ statusCode: 402 }), good);
     await expect(translateSentences(client, input)).rejects.toThrow("credits have run out");
     expect(completionsV2).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("askJson", () => {
+  it("asks the model that never reasons, since reasoning can use up the whole answer", async () => {
+    const { client, completionsV2 } = fakeClient('{"headline":"नीचे"}');
+    const request = { client, prompt: { system: "", user: "" }, temperature: 0, maxTokens: 600 };
+    expect(await askJson(request, "card", z.object({ headline: z.string() }), (card) => card.headline)).toBe("नीचे");
+    expect(completionsV2).toHaveBeenCalledWith(
+      expect.objectContaining({ model: "sarvam-105b-conversations", response_format: expect.objectContaining({ type: "json_schema" }) }),
+    );
   });
 });

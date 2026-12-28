@@ -29,7 +29,7 @@ The first chapter of *Alice's Adventures in Wonderland* comes ready in all 11 la
 | What | Model | Code |
 | --- | --- | --- |
 | Translating the book | `sarvam-105b-conversations` | `lib/sarvam/translate.ts` |
-| Writing the cards | `sarvam-105b` | `lib/sarvam/cards.ts` |
+| Writing the cards | `sarvam-105b-conversations` | `lib/sarvam/cards.ts` |
 | Checking each card against its passage | Prism (`sarvam-prism`) | `lib/sarvam/prism.ts` |
 | Translating the names of books and chapters | Sarvam Translate (`sarvam-translate:v1`), checked by Prism | `lib/sarvam/names.ts` |
 | Reading the pages of a PDF | Document AI | `lib/sarvam/pages.ts` |
