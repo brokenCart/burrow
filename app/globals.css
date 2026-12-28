@@ -105,6 +105,14 @@
     /* Anek for the Latin letters, which it shares with the other languages. */
     --ui: var(--anek-devanagari), var(--sans-malayalam), sans-serif;
     --reading: var(--serif-malayalam), serif;
+    /* Noto's Malayalam is still smaller than the other scripts are in Anek. */
+    --text-label: 1.0625rem;
+    --text-body: 1.1875rem;
+    --text-title: 1.1875rem;
+    --text-section: 1.375rem;
+    --text-card: calc(1.3125rem * var(--text-scale, 1));
+    --text-card--line-height: 1.5;
+    --text-meaning: calc(1.1875rem * var(--text-scale, 1));
   }
   :lang(or) {
     --ui: var(--anek-odia), sans-serif;
@@ -221,6 +229,8 @@
     font-family: var(--ui);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
+    /* A phone on its side has its camera beside the page. */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
 
   ::selection {

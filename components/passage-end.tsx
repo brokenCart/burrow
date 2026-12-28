@@ -29,7 +29,7 @@ export function PassageEnd({
       ) : (
         children
       )}
-      <Link href={whole} className="flex min-h-tap items-center self-center font-semibold underline underline-offset-4">
+      <Link href={whole} replace className="flex min-h-tap items-center self-center font-semibold underline underline-offset-4">
         {t.wholeChapter}
       </Link>
     </div>

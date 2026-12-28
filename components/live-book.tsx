@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Fragment, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, Fragment, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getClip } from "@/lib/clips";
 import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { LIMITS } from "@/lib/config/limits";
 import { ALICE } from "@/lib/alice-book";
 import { wordOnCard } from "@/lib/card-words";
+import { headlineSize, longestWord } from "@/lib/headline";
 import { type Problem, problemOf } from "@/lib/live";
 import { originalAddress, sentencesOf } from "@/lib/make-chapter";
 import { readChapter } from "@/lib/read-chapter";
@@ -23,6 +24,7 @@ import { isOneStory, type Names, useNames } from "@/lib/use-names";
 import { placeKey, useFinished, useStored } from "@/lib/stored";
 import { useTitle } from "@/lib/use-title";
 import { useUnlimited } from "@/lib/use-unlimited";
+import { goBack } from "@/lib/way-back";
 import { LinkButton } from "./button";
 import { ChapterEnd } from "./chapter-end";
 import { COLORS, Feed, FeedHeader } from "./feed";
@@ -69,7 +71,7 @@ export function BookPage({ bookId }: { bookId: string }) {
   return (
     <main lang={ui} className="mx-auto max-w-2xl pb-[calc(env(safe-area-inset-bottom)+2.5rem)]">
       <header className="relative z-10 flex flex-wrap items-start justify-between pr-gutter pl-2.5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
-        <Link href="/" aria-label={t.toLibrary} className="press flex size-tap shrink-0 items-center justify-center">
+        <Link href="/" onClick={goBack} aria-label={t.toLibrary} className="press flex size-tap shrink-0 items-center justify-center">
           <BackIcon />
         </Link>
         <span className="flex-1" />
@@ -177,10 +179,29 @@ const headerOf = (book: Book, names: Names, index: number, lang: LanguageCode) =
 /** Shown while there is no card yet: what is being done, or why it can't be. */
 function BeforeCards({ header, note, working }: { header: ReturnType<typeof headerOf>; note?: ReactNode; working?: string }) {
   const { lang: ui } = uiText(header.lang);
+  const { title, titleLang, chapterTitle, chapterLang } = header;
+  const name = chapterTitle ? { text: chapterTitle, lang: chapterLang } : { text: title, lang: titleLang };
   return note ? (
-    <main lang={ui} className={`flex min-h-svh flex-col ${COLORS[0]}`}>
-      <FeedHeader {...header} />
-      <div role="status" className="my-auto px-gutter py-10 text-title md:px-12">
+    // Laid out like the card that would be here, with the chapter's name as its headline.
+    <main lang={ui} className="flex min-h-svh flex-col md:grid md:grid-cols-2">
+      <div className={`flex flex-1 flex-col ${COLORS[0]}`}>
+        <FeedHeader {...header} />
+        <div className="my-auto px-gutter py-8 md:px-12">
+          <div className="@container">
+            <h2
+              lang={name.lang}
+              style={{ "--longest": longestWord(name.text) } as CSSProperties}
+              className={`fit-${headlineSize(name.text, false)} font-reading font-medium text-balance`}
+            >
+              {name.text}
+            </h2>
+          </div>
+        </div>
+      </div>
+      <div
+        role="status"
+        className="flex flex-col bg-white px-gutter pt-6 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] md:justify-center md:px-12"
+      >
         {note}
       </div>
     </main>

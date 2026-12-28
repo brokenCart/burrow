@@ -7,6 +7,7 @@ import { deleteWord, listWords, saveWord, type SavedWord } from "@/lib/db";
 import { uiText } from "@/lib/ui-text";
 import { useLanguage } from "@/lib/use-language";
 import { useTitle } from "@/lib/use-title";
+import { goBack } from "@/lib/way-back";
 import { LinkButton, OutlineButton } from "./button";
 import { BackIcon, CloseIcon, NextIcon } from "./icons";
 import { Bone, Lines } from "./skeleton";
@@ -66,7 +67,7 @@ export function WordList() {
   return (
     <main lang={ui} className="mx-auto max-w-2xl pb-[calc(env(safe-area-inset-bottom)+2.5rem)]">
       <header className="flex items-center gap-2 pr-gutter pl-2.5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
-        <Link href="/" aria-label={t.toLibrary} className="press flex size-tap shrink-0 items-center justify-center">
+        <Link href="/" onClick={goBack} aria-label={t.toLibrary} className="press flex size-tap shrink-0 items-center justify-center">
           <BackIcon />
         </Link>
       </header>

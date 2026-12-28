@@ -1,5 +1,6 @@
 import { uiText } from "@/lib/ui-text";
 import type { LanguageCode } from "@/lib/config/languages";
+import { goBack } from "@/lib/way-back";
 import { LinkButton } from "./button";
 import { ChapterFinish, type Finish } from "./chapter-finish";
 
@@ -27,7 +28,7 @@ export function ChapterEnd({
         {finish && <ChapterFinish ui={ui} finish={finish} />}
         {missing && <p className={`text-muted ${finish ? "mt-5" : ""}`}>{next === "demo" ? t.demoEnd : t.bookEnd}</p>}
       </div>
-      <LinkButton href={missing ? "/" : next}>{missing ? t.toLibrary : t.nextChapter}</LinkButton>
+      <LinkButton href={missing ? "/" : next} onClick={missing ? goBack : undefined}>{missing ? t.toLibrary : t.nextChapter}</LinkButton>
     </div>
   );
 }

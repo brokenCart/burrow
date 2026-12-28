@@ -38,7 +38,7 @@ export function ChooseLanguage({ picture }: { picture: Picture }) {
       aria-labelledby="choose-language"
       // Escape accepts the suggested language.
       onClose={() => setLanguage(currentLanguage())}
-      className="size-full max-h-none max-w-none overflow-y-auto bg-white text-ink"
+      className="size-full max-h-none max-w-none overflow-y-auto bg-white pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-ink"
     >
       <div className="flex min-h-full flex-col md:grid md:grid-cols-2">
         <div className="flex flex-1 flex-col bg-card-red px-gutter pt-[calc(env(safe-area-inset-top)+0.75rem)]">
@@ -46,7 +46,7 @@ export function ChooseLanguage({ picture }: { picture: Picture }) {
             {SITE.name}
           </p>
           <p className="max-w-64 text-label">{SITE.tagline[ui]}</p>
-          <div className="relative mt-6 min-h-32 flex-1">
+          <div className="relative mt-6 min-h-32 flex-1 max-md:landscape:hidden">
             <LineArt picture={picture} alt="" className="absolute inset-0 size-full object-contain object-bottom" />
           </div>
         </div>

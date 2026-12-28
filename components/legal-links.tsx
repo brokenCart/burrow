@@ -8,7 +8,7 @@ export function LegalLinks({ ui }: { ui: LanguageCode }) {
   return (
     <p className="flex flex-wrap gap-x-5 text-label">
       {(["privacy", "terms"] as const).map((page) => (
-        <Link key={page} href={`/${page}`} className="flex min-h-tap items-center underline underline-offset-4">
+        <Link key={page} href={`/${page}`} className="flex min-h-tap min-w-tap items-center underline underline-offset-4">
           {t[page]}
         </Link>
       ))}

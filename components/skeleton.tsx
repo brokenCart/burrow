@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { uiText } from "@/lib/ui-text";
 import { useLanguage } from "@/lib/use-language";
+import { goBack } from "@/lib/way-back";
 import { BackIcon } from "./icons";
 
 /** Stands in for a cover or a button. */
@@ -31,7 +32,7 @@ const Opening = () => (
 export function Back() {
   const { lang: ui, t } = uiText(useLanguage());
   return (
-    <Link href="/" lang={ui} aria-label={t.toLibrary} className="press flex size-tap shrink-0 items-center justify-center">
+    <Link href="/" onClick={goBack} lang={ui} aria-label={t.toLibrary} className="press flex size-tap shrink-0 items-center justify-center">
       <BackIcon />
     </Link>
   );

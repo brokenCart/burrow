@@ -19,6 +19,7 @@ import { useChapterPlayer } from "@/lib/use-chapter-player";
 import { usePlayer } from "@/lib/use-player";
 import { useSelectedText } from "@/lib/use-selected-text";
 import { useWordCursor } from "@/lib/use-word-cursor";
+import { goBack } from "@/lib/way-back";
 import { ChapterBar } from "./chapter-bar";
 import { BackIcon, PauseIcon, PlayIcon } from "./icons";
 import { LanguagePicker } from "./language-picker";
@@ -117,6 +118,9 @@ export function Passage({
 
   // The page is built in Hindi, and a reader's own book opens late, so the browser can't find the place itself.
   const goToPlace = useEffectEvent(() => {
+    // The header has one row or two, and is taller under a camera. With a wrong height, the place
+    // kept next would be a sentence before this one, and the reader would lose a bit each time.
+    article.current!.style.setProperty("--place-top", `${header.current!.offsetHeight + 8}px`);
     const id = decodeURIComponent(location.hash.slice(1));
     if (!id) return;
     const start = document.getElementById(id);
@@ -124,10 +128,16 @@ export function Passage({
     // That far isn't made yet in this language. This is the nearest there is.
     else if (!card && /-s\d+$/.test(id)) article.current!.lastElementChild?.scrollIntoView({ block: "end", behavior: "instant" });
   });
-  useLayoutEffect(() => goToPlace(), []);
+  /** Until then, the page is still opening. */
+  const isPlaceKept = useRef(false);
+  // The view that the reader chose last time comes just after the page, and moves the text.
+  useLayoutEffect(() => {
+    if (!isPlaceKept.current) goToPlace();
+  }, [view]);
 
   /** Keeps the sentence at the top of the screen as the reader's place, here and in the address. */
   const keepPlace = useEffectEvent(() => {
+    isPlaceKept.current = true;
     const at = sentenceAt(article.current!, header.current!.getBoundingClientRect().bottom);
     if (!at) return;
     // A chapter opened in the original stays in it, because there may be nothing in the reader's language yet.
@@ -359,7 +369,7 @@ export function Passage({
           id={side === "translation" || view === "original" ? id : undefined}
           data-sentence={id}
           data-side={side}
-          className={`scroll-mt-32 ${spoken === id && side === spokenSide ? "read-aloud" : ""}`}
+          className={`scroll-mt-(--place-top,8rem) ${spoken === id && side === spokenSide ? "read-aloud" : ""}`}
         >
           {pieces(rest, marked && [marked.start, marked.end]).map((piece, i) => {
             let content: ReactNode = piece.marked && open ? <mark className="tapped">{piece.text}</mark> : piece.text;
@@ -418,6 +428,7 @@ export function Passage({
             <Link
               href={cardId ? `${feed}#${cardId}` : feed}
               replace
+              onClick={goBack}
               aria-label={t.toCard}
               className="press flex size-tap shrink-0 items-center justify-center"
             >
@@ -486,7 +497,7 @@ export function Passage({
             );
           }
           return (
-            <section key={block.id} id={block.id} className={`${arrive} flex scroll-mt-32 flex-col gap-8`}>
+            <section key={block.id} id={block.id} className={`${arrive} flex scroll-mt-(--place-top,8rem) flex-col gap-8`}>
               {view === "translation" && translation(block.sentences)}
               {view === "original" && original(block.sentences)}
               {view === "both" &&

@@ -8,6 +8,13 @@ it("makes long headlines, and those beside a picture, smaller", () => {
   expect(headlineSize("हाय!", true)).toBe("headline");
 });
 
+it("counts the letters that readers see, not the parts they are made of", () => {
+  const tamil = "“இப்போதுவரை நான் எத்தனை மைல்கள்?”";
+  expect(tamil.length).toBeGreaterThan(30);
+  expect(headlineSize(tamil, false)).toBe("poster");
+  expect(headlineSize("கொ".repeat(20), false)).toBe(headlineSize("x".repeat(20), false));
+});
+
 it("knows that Tamil words need more room than Hindi or English ones", () => {
   expect(longestWord("ஃபெரெட்டுகள்தான் என்பதைப்")).toBeGreaterThan(longestWord("ख़रगोश के पीछे"));
   expect(longestWord("a wonderful day")).toBeCloseTo(9 * 0.6);

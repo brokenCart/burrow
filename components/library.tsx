@@ -10,7 +10,7 @@ import { useLanguage } from "@/lib/use-language";
 import { Account } from "./account";
 import { type Demo, DemoBook } from "./demo-book";
 import { Guide } from "./guide";
-import { InstallButton } from "./install";
+import { Install } from "./install";
 import { LanguagePicker } from "./language-picker";
 import { LastBook } from "./last-book";
 import { LegalLinks } from "./legal-links";
@@ -39,20 +39,20 @@ export function Library({ picture, demo }: { picture: Picture; demo: Demo }) {
 
   return (
     <main lang={ui} className="md:grid md:min-h-svh md:grid-cols-2">
-      <div className="flex h-[62svh] min-h-96 flex-col bg-card-red md:sticky md:top-0 md:z-10 md:h-svh">
+      <div className="flex h-[62svh] min-h-[min(24rem,80svh)] flex-col bg-card-red md:sticky md:top-0 md:z-10 md:h-svh">
         <header className="relative z-10 flex flex-wrap items-start justify-between gap-x-4 px-gutter pt-[calc(env(safe-area-inset-top)+0.75rem)]">
           <h1 lang="en" className="text-headline font-bold">
             {SITE.name}
           </h1>
           <div className="ml-auto flex items-center gap-1">
+            <Install ui={ui} />
             <LanguagePicker value={wanted} ui={ui} />
             <Guide ui={ui} ready={!!books} />
             <ReadingSettings ui={ui} sample={t.alice.title} />
           </div>
-          <div className="flex basis-full items-start justify-between gap-4 text-label">
-            <p className="max-w-64">{SITE.tagline[ui]}</p>
-            <InstallButton ui={ui} />
-          </div>
+          <p className="basis-full text-label">
+            <span className="block max-w-64">{SITE.tagline[ui]}</span>
+          </p>
         </header>
         <div className="relative m-gutter mb-0 min-h-0 flex-1">
           <LineArt picture={picture} alt="" className="absolute inset-0 size-full object-contain object-bottom" />
@@ -80,6 +80,9 @@ export function Library({ picture, demo }: { picture: Picture; demo: Demo }) {
         <MyWords ui={ui} removed={removed} />
 
         <YourBooks ui={ui} books={others} hasFirst={!!last} onRemove={removeBook} />
+
+        {/* Before the shelf, where nothing the reader can see yet moves when the browser makes its offer. */}
+        <Install ui={ui} row />
 
         {books && <Shelf ui={ui} added={books.map(({ book }) => book.id)} />}
 

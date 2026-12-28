@@ -38,7 +38,7 @@ function Cover({ book, blue, adding }: { book: ShelfBook; blue: boolean; adding:
         // eslint-disable-next-line @next/next/no-img-element
         <img src={`/books/shelf/${cover}`} alt="" loading="lazy" onError={() => setMissing(true)} className="size-full object-cover" />
       ) : (
-        <span className="px-2 text-center font-names text-title font-semibold text-balance break-words">{book.title}</span>
+        <span className="px-2 text-center font-names text-label font-semibold text-balance break-words md:text-title">{book.title}</span>
       )}
       {/* An edge, for a cover as pale as the page. */}
       <span className="absolute inset-0 border border-ink/15" />
@@ -86,7 +86,7 @@ export function Shelf({ ui, added }: { ui: LanguageCode; added: string[] }) {
       {/* The order changes with the language, and the browser would follow the book it was at. */}
       <ul
         key={ui}
-        className="-mx-gutter mt-4 flex snap-x scroll-px-gutter gap-4 overflow-x-auto px-gutter pb-2 [scrollbar-width:thin] md:mx-0 md:grid md:grid-cols-4 md:gap-x-4 md:gap-y-6 md:overflow-visible md:px-0"
+        className="-mx-gutter mt-4 flex snap-x scroll-px-gutter gap-4 overflow-x-auto px-gutter pb-2 [scrollbar-width:thin] md:mx-0 md:grid md:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] md:gap-x-4 md:gap-y-6 md:overflow-visible md:px-0"
       >
         {books.map((book, index) => {
           const [title, author] = book.names[ui];

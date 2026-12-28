@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
+import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import type { Picture } from "@/lib/alice";
 import type { LanguageCode } from "@/lib/config/languages";
 import { drawCard, sharePicture } from "@/lib/card-picture";
@@ -14,7 +14,9 @@ import { spokenWords } from "@/lib/spoken";
 import { uiText } from "@/lib/ui-text";
 import type { Card, Chapter } from "@/lib/types";
 import { type Clip, usePlayer } from "@/lib/use-player";
+import { useWheelCards } from "@/lib/use-wheel-cards";
 import { useWordCursor } from "@/lib/use-word-cursor";
+import { cardToShow, goBack } from "@/lib/way-back";
 import { LinkButton, OutlineButton } from "./button";
 import { CardText } from "./card-text";
 import { BackIcon, PauseIcon, PlayIcon, ShareIcon } from "./icons";
@@ -52,6 +54,7 @@ export function FeedHeader({ title, author, titleLang, authorLang = titleLang, n
     <header className="relative z-10 flex flex-wrap items-start justify-between pr-gutter pl-2.5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
       <Link
         href={back}
+        onClick={goBack}
         aria-label={back === "/" ? t.toLibrary : t.toChapters}
         className="press flex size-tap shrink-0 items-center justify-center"
       >
@@ -144,6 +147,22 @@ export function Feed({
     }
   }
 
+  useWheelCards(main);
+
+  // Before the place is remembered, or the first card would take the place of the one the reader was at.
+  useLayoutEffect(() => {
+    const left = cardToShow();
+    if (left) history.replaceState(history.state, "", `#${left}`);
+    // Without one, the address may still name a card. A page shorter than this one lost its place in it.
+    const card = left ?? decodeURIComponent(location.hash.slice(1));
+    if (!card) return;
+    const show = () => document.getElementById(card)?.scrollIntoView({ behavior: "instant" });
+    show();
+    // The browser goes to where this page was when the reader left it, which can be another card.
+    const frame = requestAnimationFrame(show);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   // Remember the card in the middle of the screen. Cards can be taller than the screen.
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -151,6 +170,8 @@ export function Feed({
         const shown = entries.find((entry) => entry.isIntersecting);
         if (!shown) return;
         setPlace(bookId, `${feed}#${shown.target.id}`);
+        // So that coming back leads here too, even if the cards have to be read from the device first.
+        history.replaceState(history.state, "", `#${shown.target.id}`);
         onReading?.(shown.target.id);
       },
       { rootMargin: "-50% 0px" },
@@ -284,22 +305,23 @@ export function Feed({
               </div>
               <div className={`flex flex-col bg-white px-gutter py-6 md:justify-center md:px-12 ${arrive}`}>
                 {picture && (
-                  <div className="@container mb-2">{headline}</div>
+                  <div className="@container mb-2 max-w-lg">{headline}</div>
                 )}
-                <div className="flex max-w-lg items-start gap-2">
-                  <p lang={lang} className="min-w-0 flex-1 text-card wrap-break-word">
-                    {cardText(card, "body", spoken - spokenWords(card.headline).length)}
-                  </p>
+                {/* The text goes on under the button. Long words in large letters need the whole width. */}
+                <div className="flow-root max-w-lg">
                   <button
                     type="button"
                     aria-label={t.share}
                     title={t.share}
                     disabled={sharing === "drawing"}
                     onClick={() => share(card, color)}
-                    className="press -mt-2 -mr-3 flex size-tap shrink-0 items-center justify-center disabled:text-muted"
+                    className="press float-right -mt-2 -mr-3 ml-1 flex size-tap items-center justify-center disabled:text-muted"
                   >
                     <ShareIcon />
                   </button>
+                  <p lang={lang} className="text-card wrap-break-word">
+                    {cardText(card, "body", spoken - spokenWords(card.headline).length)}
+                  </p>
                 </div>
                 <div className="mt-6 flex max-w-lg gap-2.5">
                   <LinkButton href={`${feed}/${card.id}`} className="flex-1">
@@ -323,7 +345,7 @@ export function Feed({
         })}
         {coming ? (
           // With a new key the browser lets go of it, and stays with the card that takes its place.
-          <div key={cards.length} className="snap-start [overflow-anchor:none]">
+          <div key={cards.length} data-coming className="snap-start [overflow-anchor:none]">
             <CardShape color={COLORS[cards.length % COLORS.length]!}>{coming}</CardShape>
           </div>
         ) : (

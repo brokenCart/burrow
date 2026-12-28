@@ -1,10 +1,15 @@
-/** In characters. */
+/** In letters. */
 const SHORT = 30;
 const LONG = 60;
 
+/** Vowel signs are part of their letter. Counted apart, they would make half the languages look twice as long. */
+const lettersIn = (text: string) => [...text.replace(/\p{M}/gu, "")].length;
+
 /** The size of a card's headline: smaller beside a picture, and smaller the longer it is. */
-export const headlineSize = (text: string, hasPicture: boolean): "poster" | "display" | "headline" =>
-  hasPicture || text.length > LONG ? "headline" : text.length > SHORT ? "display" : "poster";
+export const headlineSize = (text: string, hasPicture: boolean): "poster" | "display" | "headline" => {
+  const letters = lettersIn(text);
+  return hasPicture || letters > LONG ? "headline" : letters > SHORT ? "display" : "poster";
+};
 
 /** Tamil letters and vowel signs differ too much for one number. Measured in the headline font, and rounded up. */
 const TAMIL = new Map(
