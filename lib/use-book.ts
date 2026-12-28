@@ -19,15 +19,18 @@ export function useBook(id: string) {
     if (id === ALICE.id) return;
     let current = true;
     const load = async () => {
-      const stored = await getBook(id);
-      if (stored?.readBy && stored.readBy !== READER) {
-        const moves = await import("./add-book").then(({ readAgain }) => readAgain(stored)).catch(() => undefined);
+      const before = await getBook(id);
+      let stored = before;
+      if (before?.readBy && before.readBy !== READER) {
+        const moves = await import("./add-book").then(({ readAgain }) => readAgain(before)).catch(() => undefined);
         if (!current) return;
         if (moves) {
           // Everything on this page can have another address now, so it opens again there.
           history.replaceState(null, "", moves.address(location.pathname + location.search + location.hash));
           return location.reload();
         }
+        // Another tab may have done it meanwhile. What is made from now on has to belong to the new copy.
+        stored = await getBook(id);
       }
       if (current) setBook(stored?.book ?? null);
     };

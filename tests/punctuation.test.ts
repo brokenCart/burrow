@@ -11,6 +11,20 @@ describe("tidyQuotes", () => {
     expect(tidyQuotes("ତା’ର ପକେଟ, ତା’ ପଛେ କ’ଣ", "or")).toBe("ତା’ର ପକେଟ, ତା’ ପଛେ କ’ଣ");
     expect(tidyQuotes("‘ਮੇਜ਼ 'ਤੇ ਘੜੀ ਹੈ,’ ਉਸ ਨੇ ਕਿਹਾ", "pa")).toBe("“ਮੇਜ਼ ’ਤੇ ਘੜੀ ਹੈ,” ਉਸ ਨੇ ਕਿਹਾ");
   });
+
+  it("leaves the apostrophe at the end or the start of an English word alone", () => {
+    const same = (text: string) => expect(tidyQuotes(text, "en")).toBe(text);
+    same("The stamping of horses’ feet woke ’em in the 1860’s.");
+    same("“I met him at the gasfitters’ ball,” she said. “They were singin’ all night.”");
+    expect(tidyQuotes("“The boys' school,” he said.", "en")).toBe("“The boys’ school,” he said.");
+  });
+
+  it("still ends English speech in single marks, also after a word", () => {
+    expect(tidyQuotes("‘Hello,’ he said. ‘Is it “Alice”?’", "en")).toBe("“Hello,” he said. “Is it ‘Alice’?”");
+    expect(tidyQuotes("It said ‘Drink me’ on it.", "en")).toBe("It said “Drink me” on it.");
+    // Where a passage starts in the middle of what someone says.
+    expect(tidyQuotes("and then I left,’ he said.", "en")).toBe("and then I left,” he said.");
+  });
 });
 
 describe("tidyTranslation", () => {

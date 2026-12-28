@@ -32,6 +32,13 @@ export class SarvamError extends Error {
   }
 }
 
+/**
+ * Whether Sarvam itself said that a request failed, so that it costs nothing. After a timeout
+ * or a lost connection nobody can tell, and it may still be charged for.
+ */
+export const isRefused = (error: unknown) =>
+  error instanceof SarvamError && error.status !== undefined && error.status !== 408 && error.status !== 504;
+
 export function createSarvamClient(apiKey: string) {
   // The SDK retries twice by default. Retries cost money, so they are only made here.
   return new SarvamAIClient({ apiSubscriptionKey: apiKey, maxRetries: 0, timeoutInSeconds: 45 });

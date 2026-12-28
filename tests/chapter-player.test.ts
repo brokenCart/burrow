@@ -200,3 +200,23 @@ it("goes on after words that come twice in the chapter", async () => {
   }
   expect(player.state).toEqual({});
 });
+
+it("goes on after a part that has grown since, when the rest of the chapter comes after all", async () => {
+  // Making the chapter stopped after e, so the last part is read although it is short.
+  source = { ...source, parts: speechParts(sentences.slice(0, 5), 13) };
+  player.update(source);
+  player.start("e");
+  await settle();
+  // The connection is back. The last part waits again, until it can't grow any more.
+  player.update({ ...source, parts: parts.slice(0, 2), more: true });
+  FakeAudio.last.runTo(30);
+  FakeAudio.last.runTo(40);
+  await settle();
+  expect(now()).toEqual(["e", true, false]);
+  player.update({ ...source, parts });
+  await settle();
+  expect(now()).toEqual(["f", false, false]);
+  expect(FakeAudio.last.currentTime).toBeCloseTo((40 * 7) / 13);
+  // Nobody pays for the start of the chapter.
+  expect(asked).toEqual(["Say e.", "Say e. Say f."]);
+});

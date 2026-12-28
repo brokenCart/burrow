@@ -37,11 +37,16 @@ export function translateSentences(
   });
 }
 
-/** Reads lines such as "[c1-p4-s2] …" into a map from ID to text. */
+/**
+ * Reads lines such as "[c1-p4-s2] …" into a map from ID to text. The model sometimes translates the book's
+ * title or the sentences before these first, without an ID. That is skipped, but a line without
+ * an ID further on isn't, because it can be the rest of a sentence.
+ */
 function readLines(answer: string): Map<string, string> {
   const lines = new Map<string, string>();
   for (const line of answer.split("\n").filter((l) => l.trim())) {
     const match = line.match(/^\s*\[([^\]]+)\]\s*(.+)$/);
+    if (!match && !lines.size) continue;
     if (!match) throw new BadAnswerError("A line of the answer has no sentence ID.");
     const [, id, text] = match as unknown as [string, string, string];
     if (lines.has(id)) throw new BadAnswerError(`${id} was translated twice.`);

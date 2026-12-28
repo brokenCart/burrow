@@ -20,6 +20,19 @@ export function getStored(key: string) {
   return values.get(key);
 }
 
+/**
+ * What the reader does with their books in another tab counts here too, or this one would write over
+ * it. How a tab looks and its language stay as they are until the reader changes them in it.
+ */
+const ABOUT_READING = /^burrow-(place|read|finished|opened)-|^burrow-days$/;
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", ({ key }) => {
+    const changed = [...values.keys()].filter((one) => ABOUT_READING.test(one) && (key === null || key === one));
+    changed.forEach((one) => values.delete(one));
+    if (changed.length) listeners.forEach((notify) => notify());
+  });
+}
+
 /** Remembers a small choice on this device. */
 export function setStored(key: string, value: string) {
   if (getStored(key) === value) return;

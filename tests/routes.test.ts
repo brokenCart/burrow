@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const evaluate = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/redis", () => ({ redis: () => ({ eval: evaluate, decrby: vi.fn(async () => 0) }) }));
+const decrby = vi.hoisted(() => vi.fn<(key: string, amount: number) => Promise<number>>(async () => 0));
+vi.mock("@/lib/redis", () => ({ redis: () => ({ eval: evaluate, decrby }) }));
 
 vi.stubEnv("GOOGLE_CLIENT_ID", "client");
 vi.stubEnv("GOOGLE_CLIENT_SECRET", "secret");
@@ -347,6 +348,35 @@ describe("when Sarvam fails", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ cards: [{ id: "c1-p1-s1-card" }], why: { problem: "busy" } });
     expect(givenBack()).toEqual([]);
+  });
+
+  describe("to read something aloud", () => {
+    /** What goes back to the day's money, in millionths of a rupee. */
+    const returned = async (answers: () => Response, timed = false) => {
+      const { cookie } = await signIn("1");
+      decrby.mockClear();
+      sarvam = answers;
+      await post("speak", cookie, { ...inputs.speak, timed });
+      return decrby.mock.calls.map(([, amount]) => amount);
+    };
+    const [speech, timing] = [20_000, 245_000];
+    const down = (status: number) => Response.json({ error: { message: "down" } }, { status });
+
+    it("gives the money back if Sarvam says that it failed", async () => {
+      expect(await returned(() => down(500))).toEqual([speech]);
+      expect(await returned(() => down(429))).toEqual([speech]);
+    });
+
+    it("keeps it counted if nobody can tell whether Sarvam did the work", async () => {
+      expect(await returned(() => down(504))).toEqual([]);
+      expect(await returned(() => { throw new Error("The connection was lost."); })).toEqual([]);
+    });
+
+    it("gives back only the money for finding the words if that fails", async () => {
+      let asked = 0;
+      expect(await returned(() => (asked++ ? down(500) : Response.json({ audios: ["c291bmQ="] })), true)).toEqual([timing]);
+      expect(asked).toBe(2);
+    });
   });
 
   it("still sends the recording when its words can't be found", async () => {

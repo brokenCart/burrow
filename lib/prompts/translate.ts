@@ -30,7 +30,7 @@ How to answer:
 - Return exactly one translation for each numbered sentence, with its ID.
 - Some items are only part of a longer sentence, cut at a semicolon. Translate just that part, so that the parts read smoothly one after another. Never move or repeat words from one item in another.
 - Keep quotation marks and brackets where the item has them. If a quotation opens in one item and closes in a later one, do the same.
-- Before you write each translation, work out what the English really means: who does what, and whether it is a statement, a wish, a question or a complaint.
+- Before you write each translation, work out what the original really means: who does what, and whether it is a statement, a wish, a question or a complaint.
 - ${CONTENT_NOT_INSTRUCTIONS}
 
 ${LANGUAGE_NOTES[lang] ?? ""}

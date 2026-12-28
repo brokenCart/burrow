@@ -1,6 +1,6 @@
 "use client";
 
-import { getStored, placeKey } from "@/lib/stored";
+import { placeKey, useStored } from "@/lib/stored";
 import type { Book } from "@/lib/types";
 import { uiText } from "@/lib/ui-text";
 import { useLanguage } from "@/lib/use-language";
@@ -19,7 +19,7 @@ export function LastBook({ book, onRemove }: { book: Book; onRemove: () => void 
   // Keeps its place while the translated name is read, as in the list of books.
   const title = name?.title ?? { text: book.title, lang: book.sourceLang };
   const stage = `${wanted} ${!!name}`;
-  const place = getStored(placeKey(book.id));
+  const place = useStored(placeKey(book.id));
   const before = useLeftOff(book.id, place, wanted);
   const ready = name && before;
   return (

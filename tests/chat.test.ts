@@ -1,6 +1,7 @@
 import { type SarvamAIClient, SarvamAIError } from "sarvamai";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { translatePrompt } from "@/lib/prompts/translate";
 import { askJson } from "@/lib/sarvam/chat";
 import { isSpoiled, translateSentences } from "@/lib/sarvam/translate";
 
@@ -40,6 +41,22 @@ describe("isSpoiled", () => {
 });
 
 describe("translateSentences", () => {
+  it("skips what the model writes before the first sentence, such as the book's title", async () => {
+    const { client, completionsV2 } = fakeClient(`किताब: परीक्षा\n${good}`);
+    expect((await translateSentences(client, input)).map((t) => t.text)).toEqual(["नीचे, नीचे, नीचे।", "वह गिर गई।"]);
+    expect(completionsV2).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a line without an ID further on, which can be the rest of a sentence", async () => {
+    const answer = "[s1] नीचे, नीचे,\nनीचे।\n[s2] वह गिर गई।";
+    await expect(translateSentences(fakeClient(answer, answer).client, input)).rejects.toThrow("no sentence ID");
+  });
+
+  it("doesn't take a book for an English one", () => {
+    const { system, user } = translatePrompt({ ...input, lang: "ta", sentences: [{ id: "s1", text: "वह गिर गई।" }] });
+    expect(system + user).not.toContain("English");
+  });
+
   it("returns one translation for each sentence", async () => {
     const { client } = fakeClient(good);
     expect((await translateSentences(client, input)).map((t) => t.sentenceId)).toEqual(["s1", "s2"]);

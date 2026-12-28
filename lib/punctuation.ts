@@ -16,10 +16,11 @@ export function tidyTranslation(translation: string, source: string, lang: Langu
 
 /**
  * An apostrophe is part of the word in Odia (ତା’ର, ତା’) and Punjabi (’ਤੇ, ’ਚ).
- * Between two letters, it is one in any language.
+ * English has it before a word (’em) and after a number (1860’s). Between two letters, it is one in any language.
  */
 const APOSTROPHE = /(?<=[\p{L}\p{M}])['’](?=\p{L})/gu;
 const APOSTROPHES: Partial<Record<LanguageCode, RegExp>> = {
+  en: /(?<=[\p{L}\p{M}\p{N}])['’](?=\p{L})|(?<=^|[\s“(—])’(?=[\p{L}\p{N}])/gu,
   or: /(?<=[\p{L}\p{M}])['’](?=\p{L})|(?<=(?<![\p{L}\p{M}])ତା)['’]/gu,
   pa: /(?<=[\p{L}\p{M}])['’](?=\p{L})|(?<=^|\s)['’‘](?=(?:ਤੇ|ਚ|ਚੋਂ|ਤੋਂ)(?![\p{L}\p{M}]))/gu,
 };
@@ -28,15 +29,20 @@ const APOSTROPHES: Partial<Record<LanguageCode, RegExp>> = {
 export function tidyQuotes(raw: string, lang: LanguageCode): string {
   // Set aside as a character that no book uses.
   const text = raw.replace(APOSTROPHES[lang] ?? APOSTROPHE, "\uE000");
-  let depth = 0;
+  /** The marks that began the quotations which are still open. */
+  const open: string[] = [];
   let previous = "";
   let result = "";
   for (const mark of text) {
-    if (/[‘’“”'"]/.test(mark)) {
+    // As in “the horses’ feet”: right after a word, it only ends a quotation that a single mark began.
+    const isEnglishApostrophe = lang === "en" && /['’]/.test(mark) && /[\p{L}\p{N}]/u.test(previous) && !/['‘]/.test(open.at(-1) ?? "");
+    if (isEnglishApostrophe) {
+      result += "’";
+    } else if (/[‘’“”'"]/.test(mark)) {
       const opens = /[‘“]/.test(mark) || (/['"]/.test(mark) && /^[\s(]?$/.test(previous));
-      if (opens) depth++;
-      result += opens ? (depth > 1 ? "‘" : "“") : depth > 1 ? "’" : "”";
-      if (!opens) depth = Math.max(0, depth - 1);
+      if (opens) open.push(mark);
+      result += opens ? (open.length > 1 ? "‘" : "“") : open.length > 1 ? "’" : "”";
+      if (!opens) open.pop();
     } else {
       result += mark;
     }

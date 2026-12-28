@@ -102,9 +102,15 @@ export class ChapterPlayer {
   /** Goes to the sentence before or after this one. */
   skip(by: 1 | -1) {
     if (!this.state.playing) return;
-    const ids = [...new Set(this.source.parts.flatMap(({ sentences }) => sentences.map(({ id }) => id)))];
-    const next = ids[ids.indexOf(this.state.sentenceId!) + by];
+    const next = this.sentenceBeside(this.state.sentenceId!, by);
     if (next) this.goTo(next);
+  }
+
+  /** Undefined at either end, and for a sentence that isn't there. */
+  private sentenceBeside(id: string, by: 1 | -1): string | undefined {
+    const ids = [...new Set(this.source.parts.flatMap(({ sentences }) => sentences.map((one) => one.id)))];
+    const at = ids.indexOf(id);
+    return at < 0 ? undefined : ids[at + by];
   }
 
   private goTo(sentenceId: string) {
@@ -117,12 +123,21 @@ export class ChapterPlayer {
     }
   }
 
-  private partAfter = (part: SpeechPart): SpeechPart | undefined =>
-    this.source.parts[this.source.parts.findIndex((other) => isSame(other, part)) + 1];
+  /**
+   * What to read after a part, and from which sentence. The last part of an unfinished chapter
+   * can have grown since it was read, and then it goes on in the middle of the longer one.
+   */
+  private after(part: SpeechPart): { part: SpeechPart; sentenceId: string } | undefined {
+    const { parts } = this.source;
+    const at = parts.findIndex((other) => isSame(other, part));
+    const sentenceId = at < 0 ? this.sentenceBeside(part.sentences.at(-1)!.id, 1) : parts[at + 1]?.sentences[0]!.id;
+    const next = at < 0 ? parts.find(({ sentences }) => sentences.some(({ id }) => id === sentenceId)) : parts[at + 1];
+    return next && sentenceId ? { part: next, sentenceId } : undefined;
+  }
 
   private goOnAfter(part: SpeechPart) {
-    const next = this.partAfter(part);
-    if (next) void this.playPart(next, next.sentences[0]!.id);
+    const next = this.after(part);
+    if (next) void this.playPart(next.part, next.sentenceId);
     else this.wait({ after: part });
   }
 
@@ -203,8 +218,8 @@ export class ChapterPlayer {
     const sentenceId = sentenceAtShare(part, audio.currentTime / audio.duration);
     if (sentenceId !== this.state.sentenceId) this.show({ ...this.state, sentenceId });
     if ((audio.duration - audio.currentTime) / audio.playbackRate > AHEAD) return;
-    const next = this.partAfter(part);
+    const next = this.after(part);
     // If this fails, it is tried again when its turn comes, and that says why.
-    if (next) this.clipOf(next).catch(() => {});
+    if (next) this.clipOf(next.part).catch(() => {});
   }
 }

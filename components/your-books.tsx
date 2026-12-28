@@ -6,7 +6,7 @@ import { type ChangeEvent, useRef, useState } from "react";
 import { addBook, AddBookError } from "@/lib/add-book";
 import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { useInAppBrowser } from "@/lib/sign-in";
-import { getStored, placeKey } from "@/lib/stored";
+import { placeKey, useStored } from "@/lib/stored";
 import type { Book } from "@/lib/types";
 import { uiText } from "@/lib/ui-text";
 import { useLanguage } from "@/lib/use-language";
@@ -24,10 +24,11 @@ function BookRow({ book, onRemove }: { book: Book; onRemove: () => void }) {
   // Keeps its place while the translated name is read from this device, so that the other one doesn't flash by.
   const title = name?.title ?? { text: book.title, lang: book.sourceLang };
   const { author } = name ?? {};
+  const place = useStored(placeKey(book.id));
   const stage = `${wanted} ${!!name}`;
   return (
     <li data-loading={name ? undefined : ""} className={`flex items-start ${name ? "" : "invisible"}`}>
-      <Link href={getStored(placeKey(book.id)) ?? `/book/${book.id}`} className="press -ml-3 flex min-w-0 flex-1 items-center gap-4 py-4 pl-3">
+      <Link href={place ?? `/book/${book.id}`} className="press -ml-3 flex min-w-0 flex-1 items-center gap-4 py-4 pl-3">
         <BookCover book={book} title={title} stage={stage} className="h-16 w-12 text-title" />
         <span className="min-w-0">
           <Soft key={stage} {...title} className="line-clamp-2 font-semibold" />
