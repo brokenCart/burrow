@@ -94,6 +94,7 @@ export const or: UiText = {
   pause: "ବନ୍ଦ କରନ୍ତୁ",
   share: "ଛବି ଭାବେ ସେୟାର କରନ୍ତୁ",
   pictureSaved: "ଛବି ଡାଉନଲୋଡ୍ ହୋଇଗଲା।",
+  messageCopied: "ସାଙ୍ଗରେ ପଠାଇବା ପାଇଁ ବାର୍ତ୍ତା ଓ Burrow ର ଲିଙ୍କ୍ କପି ହୋଇଗଲା।",
   pictureFailed: "ଛବି ତିଆରି ହୋଇପାରିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।",
   listenChapter: "ଅଧ୍ୟାୟ ଶୁଣନ୍ତୁ",
   previousSentence: "ପୂର୍ବ ବାକ୍ୟ",
@@ -140,4 +141,5 @@ export const or: UiText = {
   daysRead: (n) => `ଆପଣ ଏପର୍ଯ୍ୟନ୍ତ ${n} ଦିନ ପଢ଼ିଛନ୍ତି।`,
   iFinished: (part) => `ମୁଁ ${part} ପଢ଼ି ସାରିଲି`,
   readInThis: "ଓଡ଼ିଆରେ ପଢ଼ିଲି",
+  readingOnBurrow: "ମୁଁ Burrow ରେ ବହି ପଢ଼ୁଛି।",
 };

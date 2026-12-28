@@ -120,23 +120,30 @@ export async function drawCard({ headline, body, lang, title, author, picture, c
   );
 }
 
-/** Opens the device's share menu, or downloads the picture where there is none for pictures. */
-export async function sharePicture(blob: Blob, name: string): Promise<"shared" | "downloaded"> {
+/**
+ * Opens the device's share menu with the picture, the message and a link to Burrow. Where there is none for
+ * pictures, it downloads the picture and copies the message, if the browser allows that.
+ */
+export async function sharePicture(blob: Blob, name: string, message: string): Promise<"shared" | "copied" | "downloaded"> {
+  // The link is part of the text, because many apps drop a link that comes separately with a picture.
+  const text = `${message}\n${location.origin}`;
   const files = [new File([blob], name, { type: blob.type })];
   if (navigator.canShare?.({ files })) {
     try {
-      await navigator.share({ files });
+      await navigator.share({ files, text });
       return "shared";
     } catch (error) {
       // The reader closed the menu. Anything else, such as a tap too long ago, still leaves the download.
       if (error instanceof DOMException && error.name === "AbortError") return "shared";
     }
   }
+  // Before the download, which can take the focus that copying needs.
+  const copied = await navigator.clipboard?.writeText(text).then(() => true, () => false);
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  return "downloaded";
+  return copied ? "copied" : "downloaded";
 }

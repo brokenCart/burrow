@@ -39,9 +39,10 @@ describe.each(Object.keys(LANGUAGES) as LanguageCode[])("the interface in %s", (
   });
 
   it("keeps the product names in Latin script", () => {
-    const { signIn, problems } = uiText(lang).t;
+    const { signIn, problems, readingOnBurrow } = uiText(lang).t;
     expect(signIn).toContain("Google");
     expect(problems.signIn).toContain("Burrow");
+    expect(readingOnBurrow).toContain("Burrow");
     expect(problems.sarvam).toContain("Sarvam");
   });
 });

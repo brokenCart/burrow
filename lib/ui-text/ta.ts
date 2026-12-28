@@ -94,6 +94,7 @@ export const ta: UiText = {
   pause: "நிறுத்து",
   share: "படமாகப் பகிருங்கள்",
   pictureSaved: "படம் பதிவிறக்கப்பட்டது.",
+  messageCopied: "உடன் அனுப்ப ஒரு செய்தியும் Burrow-இன் இணைப்பும் நகலெடுக்கப்பட்டன.",
   pictureFailed: "படத்தை உருவாக்க முடியவில்லை. மீண்டும் முயலுங்கள்.",
   listenChapter: "அத்தியாயத்தைக் கேளுங்கள்",
   previousSentence: "முந்தைய வாக்கியம்",
@@ -140,4 +141,5 @@ export const ta: UiText = {
   daysRead: (n) => `இதுவரை ${n} நாள் படித்துள்ளீர்கள்.`,
   iFinished: (part) => `நான் ${part} படித்து முடித்தேன்`,
   readInThis: "தமிழில் படித்தேன்",
+  readingOnBurrow: "நான் Burrow-இல் புத்தகங்கள் படிக்கிறேன்.",
 };

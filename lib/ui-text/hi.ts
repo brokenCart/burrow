@@ -96,6 +96,8 @@ export const hi = {
   pause: "रोकें",
   share: "तस्वीर बनाकर शेयर करें",
   pictureSaved: "तस्वीर डाउनलोड हो गई।",
+  /** Said after pictureSaved. */
+  messageCopied: "साथ भेजने के लिए संदेश और Burrow का लिंक कॉपी हो गया।",
   pictureFailed: "तस्वीर नहीं बन पाई। फिर कोशिश करें।",
   listenChapter: "अध्याय सुनें",
   previousSentence: "पिछला वाक्य",
@@ -145,6 +147,8 @@ export const hi = {
   iFinished: (part: string) => `मैंने ${part} पढ़ लिया`,
   /** The language this file is in. */
   readInThis: "हिन्दी में पढ़ा",
+  /** Sent with a shared picture, before the link to Burrow. It must suit any reader, so its verb has no gender. */
+  readingOnBurrow: "मुझे Burrow पर किताबें पढ़ना पसंद है।",
 };
 
 export type UiText = typeof hi;

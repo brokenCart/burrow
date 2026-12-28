@@ -94,6 +94,7 @@ export const pa: UiText = {
   pause: "ਰੋਕੋ",
   share: "ਤਸਵੀਰ ਵਜੋਂ ਸਾਂਝਾ ਕਰੋ",
   pictureSaved: "ਤਸਵੀਰ ਡਾਊਨਲੋਡ ਹੋ ਗਈ।",
+  messageCopied: "ਨਾਲ ਭੇਜਣ ਲਈ ਸੁਨੇਹਾ ਅਤੇ Burrow ਦਾ ਲਿੰਕ ਕਾਪੀ ਹੋ ਗਿਆ।",
   pictureFailed: "ਤਸਵੀਰ ਨਹੀਂ ਬਣ ਸਕੀ। ਫਿਰ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
   listenChapter: "ਅਧਿਆਇ ਸੁਣੋ",
   previousSentence: "ਪਿਛਲਾ ਵਾਕ",
@@ -140,4 +141,5 @@ export const pa: UiText = {
   daysRead: (n) => `ਤੁਸੀਂ ਹੁਣ ਤੱਕ ${n} ਦਿਨ ਪੜ੍ਹਿਆ ਹੈ।`,
   iFinished: (part) => `ਮੈਂ ${part} ਪੜ੍ਹ ਲਿਆ`,
   readInThis: "ਪੰਜਾਬੀ ਵਿੱਚ ਪੜ੍ਹਿਆ",
+  readingOnBurrow: "ਮੈਨੂੰ Burrow ’ਤੇ ਕਿਤਾਬਾਂ ਪੜ੍ਹਨਾ ਪਸੰਦ ਹੈ।",
 };

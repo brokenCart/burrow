@@ -43,7 +43,7 @@ export function ChapterFinish({ ui, finish }: { ui: LanguageCode; finish: Finish
   const days = useReadingDays();
   const [falling, setFalling] = useState(false);
   const [words, setWords] = useState(0);
-  const [sharing, setSharing] = useState<"drawing" | "downloaded" | "failed">();
+  const [sharing, setSharing] = useState<"drawing" | "copied" | "downloaded" | "failed">();
 
   /** The words that were looked up in this chapter, on its cards or in its text. */
   const countWords = useCallback(() => {
@@ -97,8 +97,8 @@ export function ChapterFinish({ ui, finish }: { ui: LanguageCode; finish: Finish
         picture,
         color: "--color-card-blue",
       });
-      const done = await sharePicture(image, `burrow-${chapterId}.png`);
-      setSharing(done === "downloaded" ? done : undefined);
+      const done = await sharePicture(image, `burrow-${chapterId}.png`, own.readingOnBurrow);
+      setSharing(done === "shared" ? undefined : done);
     } catch {
       setSharing("failed");
     }
@@ -131,6 +131,7 @@ export function ChapterFinish({ ui, finish }: { ui: LanguageCode; finish: Finish
       )}
       <p role="status" className="mt-2 text-label empty:mt-0">
         {sharing === "downloaded" && t.pictureSaved}
+        {sharing === "copied" && `${t.pictureSaved} ${t.messageCopied}`}
         {sharing === "failed" && t.pictureFailed}
       </p>
       {falling && <FallingLetters lang={lang} onOver={() => setFalling(false)} />}

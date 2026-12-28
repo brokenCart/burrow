@@ -94,6 +94,7 @@ export const te: UiText = {
   pause: "ఆపండి",
   share: "చిత్రంగా షేర్ చేయండి",
   pictureSaved: "చిత్రం డౌన్‌లోడ్ అయింది.",
+  messageCopied: "దీంతో పాటు పంపడానికి సందేశం, Burrow లింక్ కాపీ అయ్యాయి.",
   pictureFailed: "చిత్రం తయారు కాలేదు. మళ్లీ ప్రయత్నించండి.",
   listenChapter: "అధ్యాయం వినండి",
   previousSentence: "ముందటి వాక్యం",
@@ -140,4 +141,5 @@ export const te: UiText = {
   daysRead: (n) => `మీరు ఇప్పటివరకు ${n} ${n === 1 ? "రోజు" : "రోజులు"} చదివారు.`,
   iFinished: (part) => `నేను ${part} చదివేశాను`,
   readInThis: "తెలుగులో చదివాను",
+  readingOnBurrow: "నేను Burrow‌లో పుస్తకాలు చదువుతున్నాను.",
 };

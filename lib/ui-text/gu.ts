@@ -94,6 +94,7 @@ export const gu: UiText = {
   pause: "રોકો",
   share: "ચિત્ર તરીકે શેર કરો",
   pictureSaved: "ચિત્ર ડાઉનલોડ થઈ ગયું.",
+  messageCopied: "સાથે મોકલવા માટે સંદેશ અને Burrow ની લિંક કૉપી થઈ ગયાં.",
   pictureFailed: "ચિત્ર બની શક્યું નહીં. ફરી પ્રયાસ કરો.",
   listenChapter: "પ્રકરણ સાંભળો",
   previousSentence: "પાછલું વાક્ય",
@@ -140,4 +141,5 @@ export const gu: UiText = {
   daysRead: (n) => `તમે અત્યાર સુધી ${n} દિવસ વાંચ્યું છે.`,
   iFinished: (part) => `મેં ${part} વાંચી લીધું`,
   readInThis: "ગુજરાતીમાં વાંચ્યું",
+  readingOnBurrow: "હું Burrow પર પુસ્તકો વાંચું છું.",
 };

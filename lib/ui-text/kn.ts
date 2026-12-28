@@ -94,6 +94,7 @@ export const kn: UiText = {
   pause: "ನಿಲ್ಲಿಸಿ",
   share: "ಚಿತ್ರವಾಗಿ ಹಂಚಿಕೊಳ್ಳಿ",
   pictureSaved: "ಚಿತ್ರ ಡೌನ್‌ಲೋಡ್ ಆಗಿದೆ.",
+  messageCopied: "ಜೊತೆಗೆ ಕಳುಹಿಸಲು ಸಂದೇಶ ಮತ್ತು Burrow ಲಿಂಕ್ ಕಾಪಿ ಆಗಿದೆ.",
   pictureFailed: "ಚಿತ್ರ ಸಿದ್ಧವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   listenChapter: "ಅಧ್ಯಾಯ ಕೇಳಿ",
   previousSentence: "ಹಿಂದಿನ ವಾಕ್ಯ",
@@ -140,4 +141,5 @@ export const kn: UiText = {
   daysRead: (n) => `ನೀವು ಇಲ್ಲಿಯವರೆಗೆ ${n} ದಿನ ಓದಿದ್ದೀರಿ.`,
   iFinished: (part) => `ನಾನು ${part} ಓದಿ ಮುಗಿಸಿದೆ`,
   readInThis: "ಕನ್ನಡದಲ್ಲಿ ಓದಿದೆ",
+  readingOnBurrow: "ನಾನು Burrow ನಲ್ಲಿ ಪುಸ್ತಕಗಳನ್ನು ಓದುತ್ತಿದ್ದೇನೆ.",
 };

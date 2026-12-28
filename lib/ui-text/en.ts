@@ -95,6 +95,7 @@ export const en: UiText = {
   pause: "Pause",
   share: "Share as a picture",
   pictureSaved: "The picture is in your downloads.",
+  messageCopied: "A message with a link to Burrow is copied, ready to paste with it.",
   pictureFailed: "The picture couldn’t be made. Try again.",
   listenChapter: "Listen to the chapter",
   previousSentence: "Previous sentence",
@@ -141,4 +142,5 @@ export const en: UiText = {
   daysRead: (n) => `You’ve read on ${n} ${n === 1 ? "day" : "days"}.`,
   iFinished: (part) => `I finished ${part}`,
   readInThis: "Read in English",
+  readingOnBurrow: "I’m reading books on Burrow.",
 };

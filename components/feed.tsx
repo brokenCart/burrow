@@ -124,7 +124,7 @@ export function Feed({
   const [tapped, setTapped] = useState<TappedWord>();
   const keyboard = useWordCursor(main, toggleMeaning, () => setTapped(undefined));
   const { clear: clearCursor } = keyboard;
-  const [shared, setShared] = useState<{ id: string; state: "drawing" | "downloaded" | "failed" }>();
+  const [shared, setShared] = useState<{ id: string; state: "drawing" | "copied" | "downloaded" | "failed" }>();
   /** The cards after these fade in, because the reader may be looking at where they appear. */
   const [atFirst] = useState(waited ? 0 : cards.length);
 
@@ -142,8 +142,8 @@ export function Feed({
         picture: imageId ? pictures[imageId] : undefined,
         color: color.replace("bg-", "--color-"),
       });
-      const done = await sharePicture(picture, `burrow-${id}.png`);
-      setShared(done === "downloaded" ? { id, state: done } : undefined);
+      const done = await sharePicture(picture, `burrow-${id}.png`, t.readingOnBurrow);
+      setShared(done === "shared" ? undefined : { id, state: done });
     } catch {
       setShared({ id, state: "failed" });
     }
@@ -355,6 +355,7 @@ export function Feed({
                   {isCurrent && current?.loading && t.preparingAudio}
                   {problem === "playback" && t.audioFailed}
                   {!isCurrent && !problem && sharing === "downloaded" && t.pictureSaved}
+                  {!isCurrent && !problem && sharing === "copied" && `${t.pictureSaved} ${t.messageCopied}`}
                   {!isCurrent && !problem && sharing === "failed" && t.pictureFailed}
                   {problem && problem !== "playback" && <ProblemNote why={problem} what="audio" ui={ui} />}
                 </div>

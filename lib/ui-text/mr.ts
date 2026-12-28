@@ -94,6 +94,7 @@ export const mr: UiText = {
   pause: "थांबवा",
   share: "चित्र म्हणून शेअर करा",
   pictureSaved: "चित्र डाउनलोड झालं.",
+  messageCopied: "सोबत पाठवण्यासाठी संदेश आणि Burrow ची लिंक कॉपी झाली.",
   pictureFailed: "चित्र तयार झालं नाही. पुन्हा प्रयत्न करा.",
   listenChapter: "प्रकरण ऐका",
   previousSentence: "मागचं वाक्य",
@@ -140,4 +141,5 @@ export const mr: UiText = {
   daysRead: (n) => `तुम्ही आतापर्यंत ${n} दिवस वाचलं आहे.`,
   iFinished: (part) => `मी ${part} वाचून संपवलं`,
   readInThis: "मराठीत वाचलं",
+  readingOnBurrow: "मी Burrow वर पुस्तकं वाचत आहे.",
 };

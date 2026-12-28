@@ -94,6 +94,7 @@ export const bn: UiText = {
   pause: "থামান",
   share: "ছবি হিসেবে শেয়ার করুন",
   pictureSaved: "ছবি ডাউনলোড হয়েছে।",
+  messageCopied: "সঙ্গে পাঠানোর জন্য একটি বার্তা আর Burrow-এর লিংক কপি হয়েছে।",
   pictureFailed: "ছবিটি তৈরি করা যায়নি। আবার চেষ্টা করুন।",
   listenChapter: "অধ্যায় শুনুন",
   previousSentence: "আগের বাক্য",
@@ -140,4 +141,5 @@ export const bn: UiText = {
   daysRead: (n) => `আপনি এ পর্যন্ত ${n} দিন পড়েছেন।`,
   iFinished: (part) => `আমি ${part} পড়ে ফেলেছি`,
   readInThis: "বাংলায় পড়া",
+  readingOnBurrow: "আমি Burrow-এ বই পড়ছি।",
 };
