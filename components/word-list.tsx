@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { LanguageCode } from "@/lib/config/languages";
-import { deleteWord, listWords, type SavedWord } from "@/lib/db";
+import { deleteWord, listWords, saveWord, type SavedWord } from "@/lib/db";
 import { uiText } from "@/lib/ui-text";
 import { useLanguage } from "@/lib/use-language";
 import { useTitle } from "@/lib/use-title";
 import { LinkButton, OutlineButton } from "./button";
 import { BackIcon, CloseIcon, NextIcon } from "./icons";
 import { Bone, Lines } from "./skeleton";
+import { UndoBar } from "./undo-bar";
 
 const keyOf = ({ bookId, lang, wordLang, word }: SavedWord) => `${bookId} ${lang} ${wordLang} ${word}`;
 
@@ -25,8 +26,8 @@ export function MyWords({ ui, removed }: { ui: LanguageCode; /** How many books 
   return (
     <section className="max-w-md">
       <h2>
-        <Link href="/words" className="-mr-1 flex min-h-tap items-center gap-2 hover:bg-ink/5">
-          <span className="flex-1 text-title font-semibold">{t.myWords}</span>
+        <Link href="/words" className="press -mr-3 -ml-3 flex min-h-tap items-center gap-2 pr-2 pl-3">
+          <span className="flex-1 text-section font-semibold">{t.myWords}</span>
           <span className="text-muted tabular-nums">{count}</span>
           <NextIcon />
         </Link>
@@ -43,6 +44,7 @@ export function WordList() {
   const [hidden, setHidden] = useState(false);
   /** The ones shown again one at a time. */
   const [shown, setShown] = useState<string[]>([]);
+  const [removed, setRemoved] = useState<SavedWord>();
   useTitle(t.myWords);
 
   useEffect(() => {
@@ -52,12 +54,19 @@ export function WordList() {
   async function remove(word: SavedWord) {
     await deleteWord(word);
     setWords(await listWords());
+    setRemoved(word);
+  }
+
+  async function undo(word: SavedWord) {
+    setRemoved(undefined);
+    await saveWord(word, word.savedAt);
+    setWords(await listWords());
   }
 
   return (
     <main lang={ui} className="mx-auto max-w-2xl pb-[calc(env(safe-area-inset-bottom)+2.5rem)]">
       <header className="flex items-center gap-2 pr-gutter pl-2.5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
-        <Link href="/" aria-label={t.toLibrary} className="flex size-tap shrink-0 items-center justify-center">
+        <Link href="/" aria-label={t.toLibrary} className="press flex size-tap shrink-0 items-center justify-center">
           <BackIcon />
         </Link>
       </header>
@@ -141,7 +150,7 @@ export function WordList() {
                       type="button"
                       aria-label={`${t.remove}: ${word}`}
                       onClick={() => remove(item)}
-                      className="-mt-1 -mr-3 ml-1 flex size-tap shrink-0 items-center justify-center"
+                      className="press -mt-1 -mr-3 ml-1 flex size-tap shrink-0 items-center justify-center"
                     >
                       <CloseIcon />
                     </button>
@@ -152,6 +161,7 @@ export function WordList() {
           </>
         )}
       </div>
+      <UndoBar removed={removed} ui={ui} onUndo={() => undo(removed!)} onGone={() => setRemoved(undefined)} />
     </main>
   );
 }

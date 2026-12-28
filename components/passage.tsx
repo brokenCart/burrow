@@ -413,33 +413,35 @@ export function Passage({
     <main lang={ui} className="mx-auto max-w-2xl">
       {/* An open list goes over the bar at the bottom of the screen, which is z-20. */}
       <header ref={header} className="sticky top-0 z-10 has-[[role=listbox]]:z-30 bg-white px-gutter pt-[calc(env(safe-area-inset-top)+0.75rem)]">
-        <div className={`-ml-3.5 flex items-center ${oneText ? "border-b-[1.5px] border-rule" : ""}`}>
-          <Link
-            href={cardId ? `${feed}#${cardId}` : feed}
-            replace
-            aria-label={t.toCard}
-            className="flex size-tap shrink-0 items-center justify-center"
-          >
-            <BackIcon />
-          </Link>
-          <h1 className="flex-1 truncate pt-1 text-title font-semibold">
-            {number && t.chapter(number)}
-            {number && chapterTitle && ": "}
-            <Soft text={chapterTitle} lang={titleLang} />
-          </h1>
-          <button
-            type="button"
-            aria-label={!chapter.playing ? (card ? t.listen : t.listenChapter) : chapter.playing.paused ? t.listen : t.pause}
-            onClick={listenToChapter}
-            className="flex size-tap shrink-0 items-center justify-center"
-          >
-            {chapter.playing && !chapter.playing.paused ? <PauseIcon /> : <PlayIcon />}
-          </button>
-          <ReadingSettings ui={ui} keepPlace={keepingPlace}>
-            <Setting label={t.language}>
-              <LanguagePicker value={lang} ui={ui} onPick={changeLanguage} />
-            </Setting>
-          </ReadingSettings>
+        <div className={oneText ? "border-b-[1.5px] border-rule" : ""}>
+          <div className="-ml-3.5 flex items-center">
+            <Link
+              href={cardId ? `${feed}#${cardId}` : feed}
+              replace
+              aria-label={t.toCard}
+              className="press flex size-tap shrink-0 items-center justify-center"
+            >
+              <BackIcon />
+            </Link>
+            <h1 className="flex-1 truncate pt-1 text-title font-semibold">
+              {number && t.chapter(number)}
+              {number && chapterTitle && ": "}
+              <Soft text={chapterTitle} lang={titleLang} />
+            </h1>
+            <button
+              type="button"
+              aria-label={!chapter.playing ? (card ? t.listen : t.listenChapter) : chapter.playing.paused ? t.listen : t.pause}
+              onClick={listenToChapter}
+              className="press flex size-tap shrink-0 items-center justify-center"
+            >
+              {chapter.playing && !chapter.playing.paused ? <PauseIcon /> : <PlayIcon />}
+            </button>
+            <ReadingSettings ui={ui} keepPlace={keepingPlace}>
+              <Setting label={t.language}>
+                <LanguagePicker value={lang} ui={ui} onPick={changeLanguage} />
+              </Setting>
+            </ReadingSettings>
+          </div>
         </div>
         <fieldset hidden={oneText} className="flex gap-6 border-b-[1.5px] border-rule">
           <legend className="sr-only">{t.view}</legend>
@@ -447,7 +449,7 @@ export function Passage({
             <label
               key={option.value}
               lang={option.lang}
-              className="relative -mb-[1.5px] flex min-h-12 cursor-pointer items-center justify-center border-b-[2.5px] border-transparent has-checked:border-card-red has-checked:font-semibold has-focus-visible:outline-3 has-focus-visible:outline-handle"
+              className="relative -mb-[1.5px] flex min-h-12 cursor-pointer items-center justify-center border-b-[2.5px] border-transparent hover:not-has-checked:border-rule has-checked:border-card-red has-checked:font-semibold has-focus-visible:outline-3 has-focus-visible:outline-handle"
             >
               <input
                 type="radio"

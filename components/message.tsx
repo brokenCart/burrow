@@ -10,7 +10,7 @@ export function Message({ children, action }: { children: ReactNode; action?: Re
   const { lang: ui } = uiText(useLanguage());
   return (
     <main lang={ui} className="flex min-h-svh flex-col items-start justify-center gap-5 px-gutter md:px-12">
-      <p role="status" className="text-title">
+      <p role="status" className="font-reading text-subhead font-medium text-balance">
         {children}
       </p>
       {action}

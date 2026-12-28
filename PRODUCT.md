@@ -48,6 +48,7 @@ The cards lead people into the book; they don't replace it. Every card links to 
 - **The end of a chapter:** the first time a reader gets there, letters of their language fall down the screen. The page says how many sentences they read, how many words they looked up and on how many days they have read, and offers a picture to share. Swiping through the cards doesn't count, and neither does a link that leads straight to the end. Opening every passage does.
 - **Progress:** a line under the header of a whole chapter shows how far the reader is. The list of chapters marks the finished ones. Days are only counted, and there are no streaks to lose.
 - **My words:** every word that is looked up, with its meaning and sentence. The meanings can be hidden for review.
+- **Removing:** a word or a saved passage goes at once, and can be brought back for a few seconds. Removing a book asks first, because what was made for it goes too.
 - **Selection:** select text in either language, then listen, save or copy.
 - Chapters are processed one at a time, when opened. Cards appear as each batch arrives.
 - While something loads, its shape stands in for it, but only if it takes longer than a moment. When the reader changes the language or the view, the old text stays until the new one is ready, and fades into it.

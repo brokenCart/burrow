@@ -53,7 +53,7 @@ export function FeedHeader({ title, author, titleLang, authorLang = titleLang, n
       <Link
         href={back}
         aria-label={back === "/" ? t.toLibrary : t.toChapters}
-        className="flex size-tap shrink-0 items-center justify-center"
+        className="press flex size-tap shrink-0 items-center justify-center"
       >
         <BackIcon />
       </Link>
@@ -286,7 +286,7 @@ export function Feed({
                 {picture && (
                   <div className="@container mb-2">{headline}</div>
                 )}
-                <div className="flex max-w-prose items-start gap-2">
+                <div className="flex max-w-lg items-start gap-2">
                   <p lang={lang} className="min-w-0 flex-1 text-card wrap-break-word">
                     {cardText(card, "body", spoken - spokenWords(card.headline).length)}
                   </p>
@@ -296,12 +296,12 @@ export function Feed({
                     title={t.share}
                     disabled={sharing === "drawing"}
                     onClick={() => share(card, color)}
-                    className="-mt-2 -mr-3 flex size-tap shrink-0 items-center justify-center rounded-control hover:bg-ink/5 active:bg-ink/10 disabled:text-muted"
+                    className="press -mt-2 -mr-3 flex size-tap shrink-0 items-center justify-center disabled:text-muted"
                   >
                     <ShareIcon />
                   </button>
                 </div>
-                <div className="mt-6 flex max-w-md gap-2.5">
+                <div className="mt-6 flex max-w-lg gap-2.5">
                   <LinkButton href={`${feed}/${card.id}`} className="flex-1">
                     {t.readPassage}
                   </LinkButton>

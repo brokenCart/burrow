@@ -47,7 +47,7 @@ export function ChapterBar({
                 value={speed}
                 options={SPEEDS.map((one) => ({ value: one, name: `${one}×` }))}
                 onPick={setSpeed}
-                className="min-w-16 gap-1 rounded-control px-2 pt-1 text-label font-semibold tabular-nums"
+                className="press min-w-16 gap-1 px-2 pt-1 text-label font-semibold tabular-nums"
               >
                 {speed}×
                 <DropdownArrow />
@@ -58,7 +58,7 @@ export function ChapterBar({
                 type="button"
                 aria-label={t.previousSentence}
                 onClick={() => player.skip(-1)}
-                className="flex size-tap items-center justify-center"
+                className="press flex size-tap items-center justify-center"
               >
                 <span className="rotate-180">
                   <SkipIcon />
@@ -71,7 +71,7 @@ export function ChapterBar({
                 type="button"
                 aria-label={t.nextSentence}
                 onClick={() => player.skip(1)}
-                className="flex size-tap items-center justify-center"
+                className="press flex size-tap items-center justify-center"
               >
                 <SkipIcon />
               </button>

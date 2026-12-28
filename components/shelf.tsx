@@ -23,7 +23,7 @@ function nameOf(lang: LanguageCode, ui: LanguageCode) {
 }
 
 /** The book's own cover, or its title in its own script. */
-function Cover({ book, blue }: { book: ShelfBook; blue: boolean }) {
+function Cover({ book, blue, adding }: { book: ShelfBook; blue: boolean; adding: boolean }) {
   // Without a connection the picture can't be loaded.
   const [missing, setMissing] = useState(false);
   const cover = missing ? undefined : book.cover;
@@ -31,7 +31,7 @@ function Cover({ book, blue }: { book: ShelfBook; blue: boolean }) {
     <span
       aria-hidden
       lang={book.lang}
-      className={`flex aspect-3/4 w-full items-center justify-center overflow-hidden ${cover ? "bg-white" : blue ? "bg-card-blue" : "bg-card-red"}`}
+      className={`relative flex aspect-3/4 w-full items-center justify-center overflow-hidden ${cover ? "bg-white" : blue ? "bg-card-blue" : "bg-card-red"}`}
     >
       {cover ? (
         // Already the right size for this.
@@ -39,6 +39,13 @@ function Cover({ book, blue }: { book: ShelfBook; blue: boolean }) {
         <img src={`/books/shelf/${cover}`} alt="" loading="lazy" onError={() => setMissing(true)} className="size-full object-cover" />
       ) : (
         <span className="px-2 text-center font-names text-title font-semibold text-balance break-words">{book.title}</span>
+      )}
+      {/* An edge, for a cover as pale as the page. */}
+      <span className="absolute inset-0 border border-ink/15" />
+      {adding && (
+        <span className="absolute inset-x-0 bottom-0 bg-white pt-1 text-ink">
+          <span className="working block h-1" />
+        </span>
       )}
     </span>
   );
@@ -70,7 +77,7 @@ export function Shelf({ ui, added }: { ui: LanguageCode; added: string[] }) {
 
   return (
     <section aria-labelledby="free-books" className="max-w-md">
-      <h2 id="free-books" className="text-title font-semibold">
+      <h2 id="free-books" className="text-section font-semibold">
         {t.freeBooks}
       </h2>
       <p role="status" className={`mt-1 text-label ${failed ? "" : "text-muted"}`}>
@@ -79,7 +86,7 @@ export function Shelf({ ui, added }: { ui: LanguageCode; added: string[] }) {
       {/* The order changes with the language, and the browser would follow the book it was at. */}
       <ul
         key={ui}
-        className="-mx-gutter mt-4 flex snap-x scroll-px-gutter gap-4 overflow-x-auto px-gutter pb-2 md:mx-0 md:grid md:grid-cols-4 md:gap-x-4 md:gap-y-6 md:overflow-visible md:px-0"
+        className="-mx-gutter mt-4 flex snap-x scroll-px-gutter gap-4 overflow-x-auto px-gutter pb-2 [scrollbar-width:thin] md:mx-0 md:grid md:grid-cols-4 md:gap-x-4 md:gap-y-6 md:overflow-visible md:px-0"
       >
         {books.map((book, index) => {
           const [title, author] = book.names[ui];
@@ -89,11 +96,11 @@ export function Shelf({ ui, added }: { ui: LanguageCode; added: string[] }) {
                 type="button"
                 onClick={() => add(book.id)}
                 disabled={!!adding}
-                className={`block w-full text-left ${adding && adding !== book.id ? "opacity-50" : ""}`}
+                className={`group block w-full text-left active:opacity-80 ${adding && adding !== book.id ? "opacity-50" : ""}`}
               >
-                <Cover book={book} blue={index % 2 === 0} />
-                <span className="mt-2 line-clamp-3 font-semibold">{title}</span>
-                <span className="mt-0.5 line-clamp-2 text-label text-muted">{author}</span>
+                <Cover book={book} blue={index % 2 === 0} adding={adding === book.id} />
+                <span className="mt-2 line-clamp-3 font-semibold wrap-break-word underline-offset-4 group-enabled:group-hover:underline">{title}</span>
+                <span className="mt-0.5 line-clamp-2 text-label wrap-break-word text-muted">{author}</span>
                 <span className="mt-0.5 block text-label text-muted">{nameOf(book.lang, ui)}</span>
               </button>
             </li>

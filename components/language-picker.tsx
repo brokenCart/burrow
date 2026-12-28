@@ -21,10 +21,10 @@ export function LanguagePicker({
   onPick?: (lang: LanguageCode) => void;
 }) {
   return (
-    <Dropdown label={uiText(ui).t.language} value={value} options={OPTIONS} onPick={(lang) => smoothly(() => onPick(lang))} className="rounded-control outline-ink!">
+    <Dropdown label={uiText(ui).t.language} value={value} options={OPTIONS} onPick={(lang) => smoothly(() => onPick(lang))} className="group rounded-control outline-ink!">
       <span
         lang={value}
-        className="flex h-8 items-center gap-1.5 rounded-control border-[1.5px] border-ink px-2.5 pt-1 text-label font-semibold"
+        className="flex h-8 items-center gap-1.5 rounded-control border-[1.5px] border-ink px-2.5 pt-1 text-label font-semibold transition-colors group-hover:bg-ink/8 group-active:bg-ink/15 group-aria-expanded:bg-ink/15"
       >
         {LANGUAGES[value].name}
         <DropdownArrow />

@@ -31,7 +31,7 @@ const Opening = () => (
 export function Back() {
   const { lang: ui, t } = uiText(useLanguage());
   return (
-    <Link href="/" lang={ui} aria-label={t.toLibrary} className="flex size-tap shrink-0 items-center justify-center">
+    <Link href="/" lang={ui} aria-label={t.toLibrary} className="press flex size-tap shrink-0 items-center justify-center">
       <BackIcon />
     </Link>
   );
@@ -48,7 +48,7 @@ export function ListSkeleton() {
       <div className="late px-gutter pt-4">
         <Lines last="70%" className="font-reading text-headline" />
         <Lines last="40%" className="mt-1.5" />
-        <Lines last="25%" className="mt-8 text-title" />
+        <Lines last="25%" className="mt-8 text-section" />
         <div className="mt-3 divide-y divide-rule border-y border-rule">
           {["60%", "45%", "70%", "50%", "65%", "40%"].map((width) => (
             <div key={width} className="flex min-h-14 flex-col justify-center py-3">
@@ -74,8 +74,8 @@ export function CardShape({ color, header, children }: { color: string; header?:
         </div>
       </div>
       <div className="late flex flex-col bg-white px-gutter py-6 md:justify-center md:px-12">
-        <Lines count={3} className="max-w-prose text-card" />
-        <div className="mt-6 flex max-w-md gap-2.5">
+        <Lines count={3} className="max-w-lg text-card" />
+        <div className="mt-6 flex max-w-lg gap-2.5">
           <Bone className="h-tap flex-1 rounded-control" />
           <Bone className="h-tap w-27 rounded-control" />
         </div>
@@ -146,7 +146,7 @@ export const LibrarySkeleton = () => (
       </div>
     </div>
     <Bone className="mt-5 h-tap rounded-control" />
-    <Lines last="30%" className="mt-10 text-title" />
+    <Lines last="30%" className="mt-10 text-section" />
     {["55%", "40%"].map((width) => (
       <div key={width} className="flex items-center gap-4 py-4">
         <Bone className="h-16 w-12 shrink-0" />

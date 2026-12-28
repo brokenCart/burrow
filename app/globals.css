@@ -36,6 +36,9 @@
   --text-meaning--line-height: 1.5;
   --text-subhead: 1.5rem;
   --text-subhead--line-height: 1.4;
+  /* What a part of a page is called. */
+  --text-section: 1.25rem;
+  --text-section--line-height: 1.4;
   --text-title: 1.0625rem;
   --text-title--line-height: 1.4;
   --text-body: 1.0625rem;
@@ -60,6 +63,21 @@
   --font-original: var(--tiro), var(--reading);
   /* The device's own fonts, for a list of all the languages. Ours would be an 800 KB download. */
   --font-names: system-ui, sans-serif;
+}
+
+/* A quiet tint, of the text's own color, on what has no edge of its own: icons, rows and links to a page. */
+@utility press {
+  border-radius: var(--radius-control);
+  transition: background-color 150ms ease-out;
+  @media (hover: hover) {
+    &:hover {
+      background-color: color-mix(in srgb, currentColor 8%, transparent);
+    }
+  }
+  &:active,
+  &[aria-expanded="true"] {
+    background-color: color-mix(in srgb, currentColor 15%, transparent);
+  }
 }
 
 @layer base {
@@ -113,6 +131,14 @@
   /* The page under the language question stays still. */
   html:has(dialog[open]) {
     overflow: hidden;
+  }
+  /* The page is still in sight behind a sheet, and would jump into the room the scrollbar leaves. */
+  html:has(dialog.sheet[open]) {
+    scrollbar-gutter: stable;
+  }
+  dialog.sheet::backdrop {
+    background: rgb(0 0 0 / 0.4);
+    animation: arrive 200ms ease-out;
   }
 
   /* See HOLD_PAGE, and the library. If the app never starts, the page shows anyway. */
@@ -171,6 +197,22 @@
     --color-white: #ece7e2;
     --color-muted: #8a827b;
     --color-rule: #cfc9c3;
+  }
+
+  html {
+    /* Phones would flash a whole passage when one word in it is tapped. Buttons show a press themselves. */
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* No single word on the last line, where there is room to avoid it. */
+  p {
+    text-wrap: pretty;
+  }
+
+  @media (hover: hover) {
+    :is(a, button):hover {
+      text-decoration-thickness: 2px;
+    }
   }
 
   body {
@@ -353,6 +395,10 @@
   .bg-card-red :focus-visible,
   .bg-card-blue :focus-visible {
     outline-color: var(--color-ink);
+  }
+  /* Sheets are ink themselves. This comes later, because one can be opened from a card. */
+  .panel :focus-visible {
+    outline-color: var(--color-white);
   }
 
   @media (prefers-reduced-motion: reduce) {

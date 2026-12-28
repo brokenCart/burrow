@@ -103,7 +103,7 @@ export const SheetClose = ({ label, onClick }: { label: string; onClick: () => v
     type="button"
     aria-label={label}
     onClick={onClick}
-    className="-mt-1.5 -mr-3 flex size-tap shrink-0 items-center justify-center focus-visible:outline-white"
+    className="press -mt-1.5 -mr-3 flex size-tap shrink-0 items-center justify-center focus-visible:outline-white"
   >
     <CloseIcon />
   </button>

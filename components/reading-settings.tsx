@@ -48,9 +48,10 @@ export function ReadingSettings({
         ref={button}
         type="button"
         aria-label={t.readingSettings}
+        title={t.readingSettings}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="-mr-3 flex size-tap shrink-0 items-center justify-center pt-1 text-title font-semibold"
+        className="press -mr-3 flex size-tap shrink-0 items-center justify-center pt-1 text-title font-semibold"
       >
         <span aria-hidden lang="en">
           Aa
@@ -131,7 +132,7 @@ const Choice = ({
   children: ReactNode;
 }) => (
   <label
-    className={`relative flex min-h-tap cursor-pointer items-center justify-center pt-1 font-semibold not-first:border-l-[1.5px] not-first:border-ink has-checked:bg-ink has-checked:text-white ${className}`}
+    className={`relative flex min-h-tap cursor-pointer items-center justify-center pt-1 font-semibold not-first:border-l-[1.5px] not-first:border-ink hover:not-has-checked:bg-ink/5 has-checked:bg-ink has-checked:text-white ${className}`}
   >
     <input type="radio" name={name} checked={checked} onChange={onPick} className="absolute inset-0 cursor-pointer opacity-0" />
     {children}

@@ -27,7 +27,7 @@ function BookRow({ book, onRemove }: { book: Book; onRemove: () => void }) {
   const stage = `${wanted} ${!!name}`;
   return (
     <li data-loading={name ? undefined : ""} className={`flex items-start ${name ? "" : "invisible"}`}>
-      <Link href={getStored(placeKey(book.id)) ?? `/book/${book.id}`} className="flex min-w-0 flex-1 items-center gap-4 py-4">
+      <Link href={getStored(placeKey(book.id)) ?? `/book/${book.id}`} className="press -ml-3 flex min-w-0 flex-1 items-center gap-4 py-4 pl-3">
         <BookCover book={book} title={title} stage={stage} className="h-16 w-12 text-title" />
         <span className="min-w-0">
           <Soft key={stage} {...title} className="line-clamp-2 font-semibold" />
@@ -87,7 +87,7 @@ export function YourBooks({
 
   return (
     <section aria-label={t.yourBooks} className="flex max-w-md flex-col">
-      {(books.length > 0 || !hasFirst) && <h2 className="text-title font-semibold">{t.yourBooks}</h2>}
+      {(books.length > 0 || !hasFirst) && <h2 className="text-section font-semibold">{t.yourBooks}</h2>}
       {books.length > 0 && (
         <ul className="mt-1 divide-y divide-rule">
           {books.map((book) => (
@@ -99,6 +99,7 @@ export function YourBooks({
       <OutlineButton onClick={() => input.current!.click()} disabled={state === "adding" || inApp} className="mt-3">
         {t.addBook}
       </OutlineButton>
+      {state === "adding" && <div aria-hidden className="working mt-3 h-1" />}
       <p role="status" className={`mt-2 text-label ${state in failures || state === "unknownLanguage" || inApp ? "" : "text-muted"}`}>
         {inApp
           ? t.openInBrowser

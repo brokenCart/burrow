@@ -69,7 +69,7 @@ export function BookPage({ bookId }: { bookId: string }) {
   return (
     <main lang={ui} className="mx-auto max-w-2xl pb-[calc(env(safe-area-inset-bottom)+2.5rem)]">
       <header className="relative z-10 flex flex-wrap items-start justify-between pr-gutter pl-2.5 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
-        <Link href="/" aria-label={t.toLibrary} className="flex size-tap shrink-0 items-center justify-center">
+        <Link href="/" aria-label={t.toLibrary} className="press flex size-tap shrink-0 items-center justify-center">
           <BackIcon />
         </Link>
         <span className="flex-1" />
@@ -90,7 +90,7 @@ export function BookPage({ bookId }: { bookId: string }) {
             {t.resume}
           </LinkButton>
         )}
-        <h2 className="mt-8 text-title font-semibold">{t.chapterList}</h2>
+        <h2 className="mt-8 text-section font-semibold">{t.chapterList}</h2>
         {!unlimited && <p className="mt-1 text-label text-muted">{t.chapterNote(LIMITS.perDay.chapters)}</p>}
         {partsOf(names.chapters).map(({ part, chapters }) => (
           <Fragment key={chapters[0]!.index}>
@@ -105,7 +105,7 @@ export function BookPage({ bookId }: { bookId: string }) {
                 const heading = title && <Soft text={title} lang={lang} className={`min-w-0 break-words ${weight}`} />;
                 return (
                   <li key={id}>
-                    <Link href={`/book/${bookId}/${id}`} className="flex min-h-14 flex-col justify-center py-3 hover:bg-ink/5">
+                    <Link href={`/book/${bookId}/${id}`} className="press -mx-3 flex min-h-14 flex-col justify-center px-3 py-3">
                       <span className="flex items-baseline justify-between gap-4">
                         {number ? <span className={title ? "text-label text-muted" : weight}>{t.chapter(number)}</span> : heading}
                         {(isFinished || made !== "none") && (

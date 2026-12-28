@@ -30,7 +30,7 @@ export function LegalPage({ page }: { page: "privacy" | "terms" }) {
         </p>
         {text.parts.map(({ title, body }) => (
           <section key={title} className="mt-8">
-            <h2 className="text-title font-semibold">{title}</h2>
+            <h2 className="text-section font-semibold">{title}</h2>
             {body.map((block, i) =>
               typeof block === "string" ? (
                 <p key={i}>

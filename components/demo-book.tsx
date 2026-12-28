@@ -38,7 +38,7 @@ export function DemoBook({ demo, first = false }: { demo: Demo; first?: boolean 
   );
   return (
     <section className="flex max-w-md flex-col">
-      <h2 className="text-title font-semibold">{t.demo}</h2>
+      <h2 className="text-section font-semibold">{t.demo}</h2>
       {first ? (
         <>
           <div className="flex items-center gap-4 py-4">{row}</div>
@@ -46,7 +46,7 @@ export function DemoBook({ demo, first = false }: { demo: Demo; first?: boolean 
           <LinkButton href={href} className={before?.length ? "mt-5" : ""}>{place ? t.resume : t.start}</LinkButton>
         </>
       ) : (
-        <Link href={href} className="mt-1 flex items-center gap-4 py-4">
+        <Link href={href} className="press -mx-3 mt-1 flex items-center gap-4 px-3 py-4">
           {row}
         </Link>
       )}

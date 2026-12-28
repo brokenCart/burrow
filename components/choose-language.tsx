@@ -68,7 +68,7 @@ export function ChooseLanguage({ picture }: { picture: Picture }) {
                     type="button"
                     lang={lang}
                     onClick={() => setLanguage(lang)}
-                    className="flex min-h-12 w-full items-center text-left font-names text-title font-semibold hover:bg-ink/5 active:bg-ink/10"
+                    className="press -mx-2 flex min-h-12 w-[calc(100%+1rem)] items-center px-2 text-left font-names text-title font-semibold"
                   >
                     {LANGUAGES[lang].name}
                   </button>

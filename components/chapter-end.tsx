@@ -23,9 +23,9 @@ export function ChapterEnd({
   return (
     <div className="flex flex-col items-start gap-5">
       <div>
-        {number && <p className="text-title font-semibold">{t.chapterEnd(number)}</p>}
+        {number && <p className="mb-1 font-reading text-subhead font-medium text-balance">{t.chapterEnd(number)}</p>}
         {finish && <ChapterFinish ui={ui} finish={finish} />}
-        {missing && <p className={`text-muted ${finish ? "mt-3" : ""}`}>{next === "demo" ? t.demoEnd : t.bookEnd}</p>}
+        {missing && <p className={`text-muted ${finish ? "mt-5" : ""}`}>{next === "demo" ? t.demoEnd : t.bookEnd}</p>}
       </div>
       <LinkButton href={missing ? "/" : next}>{missing ? t.toLibrary : t.nextChapter}</LinkButton>
     </div>

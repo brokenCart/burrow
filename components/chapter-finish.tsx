@@ -117,7 +117,7 @@ export function ChapterFinish({ ui, finish }: { ui: LanguageCode; finish: Finish
         )}
       </div>
       {finished && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
           <OutlineButton onClick={share} disabled={sharing === "drawing"}>
             <ShareIcon />
             {t.share}
