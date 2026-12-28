@@ -97,3 +97,24 @@ export const AddIcon = () => (
     <path d="M12 8v8M8 12h8" />
   </svg>
 );
+
+/** The three steps of the guide: swipe up, open the book, tap a word. */
+export const SwipeIcon = () => (
+  <svg {...line} strokeWidth={2} className="size-6 shrink-0">
+    <rect x="4.5" y="2.5" width="15" height="19" rx="2" />
+    <path d="M12 17V7.5M8.5 11 12 7.5l3.5 3.5" />
+  </svg>
+);
+
+export const BookIcon = () => (
+  <svg {...line} strokeWidth={2} className="size-6 shrink-0">
+    <path d="M12 6.5C10 4.8 7 4 3 4v14.5c4 0 7 .8 9 2.5 2-1.7 5-2.5 9-2.5V4c-4 0-7 .8-9 2.5zM12 6.5V21" />
+  </svg>
+);
+
+export const TapIcon = () => (
+  <svg {...line} strokeWidth={2} className="size-6 shrink-0">
+    <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="12" r="8.5" />
+  </svg>
+);

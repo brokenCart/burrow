@@ -27,6 +27,9 @@ export const LEGAL_PAGES: readonly string[] = ["/privacy", "/terms"];
 /** Where the reader's language is remembered on their device. */
 export const LANGUAGE_KEY = "burrow-language";
 
+/** Says that the guide has been shown on this device, so it no longer opens by itself. */
+export const GUIDE_KEY = "burrow-guide";
+
 /** Where the reader's text size is remembered, and the sizes there are, as percentages. */
 export const SIZE_KEY = "burrow-text-size";
 export const SIZES: readonly number[] = [85, 100, 115, 130, 150, 175];

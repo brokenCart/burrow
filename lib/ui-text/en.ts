@@ -6,6 +6,13 @@ export const en: UiText = {
   language: "Language",
   chooseLanguage: "Which language would you like to read in?",
   chooseLanguageNote: "Burrow and its books will be in this language. You can change it any time.",
+  guide: {
+    title: "How Burrow works",
+    cards: "Swipe up through the cards. Each one is a scene from the book.",
+    passage: (button) => `Tap “${button}” to read that scene in the book, in your language and in the original.`,
+    word: "Tap any word to see its meaning.",
+    done: "Got it",
+  },
   start: "Start reading",
   resume: "Continue reading",
   leftOff: "Where you left off",

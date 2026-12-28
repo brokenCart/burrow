@@ -38,6 +38,7 @@ The cards lead people into the book; they don't replace it. Every card links to 
 
 ## Operating Context
 
+- **Guide:** three steps on one sheet: swipe the cards, open the passage, tap a word. It opens by itself once, in the library, after the language question and only for someone who hasn't read here yet. The "?" at the top of the library opens it again.
 - **Library:** go on with the book read last, open another, upload an EPUB or a PDF, or choose a language. Alice is there as a demo, and comes first only for a reader with no books.
 - **Free books:** a small shelf of twelve books that are out of copyright, at least one in each language, for a reader without a file of their own. Those in the reader's language come first. One tap copies the book to the device and opens it. From then on it is like any other book: the original is free to read, and new cards need sign-in and count towards the limits. The titles in every language are written in `lib/shelf.ts`, so showing the shelf never calls Sarvam.
 - **Where you left off:** a reader who comes back to their last book after 12 hours or more sees the three cards before their place, above "Continue reading". Nothing is made for it and nothing after their place is told. If those cards aren't on the device in their language, only the button is shown.

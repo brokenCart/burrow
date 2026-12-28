@@ -9,6 +9,7 @@ import { lastRead, useBooks } from "@/lib/use-books";
 import { useLanguage } from "@/lib/use-language";
 import { Account } from "./account";
 import { type Demo, DemoBook } from "./demo-book";
+import { Guide } from "./guide";
 import { InstallButton } from "./install";
 import { LanguagePicker } from "./language-picker";
 import { LastBook } from "./last-book";
@@ -43,8 +44,9 @@ export function Library({ picture, demo }: { picture: Picture; demo: Demo }) {
           <h1 lang="en" className="text-headline font-bold">
             {SITE.name}
           </h1>
-          <div className="flex items-center gap-1">
+          <div className="ml-auto flex items-center gap-1">
             <LanguagePicker value={wanted} ui={ui} />
+            <Guide ui={ui} ready={!!books} />
             <ReadingSettings ui={ui} sample={t.alice.title} />
           </div>
           <div className="flex basis-full items-start justify-between gap-4 text-label">

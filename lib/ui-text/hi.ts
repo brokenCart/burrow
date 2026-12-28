@@ -6,6 +6,14 @@ export const hi = {
   language: "भाषा",
   chooseLanguage: "आप किस भाषा में पढ़ना चाहेंगे?",
   chooseLanguageNote: "Burrow और इसकी किताबें इसी भाषा में दिखेंगी। भाषा कभी भी बदल सकते हैं।",
+  /** How to use Burrow. The button is the one on every card that opens the passage. */
+  guide: {
+    title: "Burrow कैसे काम करता है",
+    cards: "कार्ड ऊपर खिसकाते जाएँ। हर कार्ड किताब का एक दृश्य है।",
+    passage: (button: string) => `“${button}” दबाकर वह दृश्य किताब में पढ़ें, अपनी भाषा में और मूल भाषा में भी।`,
+    word: "किसी भी शब्द को छूने पर उसका अर्थ दिखेगा।",
+    done: "ठीक है",
+  },
   start: "पढ़ना शुरू करें",
   resume: "पढ़ना जारी रखें",
   leftOff: "पिछली बार आप यहाँ तक पहुँचे थे",
