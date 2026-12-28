@@ -195,6 +195,11 @@
     color: var(--color-ink);
   }
 
+  /* Browsers only do this for links. A button that is off keeps the arrow. */
+  button:enabled {
+    cursor: pointer;
+  }
+
   :focus-visible {
     outline: 3px solid var(--color-handle);
     outline-offset: 2px;
