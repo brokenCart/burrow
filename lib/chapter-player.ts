@@ -6,6 +6,9 @@ import { SILENCE } from "./use-player";
 /** The next recording is asked for this many seconds before it is needed, so nobody pays for one they don't reach. */
 const AHEAD = 20;
 
+/** The parts are cut again whenever the page is drawn. The same words can come twice in a chapter. */
+const isSame = (a: SpeechPart | undefined, b: SpeechPart) => a?.text === b.text && a.sentences[0]!.id === b.sentences[0]!.id;
+
 export type Source = {
   parts: SpeechPart[];
   /** More of the chapter is still being made. */
@@ -107,7 +110,7 @@ export class ChapterPlayer {
   private goTo(sentenceId: string) {
     const part = this.source.parts.find(({ sentences }) => sentences.some(({ id }) => id === sentenceId));
     if (!part) this.wait({ sentenceId });
-    else if (this.part?.text !== part.text) void this.playPart(part, sentenceId);
+    else if (!isSame(this.part, part)) void this.playPart(part, sentenceId);
     else {
       this.seek(part, sentenceId);
       this.show({ sentenceId, playing: { loading: false, paused: this.audio!.paused } });
@@ -115,7 +118,7 @@ export class ChapterPlayer {
   }
 
   private partAfter = (part: SpeechPart): SpeechPart | undefined =>
-    this.source.parts[this.source.parts.findIndex(({ text }) => text === part.text) + 1];
+    this.source.parts[this.source.parts.findIndex((other) => isSame(other, part)) + 1];
 
   private goOnAfter(part: SpeechPart) {
     const next = this.partAfter(part);

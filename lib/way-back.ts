@@ -1,13 +1,22 @@
 import type { MouseEvent } from "react";
+import { decoded } from "./decoded";
 
-/** The card to show when its feed opens again. The reader may have gone on to another one since they left it. */
-let waiting: string | undefined;
+/**
+ * The address of the card to show when its feed opens again. The reader may have gone on to
+ * another one since they left it. It is kept for the tab, because going back can load the app again.
+ */
+const KEY = "burrow-back";
 
 /** The card that the way back leads to, once. */
-export function cardToShow() {
-  const card = waiting;
-  waiting = undefined;
-  return card;
+export function cardToShow(): string | undefined {
+  try {
+    const [path, card] = sessionStorage.getItem(KEY)?.split("#") ?? [];
+    sessionStorage.removeItem(KEY);
+    return path === location.pathname && card ? decoded(card) : undefined;
+  } catch {
+    // Storage can be blocked. The feed then opens at the card it was left at.
+    return undefined;
+  }
 }
 
 /** How many steps back the last visit to a page was, as a negative number, or 0 if there was none. */
@@ -28,6 +37,10 @@ export function goBack(event: MouseEvent<HTMLAnchorElement>) {
   const steps = stepsBack(navigation.entries().map(({ url }) => url), navigation.currentEntry.index, pathname);
   if (!steps) return;
   event.preventDefault();
-  waiting = decodeURIComponent(hash.slice(1)) || undefined;
+  try {
+    sessionStorage.setItem(KEY, pathname + hash);
+  } catch {
+    // As above.
+  }
   history.go(steps);
 }

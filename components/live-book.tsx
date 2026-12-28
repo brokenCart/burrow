@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { type CSSProperties, Fragment, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, Fragment, type ReactNode, useCallback, useEffect, useState } from "react";
 import { getClip } from "@/lib/clips";
 import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { LIMITS } from "@/lib/config/limits";
@@ -23,6 +23,7 @@ import { useLiveMeanings } from "@/lib/use-live-meanings";
 import { isOneStory, type Names, useNames } from "@/lib/use-names";
 import { placeKey, useFinished, useStored } from "@/lib/stored";
 import { useTitle } from "@/lib/use-title";
+import { useWhenOnline } from "@/lib/use-online";
 import { useUnlimited } from "@/lib/use-unlimited";
 import { goBack } from "@/lib/way-back";
 import { LinkButton } from "./button";
@@ -225,6 +226,7 @@ function ReadPages({ book, chapter, index, names, onRead }: Found) {
   const { lang: ui, t } = uiText(lang);
   const [problem, setProblem] = useState<Problem>();
   useTitle(names.title.text);
+  useWhenOnline(problem?.problem === "offline", () => setProblem(undefined));
   const reading = !!chapter.unread && !problem;
   useEffect(() => {
     if (!reading) return;
@@ -262,14 +264,6 @@ function LiveFeed({ book, chapter, index, names }: Opened) {
   const [waited, setWaited] = useState(false);
   const hasCards = !!cards?.length;
   if (working && !hasCards && !waited) setWaited(true);
-
-  // The cards weren't there when the browser looked for the one in the address.
-  const restored = useRef(false);
-  useLayoutEffect(() => {
-    if (!hasCards || restored.current) return;
-    restored.current = true;
-    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
-  }, [hasCards]);
 
   const next = book.chapters[index + 1];
   const name = names.chapters[index]!;
@@ -388,10 +382,11 @@ function LivePassage({ book, chapter, index, names, lang, cardId }: LivePassageP
   const card = cards?.[at];
 
   // This isn't made in this language yet. The cards come first, and show how far that has got.
+  // They get the reader's place, so that it isn't lost.
   const nothing = cards !== undefined && (cardId ? !card : cards.length === 0 && !whole);
   useEffect(() => {
-    if (nothing) router.replace(feed);
-  }, [nothing, router, feed]);
+    if (nothing) router.replace(feed + (location.hash || (cardId ? `#${cardId}` : "")));
+  }, [nothing, router, feed, cardId]);
   if (!cards || nothing) return <TextSkeleton />;
 
   const nextCard = card && cards[at + 1];

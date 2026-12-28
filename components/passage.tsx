@@ -7,6 +7,7 @@ import type { Picture } from "@/lib/alice";
 import { getClip, MAX_SPOKEN } from "@/lib/clips";
 import { LANGUAGES, type LanguageCode } from "@/lib/config/languages";
 import { savePassage, saveWord } from "@/lib/db";
+import { decoded } from "@/lib/decoded";
 import { speechParts } from "@/lib/chapter-speech";
 import { isSameWord, sentenceAt, type Side, type TappedWord, wordAt } from "@/lib/page-text";
 import { pieces, readingUnits } from "@/lib/reading";
@@ -117,16 +118,23 @@ export function Passage({
   const page = `${feed}/${card?.id ?? "read"}`;
 
   // The page is built in Hindi, and a reader's own book opens late, so the browser can't find the place itself.
+  /** The reader's place isn't made yet in this language, so they are at another one until they go on from there. */
+  const isTooFar = useRef(false);
+  const standIn = useRef<string>(undefined);
   const goToPlace = useEffectEvent(() => {
     // The header has one row or two, and is taller under a camera. With a wrong height, the place
     // kept next would be a sentence before this one, and the reader would lose a bit each time.
     article.current!.style.setProperty("--place-top", `${header.current!.offsetHeight + 8}px`);
-    const id = decodeURIComponent(location.hash.slice(1));
+    const id = decoded(location.hash.slice(1));
+    isTooFar.current = false;
     if (!id) return;
     const start = document.getElementById(id);
     if (start) start.scrollIntoView({ behavior: "instant" });
     // That far isn't made yet in this language. This is the nearest there is.
-    else if (!card && /-s\d+$/.test(id)) article.current!.lastElementChild?.scrollIntoView({ block: "end", behavior: "instant" });
+    else if (!card && /-s\d+$/.test(id)) {
+      article.current!.lastElementChild?.scrollIntoView({ block: "end", behavior: "instant" });
+      isTooFar.current = true;
+    }
   });
   /** Until then, the page is still opening. */
   const isPlaceKept = useRef(false);
@@ -140,15 +148,22 @@ export function Passage({
     isPlaceKept.current = true;
     const at = sentenceAt(article.current!, header.current!.getBoundingClientRect().bottom);
     if (!at) return;
+    const covering = cards.find(({ sentenceIds }) => sentenceIds.includes(at));
+    if (covering) {
+      setCardId(covering.id);
+      onReading?.(covering.id);
+    }
+    if (isTooFar.current) {
+      standIn.current ??= at;
+      // Their own place is kept for when they change the language back.
+      if (at === standIn.current) return;
+      isTooFar.current = false;
+    }
     // A chapter opened in the original stays in it, because there may be nothing in the reader's language yet.
     setPlace(bookId, `${page}${!card && oneText && lang !== ui ? `?in=${lang}` : ""}#${at}`);
     if (card) openedPassage(bookId, card.id);
     // So that opening the page again leads here too. With its own state, Next.js takes no notice.
     history.replaceState(history.state, "", `#${at}`);
-    const covering = cards.find(({ sentenceIds }) => sentenceIds.includes(at));
-    if (!covering) return;
-    setCardId(covering.id);
-    onReading?.(covering.id);
   });
   useEffect(() => {
     let timer = setTimeout(() => keepPlace(), 0);
@@ -335,7 +350,7 @@ export function Passage({
         bookId,
         sentenceIds: ids,
         lang,
-        text: join(ids, "translation"),
+        text: join(ids, oneText ? "original" : "translation"),
         sourceLang,
         original: join(ids, "original"),
         href: `${page}?in=${lang}#${ids[0]}`,

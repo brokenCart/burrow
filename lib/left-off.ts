@@ -1,6 +1,7 @@
 import { ALICE, aliceText } from "./alice-book";
 import type { LanguageCode } from "./config/languages";
 import { getBook, getChapter } from "./db";
+import { decoded } from "./decoded";
 import { cardsToRead } from "./make-chapter";
 import type { Book, Card, Chapter } from "./types";
 
@@ -14,9 +15,28 @@ export function placeIn(place: string): { chapterId: string; sentenceId?: string
   const parts = path.split("?")[0]!.split("/").filter(Boolean);
   const [chapterId, cardId] = parts[0] === "book" ? parts.slice(2) : parts.slice(1);
   if (!chapterId) return undefined;
-  const at = decodeURIComponent(hash) || (cardId !== "read" && cardId) || "";
+  const at = decoded(hash) || (cardId !== "read" && cardId) || "";
   // A card is named after its first sentence.
   return { chapterId, sentenceId: at.replace(/-card$/, "") || undefined };
+}
+
+/** Where a sentence is in its chapter, for comparing: "c1-p4-s2" is the second one of the fourth paragraph. */
+const orderOf = (sentenceId: string) => {
+  const [, paragraph, sentence] = sentenceId.match(/-p(\d+)-s(\d+)/) ?? [];
+  return Number(paragraph) * 10_000 + Number(sentence);
+};
+
+/**
+ * The card for a place that was kept as a card or a sentence. In another language the cards can
+ * be cut differently, so it can be the one that covers the sentence. If that isn't made yet, it is
+ * the last one before it.
+ */
+export function cardAt(cards: Card[], place: string): Card | undefined {
+  const sentenceId = place.replace(/-card$/, "");
+  return (
+    cards.find(({ id, sentenceIds }) => id === place || sentenceIds.includes(sentenceId)) ??
+    cards.findLast(({ id }) => orderOf(id) <= orderOf(sentenceId))
+  );
 }
 
 /** The cards just before a sentence, in the order of the story. */

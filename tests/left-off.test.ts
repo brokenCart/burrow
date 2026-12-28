@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardsBefore, placeIn } from "@/lib/left-off";
+import { cardAt, cardsBefore, placeIn } from "@/lib/left-off";
 import type { Card } from "@/lib/types";
 
 const card = (n: number): Card => ({
@@ -21,7 +21,27 @@ describe("the place a reader left", () => {
     ["/alice/c1#c1-p4-s1-card", { chapterId: "c1", sentenceId: "c1-p4-s1" }],
     ["/alice/c1/read?in=en#c1-p4-s1", { chapterId: "c1", sentenceId: "c1-p4-s1" }],
     ["/book/abc", undefined],
+    ["/book/abc/c2#%E0%A4%A", { chapterId: "c2", sentenceId: "%E0%A4%A" }],
   ])("is found in %s", (place, found) => expect(placeIn(place)).toEqual(found));
+});
+
+describe("the card for a place", () => {
+  const at = (place: string) => cardAt([card(2), card(4), card(10)], place)?.headline;
+
+  it("is the card itself, or the one that covers the sentence", () => {
+    expect(at("c1-p4-s1-card")).toBe("4");
+    expect(at("c1-p4-s2")).toBe("4");
+    expect(at("c1-p4-s2-card")).toBe("4");
+  });
+  it("is the last one before it, if it isn't made in this language", () => {
+    expect(at("c1-p5-s1-card")).toBe("4");
+    expect(at("c1-p9-s3")).toBe("4");
+    expect(at("c1-p30-s1")).toBe("10");
+  });
+  it("is none for anything else", () => {
+    expect(at("c1-p1-s1")).toBeUndefined();
+    expect(at("%E0%A4%A")).toBeUndefined();
+  });
 });
 
 describe("what came before it", () => {

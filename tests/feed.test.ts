@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { act, createElement } from "react";
+import { act, type ComponentProps, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Feed } from "@/components/feed";
 import type { LanguageCode } from "@/lib/config/languages";
 import { saveWord } from "@/lib/db";
 import { type TappedWord, wordAt } from "@/lib/page-text";
+import { getStored, placeKey, setPlace } from "@/lib/stored";
 import type { Card } from "@/lib/types";
 import { uiText } from "@/lib/ui-text";
 
@@ -38,27 +39,23 @@ const onTapWord = vi.fn();
 let root: Root;
 let page: HTMLElement;
 
-const show = (lang: LanguageCode) =>
-  act(() =>
-    root.render(
-      createElement(Feed, {
-        bookId: "book",
-        feed: "/book/one",
-        back: "/",
-        title: "Alice",
-        titleLang: lang,
-        lang,
-        sourceLang: "en",
-        chapter: { id: "c1", title: "One", blocks: [] },
-        cards: [card],
-        pictures: {},
-        clipOf: () => ({ audio: `${lang}.mp3`, starts: [] }),
-        find: ({ text }) => ({ text: `what ${text} means` }),
-        onTapWord,
-        end: null,
-      }),
-    ),
-  );
+const props = (lang: LanguageCode): ComponentProps<typeof Feed> => ({
+  bookId: "book",
+  feed: "/book/one",
+  back: "/",
+  title: "Alice",
+  titleLang: lang,
+  lang,
+  sourceLang: "en",
+  chapter: { id: "c1", title: "One", blocks: [] },
+  cards: [card],
+  pictures: {},
+  clipOf: () => ({ audio: `${lang}.mp3`, starts: [] }),
+  find: ({ text }) => ({ text: `what ${text} means` }),
+  onTapWord,
+  end: null,
+});
+const show = (lang: LanguageCode) => act(() => root.render(createElement(Feed, props(lang))));
 
 const button = (name: string) =>
   [...page.querySelectorAll("article button")].find(({ textContent }) => textContent === name) as HTMLElement | undefined;
@@ -143,4 +140,47 @@ it("pauses the reading for a meaning, and puts the meaning away to go on", async
   await act(async () => button(uiText("en").t.listen)!.click());
   expect(FakeAudio.made.map(({ paused }) => paused)).toEqual([false]);
   expect(marked()).toEqual([]);
+});
+
+describe("the reader's place", () => {
+  const cards = [1, 5, 9].map((n): Card => ({ ...card, id: `c1-p${n}-s1-card`, sentenceIds: [`c1-p${n}-s1`, `c1-p${n}-s2`] }));
+  let seen: (id: string) => void;
+  let scrolledTo: string[];
+  const open = (address: string) => {
+    history.replaceState(null, "", address);
+    act(() => root.render(createElement(Feed, { ...props("ta"), cards })));
+  };
+  const kept = () => [location.hash, getStored(placeKey("book"))];
+
+  beforeEach(() => {
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(notify: (entries: unknown[]) => void) {
+        seen = (id) => act(() => notify([{ isIntersecting: true, target: document.getElementById(id) }]));
+      }
+      observe() {}
+      disconnect() {}
+    });
+    scrolledTo = [];
+    Element.prototype.scrollIntoView = function () {
+      scrolledTo.push(this.id);
+    };
+    setPlace("book", "/book/one#c1-p7-s1-card");
+  });
+
+  it("is kept in another language until the reader goes on from the nearest card", () => {
+    open("/book/one#c1-p7-s1-card");
+    expect(scrolledTo[0]).toBe("c1-p5-s1-card");
+    seen("c1-p5-s1-card");
+    expect(kept()).toEqual(["#c1-p7-s1-card", "/book/one#c1-p7-s1-card"]);
+    seen("c1-p9-s1-card");
+    expect(kept()).toEqual(["#c1-p9-s1-card", "/book/one#c1-p9-s1-card"]);
+    seen("c1-p5-s1-card");
+    expect(kept()).toEqual(["#c1-p5-s1-card", "/book/one#c1-p5-s1-card"]);
+  });
+
+  it("can be an address that makes no sense", () => {
+    open("/book/one#%E0%A4%A");
+    expect(scrolledTo).toEqual([]);
+    expect(page.querySelectorAll("article")).toHaveLength(3);
+  });
 });

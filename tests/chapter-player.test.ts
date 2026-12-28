@@ -188,3 +188,15 @@ it("puts away why a recording couldn't be made when the reader does something el
   player.pause();
   expect(player.state).toEqual({});
 });
+
+it("goes on after words that come twice in the chapter", async () => {
+  const chorus = ["a", "b", "c", "d"].map((id, i) => ({ id, text: i % 2 ? "Row, row." : `Verse ${id}.` }));
+  player = new ChapterPlayer({ ...source, parts: speechParts(chorus, 9) }, 1);
+  player.start("a");
+  for (const next of ["a", "b", "c", "d"]) {
+    await settle();
+    expect(now()).toEqual([next, false, false]);
+    FakeAudio.last.runTo(40);
+  }
+  expect(player.state).toEqual({});
+});

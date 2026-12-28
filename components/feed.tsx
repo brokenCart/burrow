@@ -7,7 +7,9 @@ import type { LanguageCode } from "@/lib/config/languages";
 import { drawCard, sharePicture } from "@/lib/card-picture";
 import { cardTextId, wordOnCard } from "@/lib/card-words";
 import { saveWord } from "@/lib/db";
+import { decoded } from "@/lib/decoded";
 import { headlineSize, longestWord } from "@/lib/headline";
+import { cardAt } from "@/lib/left-off";
 import { isSameWord, type TappedWord, wordAt } from "@/lib/page-text";
 import { setPlace } from "@/lib/stored";
 import { spokenWords } from "@/lib/spoken";
@@ -149,18 +151,32 @@ export function Feed({
 
   useWheelCards(main);
 
+  /** The card shown because the one the reader was at isn't there in this language. */
+  const standIn = useRef<string>(undefined);
+
   // Before the place is remembered, or the first card would take the place of the one the reader was at.
-  useLayoutEffect(() => {
+  const goToPlace = useEffectEvent(() => {
     const left = cardToShow();
     if (left) history.replaceState(history.state, "", `#${left}`);
     // Without one, the address may still name a card. A page shorter than this one lost its place in it.
-    const card = left ?? decodeURIComponent(location.hash.slice(1));
+    const place = left ?? decoded(location.hash.slice(1));
+    const card = place && cardAt(cards, place)?.id;
     if (!card) return;
+    standIn.current = card === place ? undefined : card;
     const show = () => document.getElementById(card)?.scrollIntoView({ behavior: "instant" });
     show();
     // The browser goes to where this page was when the reader left it, which can be another card.
-    const frame = requestAnimationFrame(show);
-    return () => cancelAnimationFrame(frame);
+    return requestAnimationFrame(show);
+  });
+  useLayoutEffect(() => {
+    const frame = goToPlace();
+    return () => cancelAnimationFrame(frame ?? 0);
+  }, []);
+  // Going back can also bring this page back just as it was left, without starting it again.
+  useEffect(() => {
+    const back = (event: PageTransitionEvent) => event.persisted && goToPlace();
+    addEventListener("pageshow", back);
+    return () => removeEventListener("pageshow", back);
   }, []);
 
   // Remember the card in the middle of the screen. Cards can be taller than the screen.
@@ -169,10 +185,13 @@ export function Feed({
       (entries) => {
         const shown = entries.find((entry) => entry.isIntersecting);
         if (!shown) return;
+        onReading?.(shown.target.id);
+        // Until the reader goes on from it, their own place is kept for when they change the language back.
+        if (shown.target.id === standIn.current) return;
+        standIn.current = undefined;
         setPlace(bookId, `${feed}#${shown.target.id}`);
         // So that coming back leads here too, even if the cards have to be read from the device first.
         history.replaceState(history.state, "", `#${shown.target.id}`);
-        onReading?.(shown.target.id);
       },
       { rootMargin: "-50% 0px" },
     );

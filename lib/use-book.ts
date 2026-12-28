@@ -9,6 +9,7 @@ import { type ChapterResult, getBook, getChapter, getImage } from "./db";
 import { type Problem, problemOf } from "./live";
 import { cardsToRead, isComplete, makeNext, type Progress, progressOf } from "./make-chapter";
 import type { Book, Chapter } from "./types";
+import { useWhenOnline } from "./use-online";
 
 /** Alice, or a book saved on this device: undefined while it loads, null if it isn't here. */
 export function useBook(id: string) {
@@ -77,14 +78,7 @@ export function useMadeChapter(
     return () => void (current = false);
   }, [book.id, chapter.id, lang]);
 
-  // Goes on by itself when the connection comes back.
-  const offline = problem?.problem === "offline";
-  useEffect(() => {
-    if (!offline) return;
-    const again = () => setProblem(undefined);
-    addEventListener("online", again);
-    return () => removeEventListener("online", again);
-  }, [offline]);
+  useWhenOnline(problem?.problem === "offline", () => setProblem(undefined));
 
   const complete = result !== undefined && isComplete(chapter, result);
   const at = ready?.findIndex((card) => card.id === reading) ?? -1;

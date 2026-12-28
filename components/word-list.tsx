@@ -15,6 +15,15 @@ import { UndoBar } from "./undo-bar";
 
 const keyOf = ({ bookId, lang, wordLang, word }: SavedWord) => `${bookId} ${lang} ${wordLang} ${word}`;
 
+/**
+ * Back to where a word was read. The address of a card opens in the reader's language now. If the
+ * word was read in another one, this leads to the text behind the card, which can be opened in that language.
+ */
+function addressOf({ href, lang }: SavedWord, now: LanguageCode) {
+  const [feed, card] = href.split("#");
+  return lang === now || href.includes("?in=") || !card ? href : `${feed}/${card}?in=${lang}`;
+}
+
 /** The way from the library to the reader's words. Shows nothing until there are some. */
 export function MyWords({ ui, removed }: { ui: LanguageCode; /** How many books have been removed. */ removed: number }) {
   const { t } = uiText(ui);
@@ -39,7 +48,8 @@ export function MyWords({ ui, removed }: { ui: LanguageCode; /** How many books 
 
 /** Every word the reader has looked up, newest first. The meanings can be hidden, to test oneself. */
 export function WordList() {
-  const { lang: ui, t } = uiText(useLanguage());
+  const reader = useLanguage();
+  const { lang: ui, t } = uiText(reader);
   /** Undefined until this device's storage has been read. */
   const [words, setWords] = useState<SavedWord[]>();
   const [hidden, setHidden] = useState(false);
@@ -140,7 +150,7 @@ export function WordList() {
                       )}
                       {/* Back to where it was read. */}
                       <Link
-                        href={item.href}
+                        href={addressOf(item, reader)}
                         lang={wordLang}
                         className="mt-1 -mb-1 flex min-h-tap items-center font-reading text-original text-muted hover:text-ink"
                       >

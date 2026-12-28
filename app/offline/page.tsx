@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { BookPage, LiveFeedPage, LivePassagePage } from "@/components/live-book";
 import { Missing, Opening } from "@/components/message";
+import { decoded } from "@/lib/decoded";
 
 const never = () => () => {};
 
@@ -13,7 +14,7 @@ const never = () => () => {};
 export default function OfflinePage() {
   const path = useSyncExternalStore(never, () => location.pathname, () => undefined);
   if (path === undefined) return <Opening />;
-  const [, section, bookId, chapterId, cardId] = path.split("/").map(decodeURIComponent);
+  const [, section, bookId, chapterId, cardId] = path.split("/").map(decoded);
   if (section !== "book" || !bookId) return <Missing />;
   if (!chapterId) return <BookPage bookId={bookId} />;
   if (!cardId) return <LiveFeedPage bookId={bookId} chapterId={chapterId} />;

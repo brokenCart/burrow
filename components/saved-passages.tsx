@@ -8,6 +8,9 @@ import { uiText } from "@/lib/ui-text";
 import { CloseIcon } from "./icons";
 import { UndoBar } from "./undo-bar";
 
+/** Earlier versions kept no text for a passage that is already in the reader's language. */
+const textOf = ({ text, original }: SavedPassage) => text || original;
+
 /** Sentences the reader kept. Shows nothing until there are some. */
 export function SavedPassages({ ui, removed }: { ui: LanguageCode; /** How many books have been removed. */ removed: number }) {
   const { t } = uiText(ui);
@@ -42,7 +45,7 @@ export function SavedPassages({ ui, removed }: { ui: LanguageCode; /** How many 
           <li key={`${item.bookId} ${item.lang} ${item.sentenceIds.join(" ")}`} className="flex items-start">
             <Link href={item.href} className="press -ml-3 min-w-0 flex-1 py-4 pl-3">
               <span lang={item.lang} className="line-clamp-3 font-reading text-passage">
-                {item.text}
+                {textOf(item)}
               </span>
               {item.sourceLang !== item.lang && (
                 <span lang={item.sourceLang} className="mt-1 line-clamp-2 font-original text-original text-muted">
@@ -52,7 +55,7 @@ export function SavedPassages({ ui, removed }: { ui: LanguageCode; /** How many 
             </Link>
             <button
               type="button"
-              aria-label={`${t.remove}: ${item.text.slice(0, 60)}`}
+              aria-label={`${t.remove}: ${textOf(item).slice(0, 60)}`}
               onClick={() => remove(item)}
               className="press mt-2 -mr-3 flex size-tap shrink-0 items-center justify-center"
             >
