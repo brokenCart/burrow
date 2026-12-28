@@ -34,7 +34,8 @@ const NOT_READING =
   /^(start|(half[- ]?)?title( page)?|cover( page)?|copyright.*|colophon|imprint|dedication|also by.*|((table|list) of )?(contents|chapters|illustrations|plates)|transcriber.{0,2}s?.? notes?)\W*$/i;
 export const isForReading = (title: string) => !NOT_READING.test(title);
 
-export const collapse = (text: string) => text.replace(/\s+/g, " ").trim();
+/** Also takes out marks for the direction of text, which can't be seen. */
+export const collapse = (text: string) => text.replace(/[\u200E\u200F]/g, "").replace(/\s+/g, " ").trim();
 /** Old books end their headings with a full stop. */
 export const withoutStop = (text: string) => collapse(text).replace(/(?<=\p{L}{3})\.$/u, "");
 const textOf = (node: Node | null | undefined) => collapse(node?.textContent ?? "");

@@ -4,6 +4,7 @@ import { decoded } from "../decoded";
 import { withHeading } from "../heading";
 import type { Block, Book, Chapter, Sentence, TextRange } from "../types";
 import { collapse, type Entry, isChapterLabel, isForReading, isOnlyLabel, readContents, resolveLink, takeChapterList, withoutStop } from "./contents";
+import { isWikisourcePage, removeExtras } from "./extras";
 import { bookLanguage, checkedLanguage } from "./language";
 import { removeNoteMarks, removePageNumbers } from "./notes";
 import { splitSentences } from "./sentences";
@@ -59,6 +60,7 @@ export async function parseEpub(
   );
 
   const title = textOf(opf, "title") ?? "Untitled";
+  const author = textOf(opf, "creator");
   // EPUB 3 marks the cover in the manifest. EPUB 2 names it in the metadata.
   const coverId = byTag(opf, "meta").find((meta) => meta.getAttribute("name") === "cover")?.getAttribute("content");
   const cover = [...manifest.values()].find((item) => item.isCover) ?? manifest.get(coverId ?? null);
@@ -88,6 +90,8 @@ export async function parseEpub(
     const doc = dom.parseFromString(toHtml(source), "text/html");
     // Project Gutenberg's notices and licence are not part of the book.
     for (const notice of doc.querySelectorAll(".pg-boilerplate, #pg-header, #pg-footer")) notice.remove();
+    if (isWikisourcePage(doc)) continue;
+    removeExtras(doc);
     // "CHAPTER I<br/>THE ROAD" is two lines, and not "CHAPTER ITHE ROAD".
     for (const line of doc.querySelectorAll("br")) line.after(" ");
     removeNoteMarks(doc);
@@ -106,11 +110,12 @@ export async function parseEpub(
     pages.map(({ doc, path }) => readPage(doc, path, findStarts(doc, path, title, entries), sourceLang)),
     sourceLang,
     title,
+    author,
   );
   // With nothing to say where chapters start, each page is one.
   if (chapters.length === 0) {
     const withText = pages.filter(({ doc }) => doc.querySelector("p"));
-    chapters = readChapters(withText.map(({ doc, path }) => readPage(doc, path, new Map([[doc.body, ""]]), sourceLang)), sourceLang, title);
+    chapters = readChapters(withText.map(({ doc, path }) => readPage(doc, path, new Map([[doc.body, ""]]), sourceLang)), sourceLang, title, author);
   }
   if (chapters.length === 0) throw new Error("No readable chapters were found in this EPUB.");
 
@@ -118,7 +123,7 @@ export async function parseEpub(
     book: {
       id: bookId,
       title,
-      author: textOf(opf, "creator"),
+      author,
       sourceLang,
       ...(cover?.type.startsWith("image/") ? { cover: resolvePath(opfPath, cover.href) } : {}),
       chapters,
@@ -268,7 +273,7 @@ function readPage(doc: Document, path: string, starts: Map<Element, string>, lan
 }
 
 /** Puts the pages together into chapters, which can begin and end in the middle of a page. */
-function readChapters(pages: Item[][], lang: string, bookTitle: string): Chapter[] {
+function readChapters(pages: Item[][], lang: string, bookTitle: string, author?: string): Chapter[] {
   const drafts: Draft[] = [];
   for (const items of pages) {
     const isStart = (item: Item): item is { start: string } => "start" in item;
@@ -298,8 +303,9 @@ function readChapters(pages: Item[][], lang: string, bookTitle: string): Chapter
     }
   }
 
-  return joinRepeats(drafts, bookTitle).map(({ title, content }, index) =>
-    withHeading(toChapter(`c${index + 1}`, title, content, lang)),
+  return joinRepeats(drafts, bookTitle, author).map(({ title, content }, index) =>
+    // Wikisource can name a chapter "The Book/The Chapter".
+    withHeading(toChapter(`c${index + 1}`, title.startsWith(`${bookTitle}/`) ? title.slice(bookTitle.length + 1) : title, content, lang)),
   );
 }
 
@@ -311,16 +317,18 @@ const LONGEST_OPENING = 1000;
  * The two are one chapter. The book's own title does the same: first on its title page,
  * which is not for reading, and then above whatever opens the first chapter.
  */
-function joinRepeats(drafts: Draft[], bookTitle: string): Draft[] {
+function joinRepeats(drafts: Draft[], bookTitle: string, author?: string): Draft[] {
   const titlePage = drafts.find(({ title }) => isSameTitle(title, bookTitle));
-  const forReading = drafts.filter(({ title, content }) => isForReading(title) && content.some((item) => "run" in item));
+  const withText = drafts.filter(({ title, content }) => isForReading(title) && content.some((item) => "run" in item));
+  // It can come after a page with only the title.
+  const chapters = withText.filter((draft, index) => index > 1 || !isTitlePage(draft, author));
+  const forReading = chapters.length ? chapters : withText;
   const joined: Draft[] = [];
   let opening: Content[] = [];
   forReading.forEach((draft, index) => {
     const { title, content } = draft;
     const next = forReading[index + 1];
-    const length = content.reduce((sum, item) => sum + ("run" in item ? item.run.text.length : 0), 0);
-    const opensNext = next && length <= LONGEST_OPENING && [next.title, bookTitle].some((other) => isSameTitle(title, other));
+    const opensNext = next && lengthOf(content) <= LONGEST_OPENING && [next.title, bookTitle].some((other) => isSameTitle(title, other));
     if (!opensNext) {
       const own = isSameTitle(title, bookTitle) ? withoutTitlePage(content) : content;
       joined.push({ title, content: [...opening, ...own] });
@@ -330,6 +338,15 @@ function joinRepeats(drafts: Draft[], bookTitle: string): Draft[] {
     }
   });
   return joined;
+}
+
+const lengthOf = (content: Content[]) => content.reduce((sum, item) => sum + ("run" in item ? item.run.text.length : 0), 0);
+
+/** A page with little more than "by Mary Shelley" is not a chapter. */
+function isTitlePage({ title, content }: Draft, author = ""): boolean {
+  const names = author.match(/[\p{L}\p{M}]{3,}/gu) ?? [];
+  const isByline = (line: string) => /^by\s/i.test(line) && names.some((name) => line.includes(name));
+  return isByline(title) || (lengthOf(content) < 200 && content.some((item) => "run" in item && isByline(item.run.text)));
 }
 
 const PUBLISHER = /^(first )?(published|printed)\b|^copyright\b|^all rights reserved|©/i;

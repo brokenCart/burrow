@@ -9,8 +9,8 @@ export type ChapterName = {
   part?: string;
 };
 
-/** A heading that is only "3" or "III". Longer numbers are more often years. */
-const ONLY_NUMBER = /^(\p{Nd}{1,3}|[ivxlc]+)[.)]?$/iu;
+/** "3", "III" or "3. The Road". Longer numbers are more often years. */
+const NUMBER_FIRST = /^(\p{Nd}{1,3}|[ivxlc]+)(?:[.)]?$|[.)](?:\s+|(?<=\p{Nd}.)(?=\p{L}))(\S.*)$)/iu;
 
 const ROMAN: Record<string, number> = { i: 1, v: 5, x: 10, l: 50, c: 100 };
 
@@ -20,13 +20,15 @@ const ROMAN: Record<string, number> = { i: 1, v: 5, x: 10, l: 50, c: 100 };
  * them. The chapters of any other book are counted from 1.
  */
 export function chapterNames(headings: string[]): ChapterName[] {
-  const isNumbered = headings.filter((heading) => ONLY_NUMBER.test(heading)).length > 1;
+  // A few can be the parts of one chapter, or a title such as "I".
+  const numbered = headings.filter((heading) => NUMBER_FIRST.test(heading)).length;
+  const isNumbered = numbered > 1 && numbered >= headings.length / 2;
   const hasLabels = isNumbered || headings.some((heading) => isChapterLabel(heading) || numberedLabel(heading));
   return headings.map((heading, index) => {
     const label = numberedLabel(heading);
     if (label) return { number: toNumber(label.number), title: label.title };
-    const [, number] = (isNumbered && heading.match(ONLY_NUMBER)) || [];
-    if (number) return { number: toNumber(number), title: "" };
+    const [, number, title = ""] = (isNumbered && heading.match(NUMBER_FIRST)) || [];
+    if (number) return { number: toNumber(number), title };
     return hasLabels && heading ? { title: heading } : { number: index + 1, title: heading };
   });
 }

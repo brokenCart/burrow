@@ -47,7 +47,7 @@ function namesOf(book: Book, lang: LanguageCode, translated: TranslatedNames) {
       const range = [...new Set(pages)].join("–");
       const { text, lang: titleLang } = isPart ? { text: pagesText(range), lang } : shown(name.title);
       return {
-        number: hasParts && !numberedLabel(own) ? undefined : name.number,
+        number: hasParts && !numberedLabel(own) && (name.part || name.title === own) ? undefined : name.number,
         title: text,
         lang: titleLang,
         part: name.part ? shown(name.part) : undefined,

@@ -137,6 +137,37 @@ describe("other EPUBs", () => {
     });
   });
 
+  it("leaves out the pages and links that Wikisource puts around a book", async () => {
+    const data = await makeEpub({
+      title: page(`<h2>Test</h2><h3>A Writer</h3><img src="images/Wikisource-logo.svg.png"/><h6>Exported from Wikisource</h6>`),
+      a: page(`<span style="display:none">Layout 2</span><table><tr><td><a href="b.xhtml">Next</a> →</td></tr></table><h2>One</h2><p>Some text.</p>`),
+      b: page(`<table class="headertemplate"><tr><td>Test</td></tr></table><h2>Two</h2><p>More text.</p><table><tr><td>Tea</td><td>5</td></tr></table>`),
+      about: page("<h1>About this digital edition</h1><p>It is free.</p>", "<title>MediaWiki:Wsexport_about</title>"),
+    });
+    const { book } = await parseEpub(data, "b", dom);
+    expect(book.chapters.map((chapter) => [chapter.title, ...text(chapter)])).toEqual([["One", "Some text."], ["Two", "More text.", "Tea", "5"]]);
+  });
+
+  it("does not take a title page for the first chapter", async () => {
+    const language = "<dc:language>en</dc:language><dc:creator>Mary Shelley</dc:creator>";
+    const first = async (body: string) =>
+      (await parseEpub(await makeEpub({ a: page(body), b: page("<h2>Letter 1</h2><p>To my sister.</p>") }, undefined, language), "b", dom)).book.chapters[0]!.title;
+    expect(await first("<h1>Frankenstein;</h1><h2>or, the Modern Prometheus</h2><p>by Mary Wollstonecraft (Godwin) Shelley</p>")).toBe("Letter 1");
+    expect(await first("<h2>by Mary Shelley</h2><p>A collection of prose translations</p>")).toBe("Letter 1");
+    expect(await first("<h1>Test</h1><p>Song Offerings</p><h2>by Mary Shelley</h2><p>A collection of prose translations.</p>")).toBe("Letter 1");
+    expect(await first("<h2>Preface</h2><p>By the river,</p><p>I wrote this.</p>")).toBe("Preface");
+  });
+
+  it("takes the book's own title off the names of its chapters", async () => {
+    const data = await makeEpub({ a: page("<h2>Test/The Road\u200E</h2><p>It rained.</p>") });
+    expect((await parseEpub(data, "b", dom)).book.chapters[0]!.title).toBe("The Road");
+  });
+
+  it("keeps a picture's caption out of the heading around it", async () => {
+    const data = await makeEpub({ a: page(`<h2><span class="caption">He rode a black horse.</span><br/>CHAPTER III</h2><p>Not all.</p>`) });
+    expect((await parseEpub(data, "b", dom)).book.chapters[0]!.title).toBe("CHAPTER III");
+  });
+
   it("reads a heading on two lines as two parts", async () => {
     const data = await makeEpub({ a: page("<h2>CHAPTER I<br/>DOWN THE ROAD</h2><p>It rained.</p>") });
     expect((await parseEpub(data, "b", dom)).book.chapters[0]!.title).toBe("CHAPTER I DOWN THE ROAD");

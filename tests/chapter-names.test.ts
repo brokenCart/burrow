@@ -48,6 +48,11 @@ describe("chapterNames", () => {
   it("knows headings that are only a number", () => {
     expect(chapterNames(["Prologue", "1", "2."])).toEqual([{ title: "Prologue" }, { number: 1, title: "" }, { number: 2, title: "" }]);
     expect(chapterNames(["I", "II", "The Road"])).toEqual([{ number: 1, title: "" }, { number: 2, title: "" }, { title: "The Road" }]);
+    expect(chapterNames(["ముందుమాట", "1. జననం", "2. బాల్యం"])).toEqual([{ title: "ముందుమాట" }, { number: 1, title: "జననం" }, { number: 2, title: "బాల్యం" }]);
+    expect(chapterNames(["I. A Scandal in Bohemia", "II. The Red-Headed League"])[1]).toEqual({ number: 2, title: "The Red-Headed League" });
+    expect(chapterNames(["೧.ಅಕಾಲದ ಅನರ್ಥ", "೨.ಬಲಿತ ದುಗುಡು"])[1]).toEqual({ number: 2, title: "ಬಲಿತ ದುಗುಡು" });
+    // In a book with many plays, a few numbers say nothing about the acts.
+    expect(chapterNames(["1", "2", "Act I", "Act II", "Act III"])[2]).toEqual({ number: 3, title: "Act I" });
     // One is more likely a title, and so are years.
     expect(chapterNames(["The Storm", "I"])).toEqual([{ number: 1, title: "The Storm" }, { number: 2, title: "I" }]);
     expect(chapterNames(["1914", "1915"])).toEqual([{ number: 1, title: "1914" }, { number: 2, title: "1915" }]);
