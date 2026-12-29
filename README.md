@@ -4,6 +4,8 @@
 
 **Try it: [burrow-five.vercel.app](https://burrow-five.vercel.app)**. The Alice demo needs no account.
 
+**Watch the demo: [2-minute video](https://github.com/brokenCart/burrow/blob/main/docs/demo.mp4)**
+
 Burrow turns the chapters of a book into cards you can swipe through, written in the Indian language you read best. When a card pulls you in, open the passage behind it, with the author's own words next to the translation. From there you can go on to the next passage, or read the whole chapter on one page.
 
 Made for the Sarvam Year-End Hackathon, in the "Read More Books" track.
@@ -49,19 +51,61 @@ Next.js, React, TypeScript and Tailwind CSS. EPUBs are read in the browser. A PD
 
 Upstash Redis only counts usage, under each reader's Google account number. It holds no names, emails or book text, and the counts are deleted after two days.
 
-## Run it
+## Install and run it
 
-You need Node 24.15 or newer, a [Sarvam API key](https://dashboard.sarvam.ai), an [Upstash Redis](https://console.upstash.com) database and a [Google sign-in client](https://console.cloud.google.com/auth/clients).
+### 1. Start the app
+
+You need [Git](https://git-scm.com/downloads) and [Node.js](https://nodejs.org) 24.15 or newer. Check your version with `node -v`.
 
 ```sh
+git clone https://github.com/brokenCart/burrow.git
+cd burrow
 npm install
-cp .env.example .env.local   # then fill it in
 npm run dev
 ```
 
-In Google's settings, add `http://localhost:3000/api/auth/callback/google` as a redirect address. Without any keys, the Alice chapter still works.
+Open http://localhost:3000. Without any keys you can already use the first chapter of Alice, and read the free books in their original language: open a chapter and press **Read the whole chapter**.
 
-Offline reading only works in a production build: `npm run build && npm start`.
+### 2. Add your keys
+
+You need these to translate books, make cards, look up words and listen to your own books. Copy the example file:
+
+```sh
+cp .env.example .env.local
+```
+
+Then fill in `.env.local`:
+
+| Name | Where to get it |
+| --- | --- |
+| `SARVAM_API_KEY` | Make a key in the [Sarvam dashboard](https://dashboard.sarvam.ai) |
+| `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` | Create a Redis database in the [Upstash console](https://console.upstash.com) and copy its REST URL and token |
+| `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` | Create a client in the [Google console](https://console.cloud.google.com/auth/clients), as in step 3 |
+| `BETTER_AUTH_URL` | `http://localhost:3000` |
+| `BETTER_AUTH_SECRET` | Any long random text. This prints one: `node -e "console.log(crypto.randomBytes(33).toString('base64'))"` |
+| `UNLIMITED_EMAILS` | Optional. Google accounts without daily limits, separated by commas. What they use isn't counted |
+
+Never commit `.env.local`. Git already ignores it.
+
+### 3. Set up Google sign-in
+
+1. In the [Google console](https://console.cloud.google.com/auth/clients), create a client of the type **Web application**.
+2. Under its redirect addresses, add `http://localhost:3000/api/auth/callback/google`.
+3. Copy the client ID and secret into `.env.local`.
+4. If Google still lists the app as in testing, add your own account as a test user.
+
+Stop the app with Ctrl+C, run `npm run dev` again and sign in. Now you can open a chapter of any book in your language.
+
+### Try it offline
+
+Offline reading only works in a production build:
+
+```sh
+npm run build
+npm start
+```
+
+### Run the checks
 
 | Check | Command |
 | --- | --- |
@@ -73,7 +117,9 @@ GitHub runs the tests, types, lint and a build on every push.
 
 ### Put it online
 
-Import the repository into Vercel and add every name from `.env.example`, with `BETTER_AUTH_URL` set to the live address. Add `<live address>/api/auth/callback/google` to the redirect addresses in Google's settings. `UNLIMITED_EMAILS` is optional: Google accounts listed there have no limits, and what they use isn't counted.
+1. Import the repository into [Vercel](https://vercel.com/new).
+2. Add every name from `.env.example`, with `BETTER_AUTH_URL` set to the live address. `UNLIMITED_EMAILS` is optional.
+3. In the Google console, add `<live address>/api/auth/callback/google` to the redirect addresses.
 
 ## Known limits
 
