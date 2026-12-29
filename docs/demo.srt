@@ -1,0 +1,107 @@
+1
+00:00:00,400 --> 00:00:02,654
+A lot of books are only in English.
+
+2
+00:00:02,654 --> 00:00:09,736
+If you read better in Hindi or Tamil, you mostly have to wait for a translation, and many books never get one.
+
+3
+00:00:10,000 --> 00:00:15,976
+The other problem is that people don't finish books anymore, but they can scroll on their phones for hours.
+
+4
+00:00:16,800 --> 00:00:18,006
+So this is Burrow.
+
+5
+00:00:18,006 --> 00:00:22,296
+It turns a book into cards you can scroll, in your own language.
+
+6
+00:00:22,600 --> 00:00:26,629
+This is the first chapter of Alice in Wonderland, in Hindi.
+
+7
+00:00:26,629 --> 00:00:29,224
+Each card is one scene from the story.
+
+8
+00:00:30,121 --> 00:00:34,969
+You can listen to a card, and each word lights up as it's spoken.
+
+9
+00:00:35,220 --> 00:00:38,316
+“ओह, काश मैं दूरबीन की तरह सिमट पाती!”
+
+10
+00:00:38,316 --> 00:00:42,470
+ऐलिस दरवाज़ा खोलकर एक छोटे से गलियारे में देखती है।
+
+11
+00:00:43,120 --> 00:00:44,950
+If you like a card, tap it.
+
+12
+00:00:44,950 --> 00:00:51,184
+You get only the part of the book that card is about, with the translation and the original.
+
+13
+00:00:51,342 --> 00:00:55,470
+Tap any word to see what it means in that sentence.
+
+14
+00:00:57,042 --> 00:01:00,378
+It works in ten Indian languages, and English.
+
+15
+00:01:02,822 --> 00:01:05,289
+That chapter comes ready with the app.
+
+16
+00:01:05,289 --> 00:01:10,093
+You can also add your own EPUB or PDF, or pick a free book from the shelf.
+
+17
+00:01:10,093 --> 00:01:11,846
+Let's open The Jungle Book.
+
+18
+00:01:14,490 --> 00:01:16,333
+This one isn't ready yet.
+
+19
+00:01:16,333 --> 00:01:18,546
+Burrow is making it right now.
+
+20
+00:01:18,896 --> 00:01:20,178
+And here it is.
+
+21
+00:01:20,178 --> 00:01:22,400
+The Jungle Book, in Hindi.
+
+22
+00:01:22,700 --> 00:01:27,548
+Sarvam 105B translates the chapter and writes the cards.
+
+23
+00:01:27,798 --> 00:01:33,678
+AI can make things up, so Prism checks every new card against the original passage.
+
+24
+00:01:33,678 --> 00:01:36,654
+If a card is wrong, it gets written again.
+
+25
+00:01:36,954 --> 00:01:50,298
+Burrow also uses Bulbul to read aloud, Saaras to find when each word is spoken, Sarvam Translate for book and chapter names, and Document AI to read PDF files, even scanned ones.
+
+26
+00:01:51,048 --> 00:01:54,728
+You can try Alice right now, without signing in.
+
+27
+00:01:54,728 --> 00:01:56,952
+And this voice is Bulbul too.
